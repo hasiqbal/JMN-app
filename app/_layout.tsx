@@ -32,6 +32,9 @@ export default function RootLayout() {
     IndopakNastaleeq: require('@/assets/fonts/IndopakNastaleeq.ttf'),
     UrduNastaliq: require('@/assets/fonts/UrduNastaliq.ttf'),
     UrduNastaliqBold: require('@/assets/fonts/UrduNastaliqBold.ttf'),
+    'HankenGrotesk-Medium': require('@/assets/fonts/HankenGrotesk_500Medium.ttf'),
+    'HankenGrotesk-SemiBold': require('@/assets/fonts/HankenGrotesk_600SemiBold.ttf'),
+    'HankenGrotesk-Bold': require('@/assets/fonts/HankenGrotesk_700Bold.ttf'),
   });
 
   React.useEffect(() => {

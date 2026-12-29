@@ -1,0 +1,70 @@
+# Homepage guide
+
+Almost everything on the homepage is set in one file: **`constants/homepageConfig.ts`**.
+Change a value, save, and check the app before releasing.
+
+## Common changes
+
+| To change | Edit |
+| --- | --- |
+| Emerald, gold and other colours | `colours` |
+| Light and dark page colours | `page.light`, `page.dark` |
+| A sky, or how bright or warm it is | `skies.<name>` (`skyBrightness`, `masjidBrightness`, `lightStrength`) |
+| How slowly the sky changes | `skyChangeMs` |
+| Size of the top section | `hero.roomy` (most phones), `hero.compact` (small phones) |
+| Hide a section | `show.<section>: false` |
+| Sponsor name, logo, size or link | `sponsor` (an empty `url` means it cannot be tapped) |
+| Gold button amounts | `donation.quickAmounts` |
+| Pop-up wording and pictures | `popup`, `popup.friday`, `popup.thanks` |
+| When the pop-up appears | `popupTiming` (`enabled: false` turns it off for everyone) |
+| Monthly giving cards | `regularGiving.amounts` |
+
+Prayer times are never set here. They come from the masjid timetable in the
+database, with `services/timetableData.ts` as the offline copy.
+
+## Donation amounts
+
+The app can only offer amounts that exist as an active row in the
+`donation_options` table with a Stripe price. An amount in the config without one is
+simply not shown. The pop-up is ready for £20: add the Stripe price and the row,
+and it appears without an app update.
+
+Weekly payments are not offered because the payment server only creates one-off and
+monthly payments.
+
+## Pictures
+
+- Skies, masjid and light layers: `assets/images/home/`, 1290 x 1800, WebP.
+- All five sets share the same framing. A replacement must keep the masjid in the same
+  place, or it will appear to jump when the sky changes.
+- `scripts/homepage-artwork/` holds the scripts that made them.
+- Sponsor logo: transparent PNG. Set `sponsor.logoShape` to its width divided by height.
+
+## Where things are
+
+| Part | File |
+| --- | --- |
+| Page order | `app/(tabs)/index.tsx` |
+| Sections | `components/home/` |
+| Fitting the top section to a phone | `components/home/homeLayout.ts` |
+| What the top says at each time of day | `services/homePrayerView.ts` |
+| Rules for the donation pop-up | `services/donationReminderRules.ts` |
+| Payment journey | `hooks/useDonationFlow.ts`, `components/home/DonationCheckout.tsx` |
+| Return from Stripe | `app/+native-intent.ts` |
+
+## Checking a change
+
+```bash
+pnpm test:homepage
+```
+
+```bash
+pnpm typecheck
+```
+
+```bash
+pnpm web
+```
+
+Payment does not open in a browser preview. Test it on a phone build with Stripe in
+test mode.

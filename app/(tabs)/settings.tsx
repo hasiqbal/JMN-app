@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -26,6 +27,9 @@ import {
 import { previewAdhaanOption } from '@/hooks/usePrayerAdhaanPlayer';
 import { requestPrayerNotificationRefresh } from '@/services/prayerNotificationRefreshBus';
 import { syncPushTokenWithBackend, YOUTUBE_LIVE_NOTIFY_KEY } from '@/services/pushRegistrationService';
+import { HOMEPAGE } from '@/constants/homepageConfig';
+import { quietUntil, type ReminderFrequencyChoice, type ReminderRecord } from '@/services/donationReminderRules';
+import { getDonationReminder, setDonationReminderChoice } from '@/services/donationReminderService';
 import { useInAppBanner } from '@/template';
 
 type ExpoNotificationsModule = typeof import('expo-notifications');
@@ -60,6 +64,12 @@ function logAdhaanDebug(stage: string, payload: Record<string, unknown> = {}): v
     console.log(ADHAAN_DEBUG_TAG, stage);
   }
 }
+
+const REMINDER_CHOICES: { value: ReminderFrequencyChoice; label: string }[] = [
+  { value: 'weekly', label: 'Weekly and Fridays' },
+  { value: 'fridays', label: 'Fridays only' },
+  { value: 'monthly', label: 'Monthly' },
+];
 
 type SwitchRowProps = {
   label: string;
@@ -116,6 +126,18 @@ export default function SettingsScreen() {
   const [backgroundPrayerNotificationMode, setBackgroundPrayerNotificationMode] = useState<BackgroundPrayerNotificationMode>(
     DEFAULT_BACKGROUND_PRAYER_NOTIFICATION_MODE,
   );
+
+  const [donationReminder, setDonationReminder] = useState<ReminderRecord | null>(null);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void getDonationReminder().then((record) => { if (active) setDonationReminder(record); });
+    return () => { active = false; };
+  }, []));
+  const changeDonationReminder = useCallback((choice: Partial<Pick<ReminderRecord, 'enabled' | 'frequency'>>) => {
+    setDonationReminder((current) => (current ? { ...current, ...choice } : current));
+    void setDonationReminderChoice(choice);
+  }, []);
+  const donationQuietUntil = donationReminder ? quietUntil(donationReminder, HOMEPAGE.popupTiming.quietDaysAfterDonation) : null;
 
   const palette = useMemo(
     () =>
@@ -514,6 +536,61 @@ export default function SettingsScreen() {
             hintColor={palette.sub}
           />
         </View>
+
+        {HOMEPAGE.popupTiming.enabled && donationReminder ? (
+          <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+            <View style={styles.cardHeader}>
+              <MaterialIcons name="volunteer-activism" size={18} color={palette.accent} />
+              <Text style={[styles.cardTitle, { color: palette.text }]}>Donations</Text>
+            </View>
+
+            <SwitchRow
+              label="Donation reminders"
+              hint="A short reminder to support the masjid when you open the app. Never close to Jamaat."
+              value={donationReminder.enabled}
+              onValueChange={(enabled) => changeDonationReminder({ enabled })}
+              accentColor={palette.accent}
+              borderColor={palette.border}
+              textColor={palette.text}
+              hintColor={palette.sub}
+            />
+
+            {donationReminder.enabled ? (
+              <View style={[styles.optionRow, { borderColor: palette.border }]}>
+                <Text style={[styles.optionLabel, { color: palette.text }]}>How often</Text>
+                <View accessibilityRole="radiogroup" style={[styles.optionActions, { flexWrap: 'wrap' }]}>
+                  {REMINDER_CHOICES.map((choice) => {
+                    const selected = donationReminder.frequency === choice.value;
+                    return (
+                      <TouchableOpacity
+                        key={choice.value}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        activeOpacity={0.85}
+                        style={[
+                          styles.smallButton,
+                          {
+                            borderColor: selected ? palette.accent : palette.border,
+                            backgroundColor: selected ? `${palette.accent}20` : palette.chip,
+                          },
+                        ]}
+                        onPress={() => changeDonationReminder({ frequency: choice.value })}
+                      >
+                        <MaterialIcons name={selected ? 'check-circle' : 'radio-button-unchecked'} size={16} color={selected ? palette.accent : palette.text} />
+                        <Text style={[styles.smallButtonText, { color: palette.text }]}>{choice.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                {donationQuietUntil && donationQuietUntil > new Date() ? (
+                  <Text style={[styles.switchHint, { color: palette.sub }]}>
+                    Paused until {donationQuietUntil.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} after your donation. JazakAllahu Khayran.
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}> 
           <View style={styles.cardHeader}>

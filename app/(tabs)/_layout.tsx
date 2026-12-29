@@ -1,11 +1,15 @@
-import { MaterialIcons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Platform, View, StyleSheet, Animated, AppState } from 'react-native';
+import { Platform, Text, View, StyleSheet, Animated, AppState } from 'react-native';
 import { useRef, useEffect, useCallback, useState } from 'react';
 import Svg, { Circle, Path } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import BookOpen from 'lucide-react-native/dist/esm/icons/book-open';
+import Clock from 'lucide-react-native/dist/esm/icons/clock';
+import House from 'lucide-react-native/dist/esm/icons/house';
+import Radio from 'lucide-react-native/dist/esm/icons/radio';
+import { getPagePalette, HOMEPAGE } from '@/constants/homepageConfig';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useJmnLiveStatus } from '@/hooks/useJmnLiveStatus';
 import { playIqamah, playPrayerStartAdhaan, stopPrayerStartAdhaan } from '@/hooks/usePrayerAdhaanPlayer';
@@ -109,40 +113,17 @@ function LiveDot() {
   );
 }
 
+/** A ring of beads with a tassel. */
+const TASBIH_BEADS = Array.from({ length: 11 }, (_, index) => {
+  const angle = (index / 11) * 2 * Math.PI + Math.PI / 2 + 0.285;
+  return { cx: 12 + 7.2 * Math.cos(angle), cy: 9.6 + 7.2 * Math.sin(angle) };
+});
+
 function TasbihIcon({ color, size }: { color: string; size: number }) {
-  const beadRadius = Math.max(1.6, size * 0.11);
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      {/* Main string arc */}
-      <Path
-        d="M6 11.2C6 7.9 8.7 5.2 12 5.2C15.3 5.2 18 7.9 18 11.2"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
-
-      {/* Tasbih beads */}
-      <Circle cx="7.5" cy="9.8" r={beadRadius} fill={color} />
-      <Circle cx="9.4" cy="8.1" r={beadRadius} fill={color} />
-      <Circle cx="12" cy="7.5" r={beadRadius} fill={color} />
-      <Circle cx="14.6" cy="8.1" r={beadRadius} fill={color} />
-      <Circle cx="16.5" cy="9.8" r={beadRadius} fill={color} />
-      <Circle cx="17" cy="12.4" r={beadRadius} fill={color} />
-      <Circle cx="15.9" cy="14.6" r={beadRadius} fill={color} />
-      <Circle cx="14" cy="16.2" r={beadRadius} fill={color} />
-      <Circle cx="12" cy="17" r={beadRadius} fill={color} />
-      <Circle cx="10" cy="16.2" r={beadRadius} fill={color} />
-      <Circle cx="8.1" cy="14.6" r={beadRadius} fill={color} />
-      <Circle cx="7" cy="12.4" r={beadRadius} fill={color} />
-
-      {/* Separator and tassel */}
-      <Path
-        d="M12 17.9V20.4M10.8 20.3L12 22L13.2 20.3"
-        stroke={color}
-        strokeWidth={1.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
+      {TASBIH_BEADS.map((bead) => <Circle key={bead.cx} cx={bead.cx} cy={bead.cy} r={1.55} fill={color} />)}
+      <Path d="M11.2 17.2h1.6v2.2l1 3.1h-3.6l1-3.1z" fill={color} />
     </Svg>
   );
 }
@@ -157,36 +138,9 @@ const dotStyles = StyleSheet.create({
 });
 
 const tabStyles = StyleSheet.create({
-  iconFrame: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconFrameActiveLight: {
-    backgroundColor: 'rgba(63, 174, 90, 0.2)',
-    borderWidth: 1,
-    borderColor: 'rgba(63, 174, 90, 0.35)',
-    shadowColor: '#1D7D43',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 4,
-  },
-  iconFrameActiveDark: {
-    backgroundColor: 'rgba(140, 192, 255, 0.22)',
-    borderWidth: 1,
-    borderColor: 'rgba(140, 192, 255, 0.45)',
-    shadowColor: '#8CC0FF',
-    shadowOpacity: 0.28,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 5,
-  },
-  liveIconWrap: {
-    position: 'relative',
-  },
+  icon: { width: 60, height: 33, paddingTop: 9, alignItems: 'center' },
+  marker: { position: 'absolute', top: 0, width: 44, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
+  label: { fontSize: HOMEPAGE.text.menu, lineHeight: 16, flexShrink: 0 },
 });
 
 export default function TabLayout() {
@@ -910,60 +864,26 @@ export default function TabLayout() {
         : Math.max(insets.bottom, 8)
     );
 
-  const tabBarBaseHeight = Platform.OS === 'ios' ? 56 : (Platform.OS === 'android' ? 54 : 70);
-
+  const palette = getPagePalette(darkMode);
+  // The icons and labels need 50 points; phones with a home bar already have room beneath them.
+  const tabBarHeight = 50 + Math.max(tabBarSafeBottom, 10);
   const tabBarStyle = {
     display: (tabBarHidden ? 'none' : 'flex') as 'none' | 'flex',
-    height: tabBarBaseHeight + tabBarSafeBottom,
-    paddingTop: Platform.OS === 'android' ? 2 : 3,
-    paddingBottom: tabBarSafeBottom,
-    paddingHorizontal: Platform.OS === 'android' ? 6 : 10,
-    backgroundColor: darkMode ? 'rgba(14, 24, 40, 0.94)' : 'rgba(252, 255, 253, 0.94)',
+    height: tabBarHeight,
+    paddingTop: 0,
+    paddingBottom: tabBarHeight - 50,
+    backgroundColor: palette.menu,
     borderTopWidth: 1,
-    borderWidth: 0,
-    borderRadius: 0,
-    overflow: 'visible' as const,
-    position: 'relative' as const,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderColor: darkMode ? 'rgba(126, 167, 211, 0.28)' : 'rgba(148, 177, 159, 0.5)',
-    shadowColor: '#000',
+    borderTopColor: palette.line,
     shadowOpacity: 0,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 0 },
     elevation: 0,
   };
 
-  const getTabIconFrameStyle = (focused: boolean) => {
-    if (!focused) return tabStyles.iconFrame;
-    return [
-      tabStyles.iconFrame,
-      darkMode ? tabStyles.iconFrameActiveDark : tabStyles.iconFrameActiveLight,
-    ];
-  };
-
-  const renderTabIcon = (
-    iconName: React.ComponentProps<typeof MaterialIcons>['name'],
-    color: string,
-    size: number,
-    focused: boolean
-  ) => (
-    <View style={getTabIconFrameStyle(focused)}>
-      <MaterialIcons name={iconName} size={size} color={color} />
-    </View>
-  );
-
-  const renderTasbihIcon = (color: string, size: number, focused: boolean) => (
-    <View style={getTabIconFrameStyle(focused)}>
-      <TasbihIcon color={color} size={size} />
-    </View>
-  );
-
-  const renderLiveIcon = (color: string, size: number, focused: boolean) => (
-    <View style={[getTabIconFrameStyle(focused), tabStyles.liveIconWrap]}>
-      <MaterialIcons name="live-tv" size={size} color={color} />
-      {isLive ? <LiveDot /> : null}
+  const renderTabIcon = (Icon: React.ComponentType<{ color: string; size: number; strokeWidth?: number }>, color: string, focused: boolean) => (
+    <View style={tabStyles.icon}>
+      {focused ? <View style={[tabStyles.marker, { backgroundColor: palette.accent }]} /> : null}
+      <Icon color={color} size={25} strokeWidth={1.75} />
+      {Icon === Radio && isLive ? <LiveDot /> : null}
     </View>
   );
 
@@ -975,55 +895,49 @@ export default function TabLayout() {
         headerShown: false,
         tabBarHideOnKeyboard: true,
         tabBarStyle,
-        tabBarItemStyle: {
-          borderRadius: 16,
-          paddingVertical: Platform.OS === 'android' ? 1 : 1,
-          paddingBottom: Platform.OS === 'android' ? 1 : undefined,
-        },
-        tabBarIconStyle: {
-          marginBottom: 0,
-        },
-        tabBarActiveTintColor: darkMode ? '#B2D5FF' : '#176A39',
-        tabBarInactiveTintColor: darkMode ? '#7B93B0' : '#70847A',
-        tabBarActiveBackgroundColor: 'transparent',
-        tabBarInactiveBackgroundColor: 'transparent',
-        tabBarLabelStyle: {
-          fontSize: 10.5,
-          fontWeight: '700',
-          letterSpacing: 0.2,
-          marginTop: Platform.OS === 'android' ? 1 : 2,
-          marginBottom: 0,
-        },
+        tabBarLabelPosition: 'below-icon',
+        tabBarItemStyle: { padding: 0 },
+        tabBarIconStyle: { width: 60, height: 33, marginTop: -5 },
+        tabBarActiveTintColor: palette.accent,
+        tabBarInactiveTintColor: palette.menuText,
+        tabBarLabel: ({ children, color, focused }) => (
+          <Text
+            maxFontSizeMultiplier={1.15}
+            numberOfLines={1}
+            style={[tabStyles.label, { color, fontFamily: focused ? HOMEPAGE.text.bold : HOMEPAGE.text.semi }]}
+          >
+            {children}
+          </Text>
+        ),
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, size, focused }) => renderTabIcon('home', color, size, focused),
+          tabBarIcon: ({ color, focused }) => renderTabIcon(House, color, focused),
         }}
       />
       <Tabs.Screen
         name="prayer"
         options={{
           title: 'Prayer',
-          tabBarIcon: ({ color, size, focused }) => renderTabIcon('access-time', color, size, focused),
+          tabBarIcon: ({ color, focused }) => renderTabIcon(Clock, color, focused),
         }}
       />
       <Tabs.Screen
         name="duas"
         options={{
           title: 'Wird',
-          tabBarLabel: 'Wird',
           href: '/duas',
-          tabBarIcon: ({ color, size, focused }) => renderTasbihIcon(color, size, focused),
+          tabBarIcon: ({ color, focused }) => renderTabIcon(TasbihIcon, color, focused),
         }}
       />
       <Tabs.Screen
         name="quran"
         options={{
           title: 'Quran',
-          tabBarIcon: ({ color, size, focused }) => renderTabIcon('auto-stories', color, size, focused),
+          tabBarIcon: ({ color, focused }) => renderTabIcon(BookOpen, color, focused),
         }}
       />
       {hiddenRoutes.map((name) => (
@@ -1033,7 +947,7 @@ export default function TabLayout() {
         name="stream"
         options={{
           title: 'Live',
-          tabBarIcon: ({ color, size, focused }) => renderLiveIcon(color, size, focused),
+          tabBarIcon: ({ color, focused }) => renderTabIcon(Radio, color, focused),
         }}
       />
     </Tabs>

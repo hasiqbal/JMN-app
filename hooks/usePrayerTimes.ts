@@ -14,7 +14,11 @@ import {
   JumuahInfo,
 } from '@/services/prayerService';
 
-export function usePrayerTimes() {
+/**
+ * Pass `live: false` when the screen runs its own countdown. The day rollover and
+ * server refresh still work, without redrawing the screen every second.
+ */
+export function usePrayerTimes({ live = true }: { live?: boolean } = {}) {
   const [data, setData] = useState<PrayerTimesData | null>(null);
   const [dataLondonDateKey, setDataLondonDateKey] = useState<string | null>(null);
   const [tomorrowData, setTomorrowData] = useState<PrayerTimesData | null>(null);
@@ -95,6 +99,7 @@ export function usePrayerTimes() {
         setNextInfo(null);
         return;
       }
+      if (!live) return;
       const next = getNextPrayer(data.prayers, now, tomorrowData?.prayers);
       setNextInfo(next);
 
@@ -115,7 +120,7 @@ export function usePrayerTimes() {
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [data, dataLondonDateKey, tomorrowData, load]);
+  }, [data, dataLondonDateKey, tomorrowData, load, live]);
 
   const countdown = nextInfo ? formatCountdownSeconds(nextInfo.secondsLeft) : '';
   const nextPrayerName = nextInfo?.prayer.name ?? '';
@@ -124,7 +129,7 @@ export function usePrayerTimes() {
     : '';
 
   return {
-    data, loading, error, countdown, nextPrayerName, nextPrayerIqamah, nextInfo,
+    data, tomorrowData, loading, error, countdown, nextPrayerName, nextPrayerIqamah, nextInfo,
     forbiddenInfo, jumuahInfo, jumuahCountdown,
     refresh: () => load(),
   };
