@@ -40,18 +40,19 @@ export function OptionStrip({ options, style }: { options: Option[]; style?: Sty
 }
 
 const { colours, donation } = HOMEPAGE;
+const quiet = donation.controlStyle === 'quiet';
 const styles = StyleSheet.create({
   strip: {
     flexDirection: 'row',
     height: donation.controlHeight,
     borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: colours.gold,
+    backgroundColor: quiet ? '#ffffff14' : colours.gold,
   },
   option: { alignItems: 'center', justifyContent: 'center' },
-  divider: { position: 'absolute', left: 0, top: 11, bottom: 11, width: 1, backgroundColor: '#15291f40' },
-  pressed: { backgroundColor: '#15291f1f' },
-  selected: { backgroundColor: colours.ivory },
-  label: { ...font.bold, color: colours.goldText, fontSize: 17, includeFontPadding: false },
-  labelSelected: { color: colours.emerald },
+  divider: { position: 'absolute', left: 0, top: 10, bottom: 10, width: 1, backgroundColor: quiet ? '#ffffff2e' : '#15291f40' },
+  pressed: { backgroundColor: quiet ? '#ffffff1f' : '#15291f1f' },
+  selected: { backgroundColor: quiet ? colours.goldLight : colours.ivory },
+  label: { ...font.bold, color: quiet ? colours.goldLight : colours.goldText, fontSize: 16.5, includeFontPadding: false },
+  labelSelected: { color: quiet ? colours.goldText : colours.emerald },
 });

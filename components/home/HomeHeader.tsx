@@ -24,7 +24,7 @@ export const HomeHeader = React.memo(function HomeHeader({ height, gregorian, hi
           style={styles.date}
         >
           {gregorian}
-          {hijri ? <Text style={styles.dot}>{'\u00a0\u00a0•\u00a0 '}</Text> : null}
+          {hijri ? <Text style={styles.dot}>{'\u00a0• '}</Text> : null}
           {hijri}
         </Text>
       </View>
@@ -44,8 +44,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   emblem: { width: 31, height: 39 },
   text: { flex: 1, marginLeft: 11, minWidth: 0 },
-  name: { ...font.bold, ...skyShadow, color: '#ffffff', fontSize: 17, lineHeight: 21 },
-  date: { ...font.regular, ...skyShadow, color: '#ffffff', fontSize: 15, lineHeight: 19 },
+  name: { ...font.serif, ...skyShadow, color: '#ffffff', fontSize: 16.5, lineHeight: 21 },
+  date: { ...font.regular, ...skyShadow, color: '#ffffff', fontSize: 14.5, lineHeight: 19 },
   dot: { color: '#ffffffb0', fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }) },
   settings: { width: 48, height: 48, marginRight: -10, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   pressed: { backgroundColor: '#ffffff26' },

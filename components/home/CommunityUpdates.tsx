@@ -82,7 +82,7 @@ export const CommunityUpdates = React.memo(function CommunityUpdates({ items, lo
 const styles = StyleSheet.create({
   section: { marginHorizontal: HOMEPAGE.spacing.side, borderTopWidth: 1, paddingTop: 20, paddingBottom: 14 },
   heading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 },
-  title: { ...font.regular, fontSize: 24, lineHeight: 30 },
+  title: { ...font.serif, fontSize: 22, lineHeight: 30 },
   seeAll: { ...font.regular, fontSize: 17 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13 },
   words: { flex: 1 },

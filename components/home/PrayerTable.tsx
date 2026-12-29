@@ -53,7 +53,7 @@ function Row({ row, tomorrow, line, layout }: { row: HomeRow; tomorrow?: HomeRow
     >
       {line ? <View style={styles.line} /> : null}
       <View style={styles.nameColumn}>
-        <Text {...limit} style={[styles.name, { color }, current && font.bold, next && styles.timeAbove]}>{row.label}</Text>
+        <Text {...limit} style={[styles.name, { color }, current && font.serifBold, next && styles.timeAbove]}>{row.label}</Text>
         {next ? <Tomorrow name>+24h</Tomorrow> : null}
       </View>
       <View style={styles.column}>
@@ -129,14 +129,14 @@ export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, no
 const { side } = HOMEPAGE.spacing;
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: side, backgroundColor: emerald },
-  header: { flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 4 },
-  heading: { ...font.regular, width: 78, textAlign: 'right', color: champagne, fontSize: 14.5, lineHeight: 18, includeFontPadding: false },
+  header: { flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 5 },
+  heading: { ...font.regular, width: 78, textAlign: 'right', color: champagne, fontSize: 12.5, lineHeight: 18, letterSpacing: 1.1, textTransform: 'uppercase', includeFontPadding: false },
   prayerHeading: { flex: 1, textAlign: 'left' },
   row: { flexDirection: 'row', alignItems: 'center' },
   // Runs the full width of the screen, like a marked line on a printed timetable.
   current: { backgroundColor: ivory, marginHorizontal: -side, paddingHorizontal: side },
   nameColumn: { flex: 1 },
-  name: { ...font.regular, fontSize: HOMEPAGE.text.row, includeFontPadding: false },
+  name: { ...font.serif, fontSize: HOMEPAGE.text.prayerName, includeFontPadding: false },
   time: { ...font.regular, width: 78, textAlign: 'right', fontSize: HOMEPAGE.text.row, includeFontPadding: false },
   // Tall enough for the tails of g and j, then pulled up so the two lines sit together.
   timeAbove: { lineHeight: 25, marginBottom: -4 },
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   extras: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 9, paddingBottom: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#ffffff30' },
   noLine: { borderTopColor: 'transparent' },
   extra: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  extraName: { ...font.regular, color: '#ffffffd0', fontSize: 16, lineHeight: 21, includeFontPadding: false },
+  extraName: { ...font.serif, color: '#ffffffd0', fontSize: 15, lineHeight: 21, includeFontPadding: false },
   extraTime: { ...font.regular, color: '#ffffff', fontSize: 16, lineHeight: 21, includeFontPadding: false },
   extraCurrent: { ...font.bold, color: goldLight },
   notice: { height: NOTICE_HEIGHT, flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

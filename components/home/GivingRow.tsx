@@ -32,6 +32,6 @@ export const GivingRow = React.memo(function GivingRow({ height, onChoose }: { h
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: spacing.side, backgroundColor: colours.giving },
-  title: { ...font.regular, color: '#ffffff', fontSize: 17, lineHeight: 20, includeFontPadding: false },
+  title: { ...font.serif, color: '#ffffff', fontSize: 15.5, lineHeight: 20, includeFontPadding: false },
   strip: { flex: 1 },
 });

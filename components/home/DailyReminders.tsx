@@ -60,7 +60,7 @@ export const DailyReminders = React.memo(function DailyReminders({ items, palett
 
 const styles = StyleSheet.create({
   section: { paddingHorizontal: HOMEPAGE.spacing.side, paddingTop: 20, paddingBottom: 24 },
-  title: { ...font.regular, fontSize: 24, lineHeight: 30 },
+  title: { ...font.serif, fontSize: 22, lineHeight: 30 },
   item: { paddingTop: 14, paddingBottom: 16 },
   arabic: { fontFamily: HOMEPAGE.text.arabic, fontSize: 26, lineHeight: 54, textAlign: 'right', writingDirection: 'rtl' },
   text: { ...font.regular, fontSize: 19, lineHeight: 28, marginTop: 6, marginBottom: 12 },

@@ -11,13 +11,16 @@ Change a value, save, and check the app before releasing.
 | Light and dark page colours | `page.light`, `page.dark` |
 | A sky, or how bright or warm it is | `skies.<name>` (`skyBrightness`, `masjidBrightness`, `lightStrength`) |
 | How slowly the sky changes | `skyChangeMs` |
-| Size of the top section | `hero.roomy` (most phones), `hero.compact` (small phones) |
+| Text and row sizes at the top | `hero`, as [small phones, most phones]. The masjid picture takes the height that is left |
+| Typefaces | `text.serif` (names and headings), `text.regular` and `text.bold` (times and everything else) |
 | Hide a section | `show.<section>: false` |
 | Sponsor name, logo, size or link | `sponsor` (an empty `url` means it cannot be tapped) |
-| Gold button amounts | `donation.quickAmounts` |
+| Amounts beside Project Rebuild | `donation.quickAmounts` |
+| Look of that control | `donation.controlStyle`: `'quiet'` (gold lettering) or `'gold'` (solid gold) |
 | Pop-up wording and pictures | `popup`, `popup.friday`, `popup.thanks` |
 | When the pop-up appears | `popupTiming` (`enabled: false` turns it off for everyone) |
-| Monthly giving cards | `regularGiving.amounts` |
+| Monthly giving amounts | `regularGiving.amounts` |
+| "+24h" colour and size | `colours.champagne`, `text.tomorrow` |
 
 Prayer times are never set here. They come from the masjid timetable in the
 database, with `services/timetableData.ts` as the offline copy.
@@ -37,7 +40,9 @@ monthly payments.
 - Skies, masjid and light layers: `assets/images/home/`, 1290 x 1800, WebP.
 - All five sets share the same framing. A replacement must keep the masjid in the same
   place, or it will appear to jump when the sky changes.
-- `scripts/homepage-artwork/` holds the scripts that made them.
+- The building comes from the architect's drawings in `assets/images/masjid/`, not photographs.
+- `scripts/homepage-artwork/` holds the scripts that made them. `soften_skies.py` is the last
+  step for the skies and must be run on the original layers, not on its own output.
 - Sponsor logo: transparent PNG. Set `sponsor.logoShape` to its width divided by height.
 
 ## Where things are

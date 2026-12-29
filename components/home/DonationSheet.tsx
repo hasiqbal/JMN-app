@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     width: '100%', maxWidth: 560, marginHorizontal: 'auto',
   },
   body: { paddingHorizontal: spacing.side, paddingTop: 19 },
-  title: { ...font.regular, fontSize: 27, lineHeight: 33, paddingRight: 8 },
+  title: { ...font.serif, fontSize: 24, lineHeight: 33, paddingRight: 8 },
   text: { ...font.regular, fontSize: 18, lineHeight: 25, marginTop: 4 },
   toggle: { flexDirection: 'row', minHeight: 50, borderRadius: 9, padding: 4, marginTop: 15 },
   toggleItem: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },

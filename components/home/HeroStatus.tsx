@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import type { HomeLayout } from '@/components/home/homeLayout';
-import { FIXED_AREA_MAX_SCALE, font, skyShadow, tabular } from '@/components/home/homeText';
+import { FIXED_AREA_MAX_SCALE, font, SHADOW_ROOM, skyShadow, tabular } from '@/components/home/homeText';
 import { formatCountdown, type HomeMoment } from '@/services/homePrayerView';
 
 /** Keeps its own clock, so only these few characters redraw each second. */
@@ -46,7 +46,7 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
         `${moment.line} ${moment.lineStrong}`,
       ].join('. ')}
     >
-      <Text {...text} numberOfLines={1} style={[styles.text, { fontSize: title, lineHeight: title * 1.2 }]}>
+      <Text {...text} numberOfLines={1} style={[styles.text, font.serif, { fontSize: title, lineHeight: title * 1.35 }]}>
         {`${moment.title} ${moment.titleRest}`.trim()}
       </Text>
       <View style={styles.line}>
@@ -77,9 +77,10 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
 const styles = StyleSheet.create({
   text: { ...font.regular, ...skyShadow, color: '#ffffff', includeFontPadding: false },
   line: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 },
-  time: { fontVariant: ['lining-nums'], marginLeft: -2 },
-  side: { flexShrink: 1 },
-  countdown: { fontSize: HOMEPAGE.text.countdown, lineHeight: 25, textAlign: 'right' },
-  next: { fontSize: HOMEPAGE.text.nextLine, lineHeight: 21, textAlign: 'right', color: '#ffffffe6' },
-  message: { fontSize: 18, lineHeight: 25, paddingTop: 12 },
+  time: { fontVariant: ['lining-nums'], marginLeft: -SHADOW_ROOM - 2 },
+  // The column, not each line, reaches out for the shadow, so the text keeps its full width.
+  side: { flexShrink: 1, marginHorizontal: -SHADOW_ROOM },
+  countdown: { fontSize: HOMEPAGE.text.countdown, lineHeight: 25, textAlign: 'right', marginHorizontal: 0 },
+  next: { fontSize: HOMEPAGE.text.nextLine, lineHeight: 21, textAlign: 'right', marginHorizontal: 0, color: '#ffffffe6' },
+  message: { fontSize: 18, lineHeight: 25, paddingTop: SHADOW_ROOM + 12 },
 });

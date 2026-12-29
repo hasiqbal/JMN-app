@@ -55,9 +55,9 @@ export function getHomeLayout(params: {
   const below = (show.donationButtons ? givingHeight : 0)
     + tableHeader + row * 5 + currentRow + EXTRAS_HEIGHT + extraRowHeight
     + (show.sponsor ? sponsor.stripHeight : 0);
-  const words = topInset + headerHeight + title * 1.2 + mainTime;
+  const words = topInset + headerHeight + title * 1.35 + mainTime;
   const pictureHeight = Math.round(Math.max(
-    words + width * 0.16,
+    words + width * 0.1,
     Math.min(height - below, topInset + width * hero.tallestPicture),
   ));
 

@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
     paddingTop: 20, paddingBottom: 24, borderTopWidth: StyleSheet.hairlineWidth,
   },
   words: { flex: 1 },
-  title: { ...font.regular, fontSize: 24, lineHeight: 30 },
+  title: { ...font.serif, fontSize: 22, lineHeight: 30 },
   message: { ...font.regular, fontSize: 17, lineHeight: 23, marginTop: 1 },
   pressed: { opacity: 0.5 },
 });

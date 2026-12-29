@@ -47,6 +47,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: HOMEPAGE.spacing.side, paddingVertical: 14,
   },
   cell: { width: '47%', minHeight: 52, justifyContent: 'center', paddingVertical: 8 },
-  label: { ...font.regular, fontSize: 18, lineHeight: 23 },
+  label: { ...font.serif, fontSize: 16.5, lineHeight: 23 },
   pressed: { opacity: 0.5 },
 });

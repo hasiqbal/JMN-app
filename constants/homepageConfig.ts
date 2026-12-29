@@ -33,15 +33,14 @@ export type ReminderFrequency = 'weekly' | 'fridays' | 'monthly';
 export const HOMEPAGE = {
   /** The emerald base never changes with the prayer time. */
   colours: {
-    emerald: '#17413a', // timetable, donation area, bands, active menu item
-    emeraldDeep: '#0f2f29', // Jummah to Jannah section
+    emerald: '#17413a', // timetable, active menu item, chosen amounts
     jumuahGreen: '#12352f', // Friday pop-up
-    gold: '#e6c67f', // donation buttons
-    goldLight: '#f3dba0', // headings on dark green
+    gold: '#e6c67f', // the main donate buttons
+    goldLight: '#f3dba0', // donation amounts and notices on dark green
     goldText: '#15291f', // text on gold
     ivory: '#f6f1e3', // band behind the current prayer
     champagne: '#cfc39c', // tomorrow's "+24h" times
-    giving: '#12352f', // donation area, one shade deeper than the timetable
+    giving: '#12352f', // donation areas, one shade deeper than the timetable
   },
 
   /** Light and dark versions of the sections below the timetable. */
@@ -58,7 +57,6 @@ export const HOMEPAGE = {
       sheetControl: '#e9e4d3',
       card: '#ffffff',
       cardLine: '#b7b6a3',
-      cardSelected: '#e3efe7',
     },
     dark: {
       background: '#0d1613',
@@ -72,7 +70,6 @@ export const HOMEPAGE = {
       sheetControl: '#0b1512',
       card: '#1a2b25',
       cardLine: '#3c5148',
-      cardSelected: '#214639',
     },
   },
 
@@ -133,13 +130,13 @@ export const HOMEPAGE = {
    * timetable and sponsor always stay on the first screen.
    */
   hero: {
-    header: [44, 54], // masjid name and date
-    title: [20, 22], // "Asr Jamaat"
+    header: [44, 50], // masjid name and date
+    title: [19, 21], // "Asr Jamaat"
     mainTime: [54, 64],
     row: [36, 40], // each line of the timetable
     currentRow: [36, 40], // the current prayer
-    tableHeader: [25, 31],
-    giving: [54, 64], // donation area
+    tableHeader: [24, 30],
+    giving: [50, 58], // donation area
     /** Tallest the picture may grow on large phones, compared with the screen width. */
     tallestPicture: 1.05,
   },
@@ -148,11 +145,16 @@ export const HOMEPAGE = {
     countdown: 20,
     nextLine: 16,
     row: 19,
+    prayerName: 17.5,
     tomorrow: 14,
     menu: 13,
     /** Fonts, loaded in app/_layout.tsx. */
+    /** Times, dates, buttons and reading text. */
     regular: 'Gudea-Regular',
     bold: 'Gudea-Bold',
+    /** Names and headings. */
+    serif: 'LibreCaslonText-Regular',
+    serifBold: 'LibreCaslonText-Bold',
     arabic: 'IndopakNastaleeq',
     urdu: 'UrduNastaliq',
   },
@@ -177,7 +179,9 @@ export const HOMEPAGE = {
     quickAmounts: [5, 10],
     otherLabel: 'Other',
     monthlyLabel: 'Monthly',
-    controlHeight: 42,
+    /** 'quiet' = gold lettering on the green. 'gold' = one solid gold control. */
+    controlStyle: 'quiet' as 'quiet' | 'gold',
+    controlHeight: 40,
   },
 
   /** The donation pop-up. */
@@ -219,7 +223,7 @@ export const HOMEPAGE = {
   regularGiving: {
     title: 'Jummah to Jannah',
     tagline: 'A little every week. A lasting reward.',
-    message: 'Choose a monthly amount and it carries on for you.',
+    message: 'Choose an amount and it repeats each month.',
     amounts: [10, 25, 50],
     buttonLabel: 'Start Monthly Giving',
     picture: require('@/assets/images/home/project-rebuild.webp') as ImageSourcePropType,
@@ -241,7 +245,6 @@ export const HOMEPAGE = {
   reminders: { title: "Today's reminders" },
   wird: { title: 'My Daily Wird', message: 'Quran, Adhkar, Dhikr' },
 
-  lattice: require('@/assets/images/home/facade-lattice.webp') as ImageSourcePropType,
   emblem: require('@/assets/images/home/masjid-emblem.png') as ImageSourcePropType,
 } as const;
 
