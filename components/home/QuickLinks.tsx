@@ -1,55 +1,52 @@
 import React from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import type { LucideIcon } from 'lucide-react-native';
-import BookHeart from 'lucide-react-native/dist/esm/icons/book-heart';
-import CalendarDays from 'lucide-react-native/dist/esm/icons/calendar-days';
-import GraduationCap from 'lucide-react-native/dist/esm/icons/graduation-cap';
-import ListChecks from 'lucide-react-native/dist/esm/icons/list-checks';
-import MicVocal from 'lucide-react-native/dist/esm/icons/mic-vocal';
-import Settings from 'lucide-react-native/dist/esm/icons/settings';
-import type { PagePalette } from '@/constants/homepageConfig';
+import { HOMEPAGE, type PagePalette } from '@/constants/homepageConfig';
 import { font, PAGE_MAX_SCALE } from '@/components/home/homeText';
-import { PressScale } from '@/components/home/PressScale';
 
-type QuickLink = { label: string; Icon: LucideIcon } & ({ route: string } | { url: string });
+type QuickLink = { label: string } & ({ route: string } | { url: string });
 
 const LINKS: QuickLink[] = [
-  { label: 'Events & News', Icon: CalendarDays, route: '/(tabs)/events' },
-  { label: 'How to Guides', Icon: ListChecks, route: '/(tabs)/howto?entry=home' },
-  { label: 'Duas & Adhkar', Icon: BookHeart, route: '/(tabs)/duas' },
-  { label: 'JMN Madrasah', Icon: GraduationCap, url: 'https://form.jotform.com/242173841501348' },
-  { label: 'Qaseedahs & Naats', Icon: MicVocal, route: '/(tabs)/qaseedah-naat' },
-  { label: 'Settings', Icon: Settings, route: '/(tabs)/settings' },
+  { label: 'Events & News', route: '/(tabs)/events' },
+  { label: 'How to Guides', route: '/(tabs)/howto?entry=home' },
+  { label: 'Duas & Adhkar', route: '/(tabs)/duas' },
+  { label: 'JMN Madrasah', url: 'https://form.jotform.com/242173841501348' },
+  { label: 'Qaseedahs & Naats', route: '/(tabs)/qaseedah-naat' },
+  { label: 'Settings', route: '/(tabs)/settings' },
 ];
 
+/** A plain contents list in two columns. */
 export const QuickLinks = React.memo(function QuickLinks({ palette }: { palette: PagePalette }) {
   const router = useRouter();
   return (
     <View style={styles.grid}>
-      {LINKS.map((link) => (
-        <PressScale
+      {LINKS.map((link, index) => (
+        <Pressable
           key={link.label}
-          accessibilityLabel={link.label}
           accessibilityRole={'url' in link ? 'link' : 'button'}
           onPress={() => {
             if ('url' in link) void Linking.openURL(link.url).catch(() => {});
             else router.push(link.route as Href);
           }}
-          outerStyle={styles.cell}
-          style={styles.inner}
+          style={({ pressed }) => [
+            styles.cell,
+            index > 1 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.cardLine },
+            pressed && styles.pressed,
+          ]}
         >
-          <link.Icon color={palette.accent} size={25} strokeWidth={1.6} />
-          <Text maxFontSizeMultiplier={PAGE_MAX_SCALE} style={[styles.label, { color: palette.text }]}>{link.label}</Text>
-        </PressScale>
+          <Text maxFontSizeMultiplier={PAGE_MAX_SCALE} style={[styles.label, { color: palette.accent }]}>{link.label}</Text>
+        </Pressable>
       ))}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 10, paddingTop: 18, paddingBottom: 10 },
-  cell: { width: '33.333%' },
-  inner: { minHeight: 88, alignItems: 'center', gap: 9, paddingHorizontal: 4, paddingVertical: 10 },
-  label: { ...font.semi, fontSize: 14.5, lineHeight: 19, textAlign: 'center' },
+  grid: {
+    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
+    paddingHorizontal: HOMEPAGE.spacing.side, paddingVertical: 14,
+  },
+  cell: { width: '47%', minHeight: 52, justifyContent: 'center', paddingVertical: 8 },
+  label: { ...font.regular, fontSize: 18, lineHeight: 23 },
+  pressed: { opacity: 0.5 },
 });

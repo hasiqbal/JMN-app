@@ -3,7 +3,6 @@ import {
   ActivityIndicator, Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Heart from 'lucide-react-native/dist/esm/icons/heart';
 import X from 'lucide-react-native/dist/esm/icons/x';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,18 +17,18 @@ import type { DonationFrequency } from '@/constants/donationTypes';
 const { colours, popup, popupTiming, spacing } = HOMEPAGE;
 type Look = Record<
   'sheet' | 'title' | 'text' | 'soft' | 'control' | 'controlOn' | 'controlOnText' | 'controlText'
-  | 'card' | 'cardLine' | 'cardText' | 'cardOn' | 'cardOnLine' | 'cardOnText' | 'link', string>;
+  | 'card' | 'cardLine' | 'cardText' | 'cardOn' | 'cardOnText' | 'link', string>;
 const FRIDAY: Look = {
   sheet: colours.jumuahGreen, title: colours.goldLight, text: '#e4eee8', soft: '#c9dcd2',
   control: '#062a1f', controlOn: colours.goldLight, controlOnText: colours.goldText, controlText: '#d5e5dc',
-  card: '#ffffff12', cardLine: '#dcb86899', cardText: '#ffffff',
-  cardOn: colours.goldLight, cardOnLine: colours.goldLight, cardOnText: colours.goldText, link: colours.goldLight,
+  card: 'transparent', cardLine: '#ffffff4d', cardText: '#ffffff',
+  cardOn: colours.goldLight, cardOnText: colours.goldText, link: colours.goldLight,
 };
 const standardLook = (p: PagePalette): Look => ({
   sheet: p.sheet, title: p.text, text: p.softText, soft: p.softText,
   control: p.sheetControl, controlOn: colours.emerald, controlOnText: '#ffffff', controlText: p.softText,
   card: p.card, cardLine: p.cardLine, cardText: p.text,
-  cardOn: p.cardSelected, cardOnLine: p.accent, cardOnText: p.accent, link: p.accent,
+  cardOn: colours.emerald, cardOnText: '#ffffff', link: p.accent,
 });
 
 export type DonationThanks = { title: string; monthly: boolean; at: Date };
@@ -128,20 +127,9 @@ export function DonationSheet(props: Props) {
               contentFit="cover"
               contentPosition={friday ? 'top' : { left: '50%', top: '30%' }}
             />
-            {!friday ? (
-              <View style={styles.band}>
-                <Image source={HOMEPAGE.lattice} style={styles.bandPattern} contentFit="cover" />
-              </View>
-            ) : null}
           </View>
 
-          <View style={[styles.body, friday && styles.bodyFriday, { paddingBottom: Math.max(insets.bottom, 12) + (insets.bottom > 20 ? 0 : 4) }]}>
-            {friday ? (
-              <View style={styles.fridayPattern}>
-                {[0, 1].map((line) => <Image key={line} source={HOMEPAGE.lattice} style={styles.fridayLattice} contentFit="cover" />)}
-                <LinearGradient colors={[`${colours.jumuahGreen}00`, colours.jumuahGreen]} style={StyleSheet.absoluteFill} />
-              </View>
-            ) : null}
+          <View style={[styles.body, { paddingBottom: Math.max(insets.bottom, 12) + (insets.bottom > 20 ? 0 : 4) }]}>
 
             {thanks ? (
               <View style={styles.thanks}>
@@ -191,7 +179,7 @@ export function DonationSheet(props: Props) {
                   })}
                 </View>
 
-                <View accessibilityRole="radiogroup" style={styles.amounts}>
+                <View accessibilityRole="radiogroup" style={[styles.amounts, { borderColor: look.cardLine, backgroundColor: look.card }]}>
                   {shown.map((option) => {
                     const on = selected?.id === option.id;
                     const label = getOptionLabel(option);
@@ -204,10 +192,10 @@ export function DonationSheet(props: Props) {
                         accessibilityState={{ checked: on }}
                         disabled={props.busy}
                         onPress={() => props.onSelect(option)}
-                        outerStyle={[styles.amountOuter, { width: long ? '100%' : `${100 / columns}%` }]}
+                        outerStyle={{ width: long ? '100%' : `${100 / columns}%` }}
                         style={[
                           styles.amount,
-                          { backgroundColor: on ? look.cardOn : look.card, borderColor: on ? look.cardOnLine : look.cardLine, borderWidth: on ? 2.5 : 1.5 },
+                          { borderColor: look.cardLine }, on && { backgroundColor: look.cardOn },
                         ]}
                       >
                         <Text maxFontSizeMultiplier={1.2} style={[styles.amountText, columns === 5 && styles.amountSmall, { color: on ? look.cardOnText : look.cardText }]}>
@@ -257,31 +245,25 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: '#04100bb0' },
   sheet: {
     position: 'absolute', left: 0, right: 0, bottom: 0,
-    borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden',
+    borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden',
     width: '100%', maxWidth: 560, marginHorizontal: 'auto',
   },
-  band: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 36, borderTopWidth: 2, borderTopColor: '#dcb868', backgroundColor: colours.emerald },
-  bandPattern: { ...StyleSheet.absoluteFillObject, opacity: 0.32 },
   body: { paddingHorizontal: spacing.side, paddingTop: 19 },
-  bodyFriday: { borderTopWidth: 2, borderTopColor: '#dcb868' },
-  fridayPattern: { position: 'absolute', left: 0, right: 0, top: 0, height: 220, overflow: 'hidden' },
-  fridayLattice: { width: '100%', height: 110, opacity: 0.1 },
-  title: { ...font.bold, fontSize: 27, lineHeight: 33, letterSpacing: -0.5, paddingRight: 8 },
-  text: { ...font.regular, fontSize: 17, lineHeight: 24, marginTop: 4 },
+  title: { ...font.regular, fontSize: 27, lineHeight: 33, paddingRight: 8 },
+  text: { ...font.regular, fontSize: 18, lineHeight: 25, marginTop: 4 },
   toggle: { flexDirection: 'row', minHeight: 50, borderRadius: 9, padding: 4, marginTop: 15 },
   toggleItem: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
-  toggleText: { ...font.semi, fontSize: 17 },
-  amounts: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, marginTop: 8 },
-  amountOuter: { padding: 4 },
-  amount: { minHeight: 54, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  amountText: { ...font.bold, fontSize: 19, textAlign: 'center' },
+  toggleText: { ...font.regular, fontSize: 17 },
+  amounts: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, borderWidth: 1, borderRadius: 8, overflow: 'hidden' },
+  amount: { minHeight: 52, marginLeft: -1, marginTop: -1, borderLeftWidth: 1, borderTopWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  amountText: { ...font.regular, fontSize: 19, textAlign: 'center' },
   amountSmall: { fontSize: 17.5 },
-  note: { ...font.regular, fontSize: 14.5, lineHeight: 20, textAlign: 'center', marginTop: 8, marginBottom: 11 },
-  donate: { minHeight: 56, borderRadius: 8, backgroundColor: colours.gold, alignItems: 'center', justifyContent: 'center' },
+  note: { ...font.regular, fontSize: 16, lineHeight: 22, textAlign: 'center', marginTop: 12, marginBottom: 12 },
+  donate: { minHeight: 52, borderRadius: 8, backgroundColor: colours.gold, alignItems: 'center', justifyContent: 'center' },
   donateOff: { opacity: 0.5 },
   donateText: { ...font.bold, color: colours.goldText, fontSize: 19 },
   later: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  laterText: { ...font.semi, fontSize: 17 },
+  laterText: { ...font.regular, fontSize: 17 },
   close: {
     position: 'absolute', top: 14, right: 14, width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff',
     alignItems: 'center', justifyContent: 'center',

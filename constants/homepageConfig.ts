@@ -24,8 +24,6 @@ type Sky = {
   masjidBrightness: number;
   /** 0 = lights off, 1 = as painted. */
   lightStrength: number;
-  /** Tint behind the white text [top of screen, behind the times]. Keeps it readable. */
-  shade: readonly [string, string];
   /** Colour seen when the page is pulled down past its top edge. */
   above: string;
 };
@@ -37,13 +35,13 @@ export const HOMEPAGE = {
   colours: {
     emerald: '#17413a', // timetable, donation area, bands, active menu item
     emeraldDeep: '#0f2f29', // Jummah to Jannah section
-    jumuahGreen: '#0a3a2b', // Friday pop-up
+    jumuahGreen: '#12352f', // Friday pop-up
     gold: '#e6c67f', // donation buttons
     goldLight: '#f3dba0', // headings on dark green
     goldText: '#15291f', // text on gold
-    champagne: '#dccb9f', // tomorrow's "+24h" times
-    panelBorder: '#dcb868c0', // fine line around the donation panel
-    panel: '#1d5045', // donation panel, which darkens slightly towards its foot
+    ivory: '#f6f1e3', // band behind the current prayer
+    champagne: '#cfc39c', // tomorrow's "+24h" times
+    giving: '#12352f', // donation area, one shade deeper than the timetable
   },
 
   /** Light and dark versions of the sections below the timetable. */
@@ -87,8 +85,7 @@ export const HOMEPAGE = {
       skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      shade: ['#0c123855', '#2a1f5599'],
-      above: '#0f1a44',
+      above: '#23264f',
     },
     dhuhr: {
       sky: require('@/assets/images/home/sky-dhuhr.webp'),
@@ -97,8 +94,7 @@ export const HOMEPAGE = {
       skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      shade: ['#0b3f7877', '#0b3f78cc'],
-      above: '#125093',
+      above: '#23517f',
     },
     asr: {
       sky: require('@/assets/images/home/sky-asr.webp'),
@@ -107,8 +103,7 @@ export const HOMEPAGE = {
       skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      shade: ['#12405f77', '#424b58c0'],
-      above: '#235a89',
+      above: '#3e6a87',
     },
     maghrib: {
       sky: require('@/assets/images/home/sky-maghrib.webp'),
@@ -117,8 +112,7 @@ export const HOMEPAGE = {
       skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      shade: ['#2b205655', '#5a1c44b0'],
-      above: '#2b2056',
+      above: '#34274f',
     },
     isha: {
       sky: require('@/assets/images/home/sky-isha.webp'),
@@ -127,53 +121,38 @@ export const HOMEPAGE = {
       skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      shade: ['#040a1f33', '#040a1f55'],
-      above: '#040a1f',
+      above: '#070c1f',
     },
   } satisfies Record<SkyName, Sky> as Record<SkyName, Sky>,
   /** How long one sky takes to melt into the next, in milliseconds. */
   skyChangeMs: 1800,
 
   /**
-   * The top of the page has a roomy and a compact version. Phones in between
-   * get a blend of the two, so the timetable and sponsor stay on the first screen.
+   * Sizes at the top of the page: [small phones, most phones]. Phones in between
+   * get a blend. The picture of the masjid takes whatever height is left, so the
+   * timetable and sponsor always stay on the first screen.
    */
   hero: {
-    roomy: {
-      height: 216, // from the prayer name down to the donation panel
-      domeTop: 249, // where the top of the dome sits. Smaller = masjid moves up
-      fadeStart: 284, // the picture starts to melt into green here...
-      fadeEnd: 356, // ...and is fully green here
-      prayerName: 24,
-      mainTime: 76,
-      row: 37, // height of each timetable line
-      currentRow: 40, // height of the highlighted line
-    },
-    compact: {
-      height: 131,
-      domeTop: 161,
-      fadeStart: 182,
-      fadeEnd: 236,
-      prayerName: 21,
-      mainTime: 55,
-      row: 34,
-      currentRow: 36,
-    },
-    /** Extra picture height allowed on very tall phones. */
-    extraOnTallPhones: 60,
-    imageScale: 1, // 1 = picture fits the screen width, 1.1 = 10% larger
-    fadeOpacity: 1, // strength of the green at the end of the fade, 0 to 1
+    header: [44, 54], // masjid name and date
+    title: [20, 22], // "Asr Jamaat"
+    mainTime: [54, 64],
+    row: [36, 40], // each line of the timetable
+    currentRow: [36, 40], // the current prayer
+    tableHeader: [25, 31],
+    giving: [54, 64], // donation area
+    /** Tallest the picture may grow on large phones, compared with the screen width. */
+    tallestPicture: 1.05,
   },
 
   text: {
     countdown: 20,
-    nextLine: 16.5,
-    row: 18.5,
+    nextLine: 16,
+    row: 19,
+    tomorrow: 14,
     menu: 13,
     /** Fonts, loaded in app/_layout.tsx. */
-    regular: 'HankenGrotesk-Medium',
-    semi: 'HankenGrotesk-SemiBold',
-    bold: 'HankenGrotesk-Bold',
+    regular: 'Gudea-Regular',
+    bold: 'Gudea-Bold',
     arabic: 'IndopakNastaleeq',
     urdu: 'UrduNastaliq',
   },
@@ -191,18 +170,14 @@ export const HOMEPAGE = {
     reminders: true,
   },
 
-  /** The panel under the masjid. */
+  /** The donation area under the masjid. */
   donation: {
     title: 'Project Rebuild',
-    message: 'Support the rebuild',
     /** Amounts must exist as donation options in Stripe. */
     quickAmounts: [5, 10],
     otherLabel: 'Other',
     monthlyLabel: 'Monthly',
-    buttonHeight: 44,
-    buttonRadius: 8,
-    panelRadius: 14,
-    patternOpacity: 0.17, // the geometric lattice behind the title
+    controlHeight: 42,
   },
 
   /** The donation pop-up. */
@@ -244,7 +219,7 @@ export const HOMEPAGE = {
   regularGiving: {
     title: 'Jummah to Jannah',
     tagline: 'A little every week. A lasting reward.',
-    message: 'Set up one monthly gift and it carries on for you. Here is what it comes to each week.',
+    message: 'Choose a monthly amount and it carries on for you.',
     amounts: [10, 25, 50],
     buttonLabel: 'Start Monthly Giving',
     picture: require('@/assets/images/home/project-rebuild.webp') as ImageSourcePropType,

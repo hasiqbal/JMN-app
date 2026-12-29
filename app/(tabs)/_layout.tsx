@@ -904,7 +904,7 @@ export default function TabLayout() {
           <Text
             maxFontSizeMultiplier={1.15}
             numberOfLines={1}
-            style={[tabStyles.label, { color, fontFamily: focused ? HOMEPAGE.text.bold : HOMEPAGE.text.semi }]}
+            style={[tabStyles.label, { color, fontFamily: focused ? HOMEPAGE.text.bold : HOMEPAGE.text.regular }]}
           >
             {children}
           </Text>

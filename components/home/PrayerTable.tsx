@@ -10,14 +10,14 @@ type Table = { rows: HomeRow[]; extras: HomeExtra[] };
 type Props = { today: Table | null; tomorrow: Table | null; notice: HomeNotice | null; layout: HomeLayout };
 
 export const NOTICE_HEIGHT = 27;
-export const SECOND_JAMAAT_HEIGHT = 16;
+export const SECOND_JAMAAT_HEIGHT = 18;
 /** Room for tomorrow's times under Ishraq, Duha and Zawal. */
-export const EXTRAS_TOMORROW_HEIGHT = 10;
+export const EXTRAS_TOMORROW_HEIGHT = 16;
 
 /** True once an extra time has passed, so tomorrow's is shown under it. */
 export const hasPastExtra = (extras: readonly HomeExtra[] | undefined) => !!extras?.some((extra) => extra.past);
 
-const { champagne, emerald, goldLight } = HOMEPAGE.colours;
+const { champagne, emerald, goldLight, ivory } = HOMEPAGE.colours;
 const EMPTY: Table = {
   rows: ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].map((name) => ({
     key: name, label: name, begins: '--:--', jamaat: name === 'Sunrise' ? '' : '--:--', state: 'upcoming', quiet: true,
@@ -26,15 +26,14 @@ const EMPTY: Table = {
 };
 const limit = { maxFontSizeMultiplier: FIXED_AREA_MAX_SCALE, numberOfLines: 1 } as const;
 
-/** Tomorrow's time in small champagne text, under a time that has passed. */
-function TomorrowTime({ time }: { time: string }) {
-  return <Text {...limit} style={[styles.tomorrow, tabular]}>+24h {time}</Text>;
+/** Tomorrow's line: "+24h" once under the name, then each time directly under today's. */
+function Tomorrow({ children, name }: { children: string; name?: boolean }) {
+  return <Text {...limit} style={[styles.tomorrow, tabular, name && styles.tomorrowName]}>{children}</Text>;
 }
 
 function Row({ row, tomorrow, line, layout }: { row: HomeRow; tomorrow?: HomeRow; line: boolean; layout: HomeLayout }) {
   const current = row.state === 'current';
-  const color = current ? emerald : row.state === 'past' || row.quiet ? '#ffffffc7' : '#ffffff';
-  const strong = current || (row.state === 'upcoming' && !row.quiet);
+  const color = current ? emerald : row.state === 'past' || row.quiet ? '#ffffffbf' : '#ffffff';
   const next = row.state === 'past' ? tomorrow : undefined;
   const time = [styles.time, tabular, { color }, next && styles.timeAbove];
   const jamaat = row.secondJamaat ? `Jamaats ${row.jamaat} and ${row.secondJamaat}` : row.jamaat ? `Jamaat ${row.jamaat}` : '';
@@ -47,19 +46,24 @@ function Row({ row, tomorrow, line, layout }: { row: HomeRow; tomorrow?: HomeRow
       style={[
         styles.row,
         { minHeight: (current ? layout.currentRow : layout.row) + (row.secondJamaat ? SECOND_JAMAAT_HEIGHT : 0) },
+        // With two jamaats, everything lines up with the first one.
+        !!row.secondJamaat && { alignItems: 'flex-start', paddingTop: next ? 1 : 7 },
         current && styles.current,
       ]}
     >
       {line ? <View style={styles.line} /> : null}
-      <Text {...limit} style={[styles.name, { color }, current && font.bold]}>{row.label}</Text>
-      <View style={styles.column}>
-        <Text {...limit} style={time}>{row.begins}</Text>
-        {next ? <TomorrowTime time={next.begins} /> : null}
+      <View style={styles.nameColumn}>
+        <Text {...limit} style={[styles.name, { color }, current && font.bold, next && styles.timeAbove]}>{row.label}</Text>
+        {next ? <Tomorrow name>+24h</Tomorrow> : null}
       </View>
       <View style={styles.column}>
-        <Text {...limit} style={[time, strong && font.bold]}>{row.jamaat}</Text>
-        {row.secondJamaat ? <Text {...limit} style={[time, styles.second, strong && font.bold]}>{row.secondJamaat}</Text> : null}
-        {next?.jamaat ? <TomorrowTime time={next.jamaat} /> : null}
+        <Text {...limit} style={time}>{row.begins}</Text>
+        {next ? <Tomorrow>{next.begins}</Tomorrow> : null}
+      </View>
+      <View style={styles.column}>
+        <Text {...limit} style={[time, current && font.bold]}>{row.jamaat}</Text>
+        {row.secondJamaat ? <Text {...limit} style={[time, styles.second, current && font.bold]}>{row.secondJamaat}</Text> : null}
+        {next?.jamaat ? <Tomorrow>{next.jamaat}</Tomorrow> : null}
       </View>
     </View>
   );
@@ -87,7 +91,7 @@ export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, no
       ))}
 
       {table.extras.length > 0 ? (
-        <View style={[styles.extras, { paddingVertical: layout.extrasPadding }]}>
+        <View style={[styles.extras, table.rows[table.rows.length - 1].state === 'current' && styles.noLine]}>
           {table.extras.map((extra) => {
             const next = extra.past ? tomorrow?.extras.find((other) => other.key === extra.key) : undefined;
             return (
@@ -96,11 +100,16 @@ export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, no
                 accessible
                 accessibilityLabel={`${extra.label}${extra.current ? ', now' : ''}. ${extra.time}${next ? `. Tomorrow ${next.time}` : ''}`}
               >
-                <View style={[styles.extra, extra.current && styles.extraCurrent]}>
-                  <Text {...limit} style={[styles.extraName, extra.current && { color: emerald }]}>{extra.label}</Text>
-                  <Text {...limit} style={[styles.extraTime, tabular, extra.current && { color: emerald }]}>{extra.time}</Text>
+                <View style={styles.extra}>
+                  <Text {...limit} style={[styles.extraName, extra.current && styles.extraCurrent]}>{extra.label}</Text>
+                  <Text {...limit} style={[styles.extraTime, tabular, extra.current && styles.extraCurrent]}>{extra.time}</Text>
                 </View>
-                {next ? <View style={styles.extraTomorrow}><TomorrowTime time={next.time} /></View> : null}
+                {next ? (
+                  <View style={styles.extra}>
+                    <Tomorrow name>+24h</Tomorrow>
+                    <Tomorrow>{next.time}</Tomorrow>
+                  </View>
+                ) : null}
               </View>
             );
           })}
@@ -117,27 +126,32 @@ export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, no
   );
 });
 
+const { side } = HOMEPAGE.spacing;
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: HOMEPAGE.spacing.side },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 2, borderBottomWidth: 1, borderBottomColor: '#ffffff40' },
-  heading: { ...font.regular, width: 78, textAlign: 'right', color: '#ffffffe0', fontSize: 14.5 },
+  wrap: { paddingHorizontal: side, backgroundColor: emerald },
+  header: { flexDirection: 'row', alignItems: 'flex-end', paddingBottom: 4 },
+  heading: { ...font.regular, width: 78, textAlign: 'right', color: champagne, fontSize: 14.5, lineHeight: 18, includeFontPadding: false },
   prayerHeading: { flex: 1, textAlign: 'left' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  current: { backgroundColor: '#ffffff', borderRadius: 8, marginHorizontal: -10, paddingHorizontal: 10 },
-  name: { ...font.regular, flex: 1, fontSize: HOMEPAGE.text.row, includeFontPadding: false },
+  // Runs the full width of the screen, like a marked line on a printed timetable.
+  current: { backgroundColor: ivory, marginHorizontal: -side, paddingHorizontal: side },
+  nameColumn: { flex: 1 },
+  name: { ...font.regular, fontSize: HOMEPAGE.text.row, includeFontPadding: false },
   time: { ...font.regular, width: 78, textAlign: 'right', fontSize: HOMEPAGE.text.row, includeFontPadding: false },
-  timeAbove: { lineHeight: 19 },
-  line: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: '#ffffff1a' },
+  // Tall enough for the tails of g and j, then pulled up so the two lines sit together.
+  timeAbove: { lineHeight: 25, marginBottom: -4 },
+  line: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: '#ffffff26' },
   column: { width: 78 },
-  tomorrow: { ...font.semi, color: champagne, fontSize: 12, lineHeight: 13, textAlign: 'right', includeFontPadding: false },
-  second: { fontSize: 16, lineHeight: 18 },
-  extras: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 1, borderTopWidth: 1, borderTopColor: '#ffffff2e' },
-  extra: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  extraTomorrow: { marginTop: -3 },
-  extraCurrent: { backgroundColor: '#ffffff', borderRadius: 6, paddingHorizontal: 8, marginHorizontal: -8 },
-  extraName: { ...font.regular, color: '#ffffffc9', fontSize: 15, lineHeight: 21 },
-  extraTime: { ...font.bold, color: '#ffffff', fontSize: 15, lineHeight: 21 },
+  tomorrow: { ...font.regular, color: champagne, fontSize: HOMEPAGE.text.tomorrow, lineHeight: 15, textAlign: 'right', includeFontPadding: false },
+  tomorrowName: { textAlign: 'left' },
+  second: { lineHeight: 23, marginBottom: -4 },
+  extras: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 9, paddingBottom: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#ffffff30' },
+  noLine: { borderTopColor: 'transparent' },
+  extra: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  extraName: { ...font.regular, color: '#ffffffd0', fontSize: 16, lineHeight: 21, includeFontPadding: false },
+  extraTime: { ...font.regular, color: '#ffffff', fontSize: 16, lineHeight: 21, includeFontPadding: false },
+  extraCurrent: { ...font.bold, color: goldLight },
   notice: { height: NOTICE_HEIGHT, flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  noticeLabel: { ...font.bold, color: goldLight, fontSize: 15.5, lineHeight: 21 },
-  noticeTimes: { ...font.bold, color: goldLight, fontSize: 15.5, lineHeight: 21, flexShrink: 1, textAlign: 'right' },
+  noticeLabel: { ...font.bold, color: goldLight, fontSize: 16, lineHeight: 21 },
+  noticeTimes: { ...font.bold, color: goldLight, fontSize: 16, lineHeight: 21, flexShrink: 1, textAlign: 'right' },
 });

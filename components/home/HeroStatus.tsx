@@ -17,78 +17,69 @@ function Countdown({ target }: { target: Date }) {
     tick();
     return () => clearTimeout(timer);
   }, [target]);
-  return <Text style={[font.bold, tabular]}>{formatCountdown(target, now)}</Text>;
+  return <Text style={tabular}>{formatCountdown(target, now)}</Text>;
 }
 
 type Props = { moment: HomeMoment | null; layout: HomeLayout; error: string | null };
 
+/** The next jamaat on the left, how long is left on the right, both sitting on one line. */
 export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error }: Props) {
-  const oneLine = layout.oneLineStatus;
-  const size = oneLine ? 16 : HOMEPAGE.text.countdown;
-  // The short version drops "Asr now, " because the timetable highlight already says it.
-  const line = moment && oneLine
-    ? moment.line.replace(/^.+ now, (.)/, (_, first: string) => first.toUpperCase())
-    : moment?.line ?? '';
+  const text = { maxFontSizeMultiplier: FIXED_AREA_MAX_SCALE } as const;
+  if (!moment) {
+    return (
+      <Text {...text} style={[styles.text, styles.message]}>
+        {error ? 'Prayer times could not be loaded. Pull down to try again.' : 'Loading prayer times…'}
+      </Text>
+    );
+  }
 
-  const status = moment?.inProgress
-    ? <Text style={font.bold}>Jamaat has started</Text>
-    : moment?.target
-      ? <>in <Countdown key={moment.target.getTime()} target={moment.target} /></>
-      : null;
-  const next = moment ? (
-    <>
-      {line}
-      {moment.lineStrong ? <Text style={[font.bold, tabular]}>{line ? ' ' : ''}{moment.lineStrong}</Text> : null}
-    </>
-  ) : null;
-  const text = { maxFontSizeMultiplier: FIXED_AREA_MAX_SCALE, numberOfLines: 1, adjustsFontSizeToFit: true } as const;
-
+  // The timetable already marks the current prayer, so "Asr now, Jamaat was" becomes "Jamaat was".
+  const line = moment.line.replace(/^.+ now, (.)/, (_, first: string) => first.toUpperCase());
+  const { title, mainTime } = layout;
   return (
-    <View style={{ height: layout.heroHeight, paddingTop: layout.heroPaddingTop }}>
-      {moment ? (
-        <View
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel={[
-            `${moment.title} ${moment.titleRest} ${moment.time}`,
-            moment.inProgress ? 'Jamaat has started' : moment.target ? `in ${formatCountdown(moment.target, new Date())}` : '',
-            `${moment.line} ${moment.lineStrong}`,
-          ].join('. ')}
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={[
+        `${moment.title} ${moment.titleRest} ${moment.time}`,
+        moment.inProgress ? 'Jamaat has started' : moment.target ? `in ${formatCountdown(moment.target, new Date())}` : '',
+        `${moment.line} ${moment.lineStrong}`,
+      ].join('. ')}
+    >
+      <Text {...text} numberOfLines={1} style={[styles.text, { fontSize: title, lineHeight: title * 1.2 }]}>
+        {`${moment.title} ${moment.titleRest}`.trim()}
+      </Text>
+      <View style={styles.line}>
+        <Text
+          {...text}
+          numberOfLines={1}
+          style={[styles.text, styles.time, { fontSize: mainTime, lineHeight: mainTime, letterSpacing: mainTime * -0.025 }]}
         >
-          <Text {...text} style={[styles.text, { fontSize: layout.prayerName, lineHeight: layout.prayerName * 1.16 }]}>
-            <Text style={font.bold}>{moment.title}</Text>
-            {moment.titleRest ? ` ${moment.titleRest}` : ''}
-          </Text>
-          <Text
-            {...text}
-            style={[styles.text, styles.time, {
-              fontSize: layout.mainTime,
-              lineHeight: layout.mainTime * 0.93,
-              letterSpacing: layout.mainTime * -0.03,
-            }]}
-          >
-            {moment.time}
-          </Text>
-          <Text {...text} style={[styles.text, styles.status, { fontSize: size, lineHeight: size * (oneLine ? 1.5 : 1.3) }]}>
-            {status}
-            {oneLine && line ? <Text style={styles.oneLineGap}>{' \u00a0\u00a0 '}{next}</Text> : null}
-          </Text>
-          {!oneLine ? <Text {...text} style={[styles.text, styles.next]}>{next}</Text> : null}
-        </View>
-      ) : (
-        <Text style={[styles.text, styles.status, styles.message]}>
-          {error ? 'Prayer times could not be loaded. Pull down to try again.' : 'Loading prayer times…'}
+          {moment.time}
         </Text>
-      )}
+        <View style={[styles.side, { paddingBottom: mainTime * 0.13 }]}>
+          {moment.inProgress || moment.target ? (
+            <Text {...text} adjustsFontSizeToFit numberOfLines={1} style={[styles.text, styles.countdown]}>
+              {moment.target && !moment.inProgress ? <>in <Countdown key={moment.target.getTime()} target={moment.target} /></> : 'Jamaat has started'}
+            </Text>
+          ) : null}
+          {line ? (
+            <Text {...text} numberOfLines={2} style={[styles.text, styles.next]}>
+              {line} {moment.lineStrong}
+            </Text>
+          ) : null}
+        </View>
+      </View>
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  text: { ...font.regular, ...skyShadow, color: '#ffffff', textAlign: 'center', includeFontPadding: false, paddingHorizontal: 12 },
-  time: { ...font.semi, fontVariant: ['lining-nums', 'proportional-nums'] },
-  status: { fontSize: HOMEPAGE.text.countdown },
-  oneLineGap: { fontSize: 15.5 },
-  next: { ...font.regular, fontSize: HOMEPAGE.text.nextLine, lineHeight: 23 },
-  message: { paddingTop: 40, paddingHorizontal: 40, lineHeight: 27 },
+  text: { ...font.regular, ...skyShadow, color: '#ffffff', includeFontPadding: false },
+  line: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 },
+  time: { fontVariant: ['lining-nums'], marginLeft: -2 },
+  side: { flexShrink: 1 },
+  countdown: { fontSize: HOMEPAGE.text.countdown, lineHeight: 25, textAlign: 'right' },
+  next: { fontSize: HOMEPAGE.text.nextLine, lineHeight: 21, textAlign: 'right', color: '#ffffffe6' },
+  message: { fontSize: 18, lineHeight: 25, paddingTop: 12 },
 });

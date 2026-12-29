@@ -64,7 +64,7 @@ export const CommunityUpdates = React.memo(function CommunityUpdates({ items, lo
           >
             <View style={styles.words}>
               <Text maxFontSizeMultiplier={PAGE_MAX_SCALE} style={[styles.meta, { color: palette.softText }]}>
-                <Text style={[font.bold, { color: palette.accent }]}>{label}</Text>{`   ${date}`}
+                <Text style={{ color: palette.accent }}>{label}</Text>{`   ${date}`}
               </Text>
               <Text maxFontSizeMultiplier={PAGE_MAX_SCALE} numberOfLines={2} style={[styles.name, { color: palette.text }]}>{item.title}</Text>
               {item.body ? (
@@ -82,13 +82,13 @@ export const CommunityUpdates = React.memo(function CommunityUpdates({ items, lo
 const styles = StyleSheet.create({
   section: { marginHorizontal: HOMEPAGE.spacing.side, borderTopWidth: 1, paddingTop: 20, paddingBottom: 14 },
   heading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 4 },
-  title: { ...font.bold, fontSize: 23, lineHeight: 29, letterSpacing: -0.3 },
-  seeAll: { ...font.bold, fontSize: 16 },
+  title: { ...font.regular, fontSize: 24, lineHeight: 30 },
+  seeAll: { ...font.regular, fontSize: 17 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13 },
   words: { flex: 1 },
-  meta: { ...font.regular, fontSize: 14, lineHeight: 19 },
-  name: { ...font.semi, fontSize: 18, lineHeight: 24, marginTop: 2 },
-  excerpt: { ...font.regular, fontSize: 15.5, lineHeight: 21, marginTop: 2 },
+  meta: { ...font.regular, fontSize: 15.5, lineHeight: 21 },
+  name: { ...font.bold, fontSize: 18.5, lineHeight: 24, marginTop: 2 },
+  excerpt: { ...font.regular, fontSize: 17, lineHeight: 22, marginTop: 2 },
   loading: { gap: 12, paddingVertical: 16 },
   bar: { height: 14, borderRadius: 4 },
   pressed: { opacity: 0.6 },

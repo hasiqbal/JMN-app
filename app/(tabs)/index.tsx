@@ -48,6 +48,9 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const tabBarHeight = useBottomTabBarHeight();
+  // The menu's height can arrive late, so the page's own measured height wins.
+  const [measuredHeight, setMeasuredHeight] = React.useState<number | null>(null);
+  const pageHeight = measuredHeight ?? height - tabBarHeight;
   const isFocused = useIsFocused();
   const { darkMode } = useAppTheme();
   const palette = getPagePalette(darkMode);
@@ -127,8 +130,8 @@ export default function HomeScreen() {
   const extraRowHeight = (view?.notice ? NOTICE_HEIGHT : 0) + (view?.hasSecondJamaat ? SECOND_JAMAAT_HEIGHT : 0)
     + (view?.tomorrow && hasPastExtra(view.today.extras) ? EXTRAS_TOMORROW_HEIGHT : 0);
   const layout = useMemo(
-    () => getHomeLayout({ width, height: height - tabBarHeight, topInset: insets.top, extraRowHeight }),
-    [extraRowHeight, height, insets.top, tabBarHeight, width],
+    () => getHomeLayout({ width, height: pageHeight, topInset: insets.top, extraRowHeight }),
+    [extraRowHeight, insets.top, pageHeight, width],
   );
   // If the times cannot be loaded, still show the masjid, by day or by night.
   const sky = view?.moment?.sky ?? (error ? (isLondonNight(now) ? 'isha' : 'dhuhr') : null);
@@ -139,7 +142,13 @@ export default function HomeScreen() {
   }, [router]);
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
+    <View
+      onLayout={({ nativeEvent }) => {
+        // Zero while another tab is showing.
+        if (nativeEvent.layout.height > 0) setMeasuredHeight(nativeEvent.layout.height);
+      }}
+      style={[styles.screen, { backgroundColor: palette.background }]}
+    >
       {isFocused ? <StatusBar style="light" /> : null}
       <Animated.ScrollView
         onScroll={onScroll}
@@ -156,11 +165,13 @@ export default function HomeScreen() {
       >
         {/* Seen only when the page is pulled down past its top. */}
         <View style={[styles.above, { backgroundColor: sky ? HOMEPAGE.skies[sky].above : colours.emerald }]} />
-        <View style={[styles.stage, { paddingTop: insets.top }]}>
+        <View style={styles.stage}>
           {sky ? <MasjidBackdrop layout={layout} sky={sky} /> : null}
-          <HomeHeader {...dateLine} height={layout.headerHeight} onOpenSettings={openSettings} />
-          <HeroStatus error={error} layout={layout} moment={view?.moment ?? null} />
-          {show.donationButtons ? <GivingRow gap={layout.givingGap} padding={layout.givingPadding} onChoose={chooseDonation} /> : null}
+          <View style={[styles.overSky, { height: layout.pictureHeight, paddingTop: insets.top }]}>
+            <HomeHeader {...dateLine} height={layout.headerHeight} onOpenSettings={openSettings} />
+            <HeroStatus error={error} layout={layout} moment={view?.moment ?? null} />
+          </View>
+          {show.donationButtons ? <GivingRow height={layout.givingHeight} onChoose={chooseDonation} /> : null}
           <PrayerTable layout={layout} notice={view?.notice ?? null} today={view?.today ?? null} tomorrow={view?.tomorrow ?? null} />
         </View>
         {show.sponsor ? <SponsorStrip /> : null}
@@ -169,7 +180,7 @@ export default function HomeScreen() {
         {show.communityUpdates ? (
           <CommunityUpdates items={updates} loading={updatesLoading} onOpen={openUpdate} onSeeAll={openUpdates} palette={palette} />
         ) : null}
-        {show.wird ? <WirdBand /> : null}
+        {show.wird ? <WirdBand palette={palette} /> : null}
         {show.regularGiving ? <RegularGiving onStart={startMonthly} options={donation.options} /> : null}
         {show.reminders ? <DailyReminders items={reminders} onOpen={setReading} palette={palette} /> : null}
       </Animated.ScrollView>
@@ -192,6 +203,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   above: { position: 'absolute', top: -800, left: 0, right: 0, height: 800 },
-  stage: { backgroundColor: colours.emerald, overflow: 'hidden', paddingBottom: 2 },
+  stage: { backgroundColor: colours.emerald, overflow: 'hidden' },
+  overSky: { paddingHorizontal: HOMEPAGE.spacing.side },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colours.emerald, pointerEvents: 'none' },
 });

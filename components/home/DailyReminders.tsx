@@ -60,14 +60,14 @@ export const DailyReminders = React.memo(function DailyReminders({ items, palett
 
 const styles = StyleSheet.create({
   section: { paddingHorizontal: HOMEPAGE.spacing.side, paddingTop: 20, paddingBottom: 24 },
-  title: { ...font.bold, fontSize: 23, lineHeight: 29, letterSpacing: -0.3 },
+  title: { ...font.regular, fontSize: 24, lineHeight: 30 },
   item: { paddingTop: 14, paddingBottom: 16 },
   arabic: { fontFamily: HOMEPAGE.text.arabic, fontSize: 26, lineHeight: 54, textAlign: 'right', writingDirection: 'rtl' },
-  text: { ...font.regular, fontSize: 18, lineHeight: 27, marginTop: 6, marginBottom: 12 },
+  text: { ...font.regular, fontSize: 19, lineHeight: 28, marginTop: 6, marginBottom: 12 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   footerWords: { flexShrink: 1 },
-  label: { ...font.semi, fontSize: 14, lineHeight: 19 },
-  source: { ...font.regular, fontSize: 13.5, lineHeight: 19 },
+  label: { ...font.regular, fontSize: 16, lineHeight: 21 },
+  source: { ...font.regular, fontSize: 15, lineHeight: 20 },
   urdu: { fontFamily: HOMEPAGE.text.urdu, fontSize: 17, lineHeight: 38, writingDirection: 'rtl' },
   pressed: { opacity: 0.6 },
 });
