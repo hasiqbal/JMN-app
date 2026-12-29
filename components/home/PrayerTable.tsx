@@ -11,6 +11,11 @@ type Props = { today: Table | null; tomorrow: Table | null; notice: HomeNotice |
 
 export const NOTICE_HEIGHT = 27;
 export const SECOND_JAMAAT_HEIGHT = 16;
+/** Room for tomorrow's times under Ishraq, Duha and Zawal. */
+export const EXTRAS_TOMORROW_HEIGHT = 10;
+
+/** True once an extra time has passed, so tomorrow's is shown under it. */
+export const hasPastExtra = (extras: readonly HomeExtra[] | undefined) => !!extras?.some((extra) => extra.past);
 
 const { emerald, goldLight } = HOMEPAGE.colours;
 const EMPTY: Table = {
@@ -21,17 +26,24 @@ const EMPTY: Table = {
 };
 const limit = { maxFontSizeMultiplier: FIXED_AREA_MAX_SCALE, numberOfLines: 1 } as const;
 
-function Row({ row, layout }: { row: HomeRow; layout: HomeLayout }) {
+/** Tomorrow's time in small gold text, under a time that has passed. */
+function TomorrowTime({ time }: { time: string }) {
+  return <Text {...limit} style={[styles.tomorrow, tabular]}>+24h {time}</Text>;
+}
+
+function Row({ row, tomorrow, layout }: { row: HomeRow; tomorrow?: HomeRow; layout: HomeLayout }) {
   const current = row.state === 'current';
   const color = current ? emerald : row.state === 'past' || row.quiet ? '#ffffffc7' : '#ffffff';
   const strong = current || (row.state === 'upcoming' && !row.quiet);
-  const time = [styles.time, tabular, { color }];
+  const next = row.state === 'past' ? tomorrow : undefined;
+  const time = [styles.time, tabular, { color }, next && styles.timeAbove];
   const jamaat = row.secondJamaat ? `Jamaats ${row.jamaat} and ${row.secondJamaat}` : row.jamaat ? `Jamaat ${row.jamaat}` : '';
 
   return (
     <View
       accessible
-      accessibilityLabel={[`${row.label}${current ? ', now' : ''}`, `begins ${row.begins}`, jamaat].filter(Boolean).join('. ')}
+      accessibilityLabel={[`${row.label}${current ? ', now' : ''}`, `begins ${row.begins}`, jamaat,
+        next ? `Tomorrow begins ${next.begins}${next.jamaat ? `, Jamaat ${next.jamaat}` : ''}` : ''].filter(Boolean).join('. ')}
       style={[
         styles.row,
         { minHeight: (current ? layout.currentRow : layout.row) + (row.secondJamaat ? SECOND_JAMAAT_HEIGHT : 0) },
@@ -39,10 +51,14 @@ function Row({ row, layout }: { row: HomeRow; layout: HomeLayout }) {
       ]}
     >
       <Text {...limit} style={[styles.name, { color }, current && font.bold]}>{row.label}</Text>
-      <Text {...limit} style={time}>{row.begins}</Text>
-      <View style={styles.jamaat}>
+      <View style={styles.column}>
+        <Text {...limit} style={time}>{row.begins}</Text>
+        {next ? <TomorrowTime time={next.begins} /> : null}
+      </View>
+      <View style={styles.column}>
         <Text {...limit} style={[time, strong && font.bold]}>{row.jamaat}</Text>
         {row.secondJamaat ? <Text {...limit} style={[time, styles.second, strong && font.bold]}>{row.secondJamaat}</Text> : null}
+        {next?.jamaat ? <TomorrowTime time={next.jamaat} /> : null}
       </View>
     </View>
   );
@@ -79,21 +95,33 @@ export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, no
         <Text {...limit} style={styles.heading}>Jamaat</Text>
       </View>
 
-      {table.rows.map((row) => <Row key={row.key} row={row} layout={layout} />)}
+      {table.rows.map((row) => (
+        <Row
+          key={row.key}
+          layout={layout}
+          row={row}
+          tomorrow={day === 'today' ? tomorrow?.rows.find((other) => other.key === row.key) : undefined}
+        />
+      ))}
 
       {table.extras.length > 0 ? (
         <View style={[styles.extras, { paddingVertical: layout.extrasPadding }]}>
-          {table.extras.map((extra) => (
-            <View
-              key={extra.key}
-              accessible
-              accessibilityLabel={`${extra.label}${extra.current ? ', now' : ''}. ${extra.time}`}
-              style={[styles.extra, extra.current && styles.extraCurrent]}
-            >
-              <Text {...limit} style={[styles.extraName, extra.current && { color: emerald }]}>{extra.label}</Text>
-              <Text {...limit} style={[styles.extraTime, tabular, extra.current && { color: emerald }]}>{extra.time}</Text>
-            </View>
-          ))}
+          {table.extras.map((extra) => {
+            const next = extra.past ? tomorrow?.extras.find((other) => other.key === extra.key) : undefined;
+            return (
+              <View
+                key={extra.key}
+                accessible
+                accessibilityLabel={`${extra.label}${extra.current ? ', now' : ''}. ${extra.time}${next ? `. Tomorrow ${next.time}` : ''}`}
+              >
+                <View style={[styles.extra, extra.current && styles.extraCurrent]}>
+                  <Text {...limit} style={[styles.extraName, extra.current && { color: emerald }]}>{extra.label}</Text>
+                  <Text {...limit} style={[styles.extraTime, tabular, extra.current && { color: emerald }]}>{extra.time}</Text>
+                </View>
+                {next ? <View style={styles.extraTomorrow}><TomorrowTime time={next.time} /></View> : null}
+              </View>
+            );
+          })}
         </View>
       ) : null}
 
@@ -121,10 +149,13 @@ const styles = StyleSheet.create({
   current: { backgroundColor: '#ffffff', borderRadius: 8, marginHorizontal: -10, paddingHorizontal: 10 },
   name: { ...font.regular, flex: 1, fontSize: HOMEPAGE.text.row, includeFontPadding: false },
   time: { ...font.regular, width: 78, textAlign: 'right', fontSize: HOMEPAGE.text.row, includeFontPadding: false },
-  jamaat: { width: 78 },
+  timeAbove: { lineHeight: 18 },
+  column: { width: 78 },
+  tomorrow: { ...font.semi, color: goldLight, fontSize: 12.5, lineHeight: 12.5, textAlign: 'right', includeFontPadding: false },
   second: { fontSize: 16, lineHeight: 18 },
   extras: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 1, borderTopWidth: 1, borderTopColor: '#ffffff2e' },
   extra: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  extraTomorrow: { marginTop: -3 },
   extraCurrent: { backgroundColor: '#ffffff', borderRadius: 6, paddingHorizontal: 8, marginHorizontal: -8 },
   extraName: { ...font.regular, color: '#ffffffc9', fontSize: 15, lineHeight: 21 },
   extraTime: { ...font.bold, color: '#ffffff', fontSize: 15, lineHeight: 21 },

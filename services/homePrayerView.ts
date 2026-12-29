@@ -35,7 +35,7 @@ export type HomeRow = {
   quiet?: boolean;
 };
 
-export type HomeExtra = { key: string; label: string; time: string; current: boolean };
+export type HomeExtra = { key: string; label: string; time: string; current: boolean; past: boolean };
 
 export const JAMAAT_IN_PROGRESS_MINUTES = 15;
 const MAKROOH_MINUTES_BEFORE_MAGHRIB = 20;
@@ -272,6 +272,7 @@ export function getHomeTable(
       label: entry.label,
       time: entry.time,
       current: started(entry.from) && !!ends[i] && !started(ends[i]),
+      past: started(entry.from) && started(ends[i]),
     }]
     : []));
 

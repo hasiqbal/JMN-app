@@ -15,7 +15,7 @@ import { HeroStatus } from '@/components/home/HeroStatus';
 import { HomeHeader } from '@/components/home/HomeHeader';
 import { getHomeLayout } from '@/components/home/homeLayout';
 import { MasjidBackdrop } from '@/components/home/MasjidBackdrop';
-import { NOTICE_HEIGHT, PrayerTable, SECOND_JAMAAT_HEIGHT } from '@/components/home/PrayerTable';
+import { EXTRAS_TOMORROW_HEIGHT, hasPastExtra, NOTICE_HEIGHT, PrayerTable, SECOND_JAMAAT_HEIGHT } from '@/components/home/PrayerTable';
 import { QuickLinks } from '@/components/home/QuickLinks';
 import { RegularGiving } from '@/components/home/RegularGiving';
 import { getReminderItems, ReminderReader } from '@/components/home/ReminderReader';
@@ -124,7 +124,8 @@ export default function HomeScreen() {
     { useNativeDriver: Platform.OS !== 'web' },
   ), [scrollY]);
 
-  const extraRowHeight = (view?.notice ? NOTICE_HEIGHT : 0) + (view?.hasSecondJamaat ? SECOND_JAMAAT_HEIGHT : 0);
+  const extraRowHeight = (view?.notice ? NOTICE_HEIGHT : 0) + (view?.hasSecondJamaat ? SECOND_JAMAAT_HEIGHT : 0)
+    + (view?.tomorrow && hasPastExtra(view.today.extras) ? EXTRAS_TOMORROW_HEIGHT : 0);
   const layout = useMemo(
     () => getHomeLayout({ width, height: height - tabBarHeight, topInset: insets.top, extraRowHeight }),
     [extraRowHeight, height, insets.top, tabBarHeight, width],
