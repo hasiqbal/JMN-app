@@ -42,6 +42,8 @@ const give = (t) => `<section class="gv"><i style="background-image:url(home-mas
 const rebuild2 = `<section class="rb2"><img src="home-project-rebuild.webp"><h2>Project Rebuild</h2><p>Support the rebuild</p>
   <h3>One-off</h3><div class="ch"><a>£5</a><a>£10</a><a class="w">Custom amount</a></div>
   <h3>Monthly</h3><div class="ch"><a>£10</a><a>£25</a><a>£50</a><a>£75</a><a>£100</a></div><button>Donate Now</button></section>`;
+// Concept C, revised: giving sits directly beneath the building it pays for.
+const giveC = `<section class="gc"><div><h2>Project Rebuild</h2><p>Support the rebuild</p></div><div class="go"><a>£5</a><a>£10</a><a>Other</a><a class="m">Monthly</a></div></section>`;
 const nav = `<nav>${NAV.map((n, i) => `<a class="${i ? '' : 'on'}">${icon(n[0], 25, i ? 1.7 : 2)}<span>${n[1]}</span></a>`).join('')}</nav>`;
 const cd = (d) => d.left ? `<time>${+d.left[0]}<s> min </s>${d.left[1]}<s> sec</s></time>` : '';
 
@@ -116,6 +118,20 @@ header h1{font-weight:650}header p{color:#56635b}.mark{color:#1c7a4a}
 .rb{margin-top:4px}.rb:before{content:"";display:block;height:205px;background:url(angle.jpg) 40% 62%/112%}.rb div{padding:20px;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}.rb h2{font-size:23px;letter-spacing:-.4px}.rb p{grid-row:2;font-size:15.5px;line-height:21px;color:#48554d}.rb button{grid-row:1/3;grid-column:2;background:#0c6b41;color:#fff;height:48px;padding:0 19px;border-radius:24px;font-weight:650;font-size:16px}
 nav{background:#fbfcfa;border-top:1px solid #d9dfda;color:#56635b}nav .on{color:#0c6b41;font-weight:700}
 `,
+E: `
+.ph{top:-84px;-webkit-mask:linear-gradient(#000 69%,#0009 77%,#0000 85%)}
+.stage:after{height:285px}
+.hero{height:254px;padding-top:0}.hero h2{line-height:29px}.hero .big{font-size:78px;line-height:74px}.hero .c{line-height:26px}.hero .n{line-height:22px}
+.gc{position:relative;z-index:2;padding:0 20px 7px}.gc>div:first-child{display:flex;justify-content:space-between;align-items:baseline}
+.gc h2{font-size:18px;line-height:25px;font-weight:700;text-shadow:0 1px 8px #0007}.gc p{font-size:14.5px;font-weight:550;text-shadow:0 1px 8px #0007}
+.go{display:grid;grid-template-columns:1fr 1fr 1.15fr 1.35fr;gap:8px;margin-top:6px}
+.go a{height:44px;background:#e6c67f;color:#15291f;border-radius:7px;display:grid;place-items:center;font-size:17px;font-weight:750}
+.tt-h{height:42px}.r{height:37px}.cur{height:41px}.ex{margin-top:3px;padding:8px 0 9px}
+.rb2{background:#07261c;color:#fff;padding-bottom:28px}.rb2 img{width:390px;display:block;-webkit-mask:linear-gradient(#000 60%,#0000)}.rb2>*:not(img){margin-left:20px;margin-right:20px}
+.rb2 h2{font-size:26px;letter-spacing:-.4px;margin-top:-6px;position:relative}.rb2 p{font-size:16.5px;color:#d3e4db;margin-top:2px}
+.rb2 h3{font-size:15.5px;font-weight:650;margin-top:17px;margin-bottom:8px}.ch{display:flex;gap:8px}.ch a{flex:1;height:50px;border:1.5px solid #ffffff59;border-radius:7px;display:grid;place-items:center;font-size:17px;font-weight:700}.ch .w{flex:2.1}
+.rb2 button{display:block;width:350px;height:54px;margin-top:20px;border-radius:7px;background:#e6c67f;color:#15291f;font-weight:750;font-size:18px}
+`,
 D: `
 .hero{padding-top:9px;height:171px}.hero .big{font-size:104px;line-height:86px;letter-spacing:-4.5px;margin:4px 0 7px -5px}.hero .c{font-size:20px}
 .gv{position:relative;overflow:hidden;height:130px;background:#0b3d2e;color:#fff;padding:14px 20px 0}
@@ -159,6 +175,7 @@ C: d => d.jam ? `<div class="hero"><h2>${d.now} <span>Jamaat</span></h2><u class
   : `<div class="hero"><h2>${d.next} <span>begins</span></h2><u class="big">${d.nextT}</u><p class="c">in <time>1 hr 34 min</time></p><p class="n">${d.now} now, Jamaat was <u>15:58</u></p></div>`,
 };
 const page = (c, t, full) => { const d = DAY[t];
+  if (c === 'E') return `<!doctype html><meta charset=utf8><base href="file://${path.resolve(A)}/"><style>${base}${css.C}${css.E}</style><body class="${full ? 'full' : 'vp'}" style="--g:${d.ground};--p:url(masjid-${t}.webp)"><div class="app"><div class="stage"><div class="ph"></div>${status(d.clock)}${header}${hero.C(d)}${giveC}${table(d)}</div>${sponsor}${quick}${wird}${daily}${rebuild2}${nav}</div>`;
   if (c === 'D') return `<!doctype html><meta charset=utf8><base href="file://${path.resolve(A)}/"><style>${base}${css.B}${css.D}</style><body class="${full ? 'full' : 'vp'}"><div class="app">${status(d.clock)}${header}${hero.B(d)}${give(t)}${table(d)}${sponsor}${quick}${wird}${daily}${rebuild2}${nav}</div>`;
   const top = c === 'C' ? `<div class="stage"><div class="ph"></div>${status(d.clock)}${header}${hero.C(d)}${table(d)}</div>`
     : `${c === 'A' ? '<div class="ph"></div>' : ''}${status(d.clock)}${header}${hero[c](d)}${table(d)}`;
@@ -166,14 +183,14 @@ const page = (c, t, full) => { const d = DAY[t];
 
 (async () => {
   const b = await chromium.launch(); const jobs = [];
-  for (const c of 'ABCD') { jobs.push([c, 'asr', 0], [c, 'asr', 1]); }
-  for (const t of ['fajr', 'dhuhr', 'maghrib', 'isha']) jobs.push(['C', t, 0]);
+  for (const c of 'ABCDE') { jobs.push([c, 'asr', 0], [c, 'asr', 1]); }
+  for (const t of ['fajr', 'dhuhr', 'maghrib', 'isha']) jobs.push(['C', t, 0], ['E', t, 0]);
   await Promise.all(jobs.map(async ([c, t, full]) => {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
     const f = path.join(OUT, `.tmp-${c}-${t}-${full}.html`); fs.writeFileSync(f, page(c, t, full));
     await p.goto('file://' + path.resolve(f)); await p.evaluate(() => document.fonts.ready);
     const m = await p.evaluate(() => { const n = document.querySelector('nav').getBoundingClientRect().top, e = document.querySelector('.ex').getBoundingClientRect().bottom, s = document.querySelector('.sp').getBoundingClientRect(); return { nav: n, tableEnd: e, sponsor: [s.top, s.bottom], wide: document.documentElement.scrollWidth }; });
-    await p.screenshot({ path: path.join(OUT, `concept-${c === 'D' ? 'b2' : c.toLowerCase()}-${t}${full ? '-full' : ''}.png`), fullPage: !!full });
+    await p.screenshot({ path: path.join(OUT, `concept-${{ D: 'b2', E: 'c2' }[c] || c.toLowerCase()}-${t}${full ? '-full' : ''}.png`), fullPage: !!full });
     if (t === 'asr') console.log(c, full, JSON.stringify(m));
     fs.unlinkSync(f); await p.close();
   })); await b.close();
