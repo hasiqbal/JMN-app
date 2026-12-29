@@ -41,6 +41,9 @@ export const HOMEPAGE = {
     gold: '#e6c67f', // donation buttons
     goldLight: '#f3dba0', // headings on dark green
     goldText: '#15291f', // text on gold
+    champagne: '#dccb9f', // tomorrow's "+24h" times
+    panelBorder: '#dcb868c0', // fine line around the donation panel
+    panel: '#1d5045', // donation panel, which darkens slightly towards its foot
   },
 
   /** Light and dark versions of the sections below the timetable. */
@@ -137,24 +140,24 @@ export const HOMEPAGE = {
    */
   hero: {
     roomy: {
-      height: 251, // from the prayer name down to the donation area
-      domeTop: 255, // where the top of the dome sits. Smaller = masjid moves up
-      fadeStart: 300, // the picture starts to melt into green here...
-      fadeEnd: 386, // ...and is fully green here
-      prayerName: 25,
-      mainTime: 80,
-      row: 34, // height of each timetable line
-      currentRow: 38, // height of the highlighted line
+      height: 216, // from the prayer name down to the donation panel
+      domeTop: 249, // where the top of the dome sits. Smaller = masjid moves up
+      fadeStart: 284, // the picture starts to melt into green here...
+      fadeEnd: 356, // ...and is fully green here
+      prayerName: 24,
+      mainTime: 76,
+      row: 37, // height of each timetable line
+      currentRow: 40, // height of the highlighted line
     },
     compact: {
-      height: 158,
-      domeTop: 170,
-      fadeStart: 188,
-      fadeEnd: 244,
+      height: 131,
+      domeTop: 161,
+      fadeStart: 182,
+      fadeEnd: 236,
       prayerName: 21,
-      mainTime: 60,
-      row: 31,
-      currentRow: 35,
+      mainTime: 55,
+      row: 34,
+      currentRow: 36,
     },
     /** Extra picture height allowed on very tall phones. */
     extraOnTallPhones: 60,
@@ -188,7 +191,7 @@ export const HOMEPAGE = {
     reminders: true,
   },
 
-  /** The gold buttons under the masjid. */
+  /** The panel under the masjid. */
   donation: {
     title: 'Project Rebuild',
     message: 'Support the rebuild',
@@ -198,6 +201,8 @@ export const HOMEPAGE = {
     monthlyLabel: 'Monthly',
     buttonHeight: 44,
     buttonRadius: 8,
+    panelRadius: 14,
+    patternOpacity: 0.17, // the geometric lattice behind the title
   },
 
   /** The donation pop-up. */

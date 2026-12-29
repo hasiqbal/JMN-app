@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import type { HomeLayout } from '@/components/home/homeLayout';
 import { FIXED_AREA_MAX_SCALE, font, tabular } from '@/components/home/homeText';
@@ -17,7 +17,7 @@ export const EXTRAS_TOMORROW_HEIGHT = 10;
 /** True once an extra time has passed, so tomorrow's is shown under it. */
 export const hasPastExtra = (extras: readonly HomeExtra[] | undefined) => !!extras?.some((extra) => extra.past);
 
-const { emerald, goldLight } = HOMEPAGE.colours;
+const { champagne, emerald, goldLight } = HOMEPAGE.colours;
 const EMPTY: Table = {
   rows: ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].map((name) => ({
     key: name, label: name, begins: '--:--', jamaat: name === 'Sunrise' ? '' : '--:--', state: 'upcoming', quiet: true,
@@ -26,12 +26,12 @@ const EMPTY: Table = {
 };
 const limit = { maxFontSizeMultiplier: FIXED_AREA_MAX_SCALE, numberOfLines: 1 } as const;
 
-/** Tomorrow's time in small gold text, under a time that has passed. */
+/** Tomorrow's time in small champagne text, under a time that has passed. */
 function TomorrowTime({ time }: { time: string }) {
   return <Text {...limit} style={[styles.tomorrow, tabular]}>+24h {time}</Text>;
 }
 
-function Row({ row, tomorrow, layout }: { row: HomeRow; tomorrow?: HomeRow; layout: HomeLayout }) {
+function Row({ row, tomorrow, line, layout }: { row: HomeRow; tomorrow?: HomeRow; line: boolean; layout: HomeLayout }) {
   const current = row.state === 'current';
   const color = current ? emerald : row.state === 'past' || row.quiet ? '#ffffffc7' : '#ffffff';
   const strong = current || (row.state === 'upcoming' && !row.quiet);
@@ -50,6 +50,7 @@ function Row({ row, tomorrow, layout }: { row: HomeRow; tomorrow?: HomeRow; layo
         current && styles.current,
       ]}
     >
+      {line ? <View style={styles.line} /> : null}
       <Text {...limit} style={[styles.name, { color }, current && font.bold]}>{row.label}</Text>
       <View style={styles.column}>
         <Text {...limit} style={time}>{row.begins}</Text>
@@ -65,42 +66,23 @@ function Row({ row, tomorrow, layout }: { row: HomeRow; tomorrow?: HomeRow; layo
 }
 
 export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, notice, layout }: Props) {
-  const [day, setDay] = React.useState<'today' | 'tomorrow'>('today');
-  const table = (day === 'today' ? today : tomorrow) ?? EMPTY;
+  const table = today ?? EMPTY;
 
   return (
     <View style={styles.wrap}>
       <View style={[styles.header, { height: layout.tableHeader }]}>
-        <View accessibilityRole="tablist" style={styles.tabs}>
-          {(['today', 'tomorrow'] as const).map((name) => {
-            const selected = day === name;
-            return (
-              <Pressable
-                key={name}
-                accessibilityLabel={name === 'today' ? "Today's times" : "Tomorrow's times"}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                hitSlop={{ top: 5, bottom: 5, left: 9, right: 9 }}
-                onPress={() => setDay(name)}
-                style={({ pressed }) => [styles.tab, selected && styles.tabSelected, pressed && styles.pressed]}
-              >
-                <Text {...limit} style={[styles.tabText, selected && styles.tabTextSelected]}>
-                  {name === 'today' ? 'Today' : 'Tomorrow'}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Text {...limit} style={[styles.heading, styles.prayerHeading]}>Prayer</Text>
         <Text {...limit} style={styles.heading}>Begins</Text>
         <Text {...limit} style={styles.heading}>Jamaat</Text>
       </View>
 
-      {table.rows.map((row) => (
+      {table.rows.map((row, index) => (
         <Row
           key={row.key}
           layout={layout}
+          line={index > 0 && row.state !== 'current' && table.rows[index - 1].state !== 'current'}
           row={row}
-          tomorrow={day === 'today' ? tomorrow?.rows.find((other) => other.key === row.key) : undefined}
+          tomorrow={tomorrow?.rows.find((other) => other.key === row.key)}
         />
       ))}
 
@@ -137,21 +119,17 @@ export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, no
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: HOMEPAGE.spacing.side },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 3 },
-  tabs: { flex: 1, flexDirection: 'row', gap: 18, height: '100%' },
-  tab: { height: '100%', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabSelected: { borderBottomColor: '#ffffff' },
-  tabText: { ...font.regular, color: '#ffffffe0', fontSize: 17, includeFontPadding: false },
-  tabTextSelected: { ...font.bold, color: '#ffffff' },
-  pressed: { opacity: 0.6 },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 2, borderBottomWidth: 1, borderBottomColor: '#ffffff40' },
   heading: { ...font.regular, width: 78, textAlign: 'right', color: '#ffffffe0', fontSize: 14.5 },
+  prayerHeading: { flex: 1, textAlign: 'left' },
   row: { flexDirection: 'row', alignItems: 'center' },
   current: { backgroundColor: '#ffffff', borderRadius: 8, marginHorizontal: -10, paddingHorizontal: 10 },
   name: { ...font.regular, flex: 1, fontSize: HOMEPAGE.text.row, includeFontPadding: false },
   time: { ...font.regular, width: 78, textAlign: 'right', fontSize: HOMEPAGE.text.row, includeFontPadding: false },
-  timeAbove: { lineHeight: 18 },
+  timeAbove: { lineHeight: 19 },
+  line: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: '#ffffff1a' },
   column: { width: 78 },
-  tomorrow: { ...font.semi, color: goldLight, fontSize: 12.5, lineHeight: 12.5, textAlign: 'right', includeFontPadding: false },
+  tomorrow: { ...font.semi, color: champagne, fontSize: 12, lineHeight: 13, textAlign: 'right', includeFontPadding: false },
   second: { fontSize: 16, lineHeight: 18 },
   extras: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 1, borderTopWidth: 1, borderTopColor: '#ffffff2e' },
   extra: { flexDirection: 'row', alignItems: 'center', gap: 7 },

@@ -11,8 +11,8 @@ const COMPACT_INSET = 20;
 /** Heights that do not change between the roomy and compact versions. */
 const HEADER = { roomy: 50, compact: 46 };
 const HERO_PADDING = { roomy: 2, compact: 0 };
-const GIVING = { roomy: 82, compact: 76 };
-const TABLE_CHROME = { roomy: 72, compact: 62 };
+const GIVING = { roomy: 104, compact: 94 };
+const TABLE_CHROME = { roomy: 60, compact: 51 };
 const BOTTOM_GAP = 5;
 
 export type HomeLayout = {
@@ -20,6 +20,7 @@ export type HomeLayout = {
   headerHeight: number;
   heroHeight: number;
   heroPaddingTop: number;
+  givingPadding: number;
   givingGap: number;
   prayerName: number;
   mainTime: number;
@@ -78,12 +79,13 @@ export function getHomeLayout(params: {
     headerHeight: mix(HEADER.compact, HEADER.roomy, t),
     heroHeight: mix(compact.height, roomy.height, t) + grow,
     heroPaddingTop: mix(HERO_PADDING.compact, HERO_PADDING.roomy, t),
-    givingGap: mix(1, 7, t),
+    givingPadding: mix(7, 10, t),
+    givingGap: mix(3, 7, t),
     prayerName: mix(compact.prayerName, roomy.prayerName, t),
     mainTime: mix(compact.mainTime, roomy.mainTime, t),
     row: mix(compact.row, roomy.row, t),
     currentRow: mix(compact.currentRow, roomy.currentRow, t),
-    tableHeader: mix(33, 38, t),
+    tableHeader: mix(24, 28, t),
     extrasPadding: mix(4, 6, t),
     shadeEnd: domeTop + mix(28, 29, t),
     fadeStart: mix(compact.fadeStart, roomy.fadeStart, t) + insetShift + grow,

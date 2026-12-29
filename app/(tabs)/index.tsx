@@ -160,7 +160,7 @@ export default function HomeScreen() {
           {sky ? <MasjidBackdrop layout={layout} sky={sky} /> : null}
           <HomeHeader {...dateLine} height={layout.headerHeight} onOpenSettings={openSettings} />
           <HeroStatus error={error} layout={layout} moment={view?.moment ?? null} />
-          {show.donationButtons ? <GivingRow gap={layout.givingGap} onChoose={chooseDonation} /> : null}
+          {show.donationButtons ? <GivingRow gap={layout.givingGap} padding={layout.givingPadding} onChoose={chooseDonation} /> : null}
           <PrayerTable layout={layout} notice={view?.notice ?? null} today={view?.today ?? null} tomorrow={view?.tomorrow ?? null} />
         </View>
         {show.sponsor ? <SponsorStrip /> : null}
