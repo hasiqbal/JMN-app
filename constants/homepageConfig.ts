@@ -1,0 +1,255 @@
+/**
+ * HOMEPAGE SETTINGS
+ * ---------------------------------------------------------------------------
+ * Every adjustable part of the homepage lives in this file: colours, pictures,
+ * spacing, text sizes, donation wording, the sponsor and which sections show.
+ * Change a value here and the homepage follows. No other file needs editing.
+ *
+ * Sizes are in screen points. A plain-English walk-through is in
+ * docs/HOMEPAGE_GUIDE.md.
+ *
+ * Prayer times are NOT set here. They come from the masjid timetable.
+ */
+import type { ImageSourcePropType } from 'react-native';
+
+export type SkyName = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+
+type Sky = {
+  sky: ImageSourcePropType;
+  masjid: ImageSourcePropType;
+  /** Lit windows and sunlight. Midday has none. */
+  light: ImageSourcePropType | null;
+  /** 1 = as painted. 0.8 = darker, 1.2 = lighter. */
+  skyBrightness: number;
+  masjidBrightness: number;
+  /** 0 = lights off, 1 = as painted. */
+  lightStrength: number;
+  /** Colour seen when the page is pulled down past its top edge. */
+  above: string;
+};
+
+export type ReminderFrequency = 'weekly' | 'fridays' | 'monthly';
+
+export const HOMEPAGE = {
+  /** The emerald base never changes with the prayer time. */
+  colours: {
+    emerald: '#17413a', // timetable, active menu item, chosen amounts
+    jumuahGreen: '#12352f', // Friday pop-up
+    gold: '#e6c67f', // the main donate buttons
+    goldLight: '#f3dba0', // donation amounts and notices on dark green
+    goldText: '#15291f', // text on gold
+    ivory: '#f6f1e3', // band behind the current prayer
+    champagne: '#cfc39c', // tomorrow's "+24h" times
+    giving: '#12352f', // donation areas, one shade deeper than the timetable
+  },
+
+  /** Light and dark versions of the sections below the timetable. */
+  page: {
+    light: {
+      background: '#f5f3ec',
+      text: '#17241e',
+      softText: '#58645c',
+      line: '#dcd8ca',
+      accent: '#17413a',
+      menu: '#ffffff',
+      menuText: '#4d5a52',
+      sheet: '#fbf8ef',
+      sheetControl: '#e9e4d3',
+      card: '#ffffff',
+      cardLine: '#b7b6a3',
+    },
+    dark: {
+      background: '#0d1613',
+      text: '#eef4f0',
+      softText: '#a9b9b0',
+      line: '#26352e',
+      accent: '#9ad3bb',
+      menu: '#101c18',
+      menuText: '#a9b9b0',
+      sheet: '#12201b',
+      sheetControl: '#0b1512',
+      card: '#1a2b25',
+      cardLine: '#3c5148',
+    },
+  },
+
+  /** One set of pictures per prayer. All fifteen share the same framing, so only the light changes. */
+  skies: {
+    fajr: {
+      sky: require('@/assets/images/home/sky-fajr.webp'),
+      masjid: require('@/assets/images/home/masjid-fajr.webp'),
+      light: require('@/assets/images/home/light-fajr.webp'),
+      skyBrightness: 1,
+      masjidBrightness: 1,
+      lightStrength: 1,
+      above: '#23264f',
+    },
+    dhuhr: {
+      sky: require('@/assets/images/home/sky-dhuhr.webp'),
+      masjid: require('@/assets/images/home/masjid-dhuhr.webp'),
+      light: null,
+      skyBrightness: 1,
+      masjidBrightness: 1,
+      lightStrength: 1,
+      above: '#23517f',
+    },
+    asr: {
+      sky: require('@/assets/images/home/sky-asr.webp'),
+      masjid: require('@/assets/images/home/masjid-asr.webp'),
+      light: require('@/assets/images/home/light-asr.webp'),
+      skyBrightness: 1,
+      masjidBrightness: 1,
+      lightStrength: 1,
+      above: '#3e6a87',
+    },
+    maghrib: {
+      sky: require('@/assets/images/home/sky-maghrib.webp'),
+      masjid: require('@/assets/images/home/masjid-maghrib.webp'),
+      light: require('@/assets/images/home/light-maghrib.webp'),
+      skyBrightness: 1,
+      masjidBrightness: 1,
+      lightStrength: 1,
+      above: '#34274f',
+    },
+    isha: {
+      sky: require('@/assets/images/home/sky-isha.webp'),
+      masjid: require('@/assets/images/home/masjid-isha.webp'),
+      light: require('@/assets/images/home/light-isha.webp'),
+      skyBrightness: 1,
+      masjidBrightness: 1,
+      lightStrength: 1,
+      above: '#070c1f',
+    },
+  } satisfies Record<SkyName, Sky> as Record<SkyName, Sky>,
+  /** How long one sky takes to melt into the next, in milliseconds. */
+  skyChangeMs: 1800,
+
+  /**
+   * Sizes at the top of the page: [small phones, most phones]. Phones in between
+   * get a blend. The picture of the masjid takes whatever height is left, so the
+   * timetable and sponsor always stay on the first screen.
+   */
+  hero: {
+    header: [44, 50], // masjid name and date
+    title: [19, 21], // "Asr Jamaat"
+    mainTime: [54, 64],
+    row: [36, 40], // each line of the timetable
+    currentRow: [36, 40], // the current prayer
+    tableHeader: [24, 30],
+    giving: [50, 58], // donation area
+    /** Tallest the picture may grow on large phones, compared with the screen width. */
+    tallestPicture: 1.05,
+  },
+
+  text: {
+    countdown: 20,
+    nextLine: 16,
+    row: 19,
+    prayerName: 17.5,
+    tomorrow: 14,
+    menu: 13,
+    /** Fonts, loaded in app/_layout.tsx. */
+    /** Times, dates, buttons and reading text. */
+    regular: 'Gudea-Regular',
+    bold: 'Gudea-Bold',
+    /** Names and headings. */
+    serif: 'LibreCaslonText-Regular',
+    serifBold: 'LibreCaslonText-Bold',
+    arabic: 'IndopakNastaleeq',
+    urdu: 'UrduNastaliq',
+  },
+
+  spacing: { side: 20 },
+
+  /** Switch any section on or off. */
+  show: {
+    donationButtons: true,
+    sponsor: true,
+    quickLinks: true,
+    communityUpdates: true,
+    wird: true,
+    regularGiving: true,
+    reminders: true,
+  },
+
+  /** The donation area under the masjid. */
+  donation: {
+    title: 'Project Rebuild',
+    /** Amounts must exist as donation options in Stripe. */
+    quickAmounts: [5, 10],
+    otherLabel: 'Other',
+    monthlyLabel: 'Monthly',
+    /** 'quiet' = gold lettering on the green. 'gold' = one solid gold control. */
+    controlStyle: 'quiet' as 'quiet' | 'gold',
+    controlHeight: 40,
+  },
+
+  /** The donation pop-up. */
+  popup: {
+    title: 'Help Build Our Masjid',
+    message: 'Your Ṣadaqah today could become a source of reward for generations to come.',
+    picture: require('@/assets/images/home/project-rebuild.webp') as ImageSourcePropType,
+    donateLabel: 'Donate Now',
+    dismissLabel: 'Maybe Later',
+    /** One-off amounts to show, in this order. Any that Stripe has no price for stay hidden. */
+    amounts: [5, 10, 20],
+    /** One-off amount picked when the pop-up opens. A monthly gift is never picked for anyone. */
+    startingAmount: 10,
+    friday: {
+      title: 'Jumu’ah Ṣadaqah',
+      message: 'Make giving part of your Friday routine and help build our masjid for generations to come.',
+      picture: require('@/assets/images/home/jumuah.webp') as ImageSourcePropType,
+    },
+    thanks: {
+      title: 'JazakAllahu Khayran',
+      message: 'Your donation was completed successfully.',
+    },
+  },
+
+  /** When the pop-up may open by itself. People can change or stop it in Settings. */
+  popupTiming: {
+    enabled: true,
+    defaultFrequency: 'weekly' as ReminderFrequency,
+    /** Never this many minutes before a jamaat... */
+    quietMinutesBeforeJamaat: 15,
+    /** ...or this many minutes after it starts. */
+    quietMinutesAfterJamaat: 15,
+    /** No pop-ups for this many days after a confirmed donation. */
+    quietDaysAfterDonation: 30,
+    /** How long the homepage is visible first, in milliseconds. */
+    delayMs: 1500,
+  },
+
+  regularGiving: {
+    title: 'Jummah to Jannah',
+    tagline: 'A little every week. A lasting reward.',
+    message: 'Choose an amount and it repeats each month.',
+    amounts: [10, 25, 50],
+    buttonLabel: 'Start Monthly Giving',
+    picture: require('@/assets/images/home/project-rebuild.webp') as ImageSourcePropType,
+  },
+
+  sponsor: {
+    name: 'Boothtown Car Parts Ltd',
+    label: 'Proudly sponsored by',
+    logo: require('@/assets/images/home/sponsor-boothtown.png') as ImageSourcePropType,
+    logoWidth: 158,
+    /** Width of the logo file divided by its height. Stops it stretching. */
+    logoShape: 732 / 111,
+    stripHeight: 44,
+    /** Add a web address, such as 'https://example.com', to make the logo open it. */
+    url: '',
+  },
+
+  communityUpdates: { title: 'Community updates', maxItems: 3 },
+  reminders: { title: "Today's reminders" },
+  wird: { title: 'My Daily Wird', message: 'Quran, Adhkar, Dhikr' },
+
+  emblem: require('@/assets/images/home/masjid-emblem.png') as ImageSourcePropType,
+} as const;
+
+export type PagePalette = { [K in keyof (typeof HOMEPAGE)['page']['light']]: string };
+
+export function getPagePalette(darkMode: boolean): PagePalette {
+  return darkMode ? HOMEPAGE.page.dark : HOMEPAGE.page.light;
+}

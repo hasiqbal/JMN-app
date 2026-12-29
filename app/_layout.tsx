@@ -32,6 +32,10 @@ export default function RootLayout() {
     IndopakNastaleeq: require('@/assets/fonts/IndopakNastaleeq.ttf'),
     UrduNastaliq: require('@/assets/fonts/UrduNastaliq.ttf'),
     UrduNastaliqBold: require('@/assets/fonts/UrduNastaliqBold.ttf'),
+    'Gudea-Regular': require('@/assets/fonts/Gudea-Regular.ttf'),
+    'Gudea-Bold': require('@/assets/fonts/Gudea-Bold.ttf'),
+    'LibreCaslonText-Regular': require('@/assets/fonts/LibreCaslonText-Regular.ttf'),
+    'LibreCaslonText-Bold': require('@/assets/fonts/LibreCaslonText-Bold.ttf'),
   });
 
   React.useEffect(() => {
