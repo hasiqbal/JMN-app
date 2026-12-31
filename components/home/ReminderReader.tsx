@@ -50,18 +50,48 @@ function getMainArabic(verse: DailyQuranResult): string {
   return block ? block.slice(verse.verseKey.length + 1).trim() : '';
 }
 
+/** Where a verse is in the Quran reader, or null when it is not known. */
+async function getMushafPage(verse: DailyQuranResult | null): Promise<{ startPage: string; endPage: string } | null> {
+  const verseKey = (verse?.contextVerseKeys?.[0] ?? verse?.verseKey ?? '').trim();
+  if (!verse || !verseKey) return null;
+
+  let page = Number.isFinite(verse.pageNumber) ? Math.max(0, Math.floor(verse.pageNumber) - 1) : 0;
+  try {
+    const response = await fetch(`https://api.quran.com/api/v4/verses/by_key/${encodeURIComponent(verseKey)}?fields=page_number&language=en`);
+    if (response.ok) {
+      const found = Number((await response.json())?.verse?.page_number);
+      if (Number.isFinite(found) && found >= 1) page = found - 1;
+    }
+  } catch {
+    // Use the page saved with the reminder when the lookup is unavailable.
+  }
+  return { startPage: String(page), endPage: String(page) };
+}
+
+/** Opens the Quran reader on the page that holds today's verse. */
+export function useViewInQuran(verse: DailyQuranResult | null): () => void {
+  const router = useRouter();
+  return useCallback(() => {
+    void getMushafPage(verse).then((page) => {
+      router.push((page === null ? '/(tabs)/quran' : { pathname: '/quran-reader', params: page }) as Href);
+    });
+  }, [router, verse]);
+}
+
 /** The short versions listed on the homepage. */
 export function getReminderItems(verse: DailyQuranResult | null, hadith: DailySunnahResult | null): DailyReminder[] {
   const limit = HOMEPAGE.reminders.previewLength;
   const items: DailyReminder[] = [];
   if (verse) {
-    items.push({ key: 'verse', arabic: getMainArabic(verse), text: shorten(verse.englishTranslation || verse.preview, limit), readLabel: 'Read the full verse', label: VERSE.title, labelUrdu: VERSE.titleUrdu, source: verse.ref });
+    items.push({ key: 'verse', arabic: getMainArabic(verse), text: shorten(verse.englishTranslation || verse.preview, limit), openLabel: 'Urdu and tafsir', label: VERSE.title, labelUrdu: VERSE.titleUrdu, source: verse.ref });
   }
   if (hadith) {
     const { narrator, source, text } = describeHadith(hadith);
+    const full = (text || hadith.preview).trim();
+    const short = shorten(full, limit);
     items.push({
-      key: 'hadith', arabic: hadith.arabic?.trim() ?? '', narrator, text: shorten(text || hadith.preview, limit),
-      readLabel: 'Read the full hadith', label: HADITH.title, labelUrdu: HADITH.titleUrdu, source,
+      key: 'hadith', arabic: hadith.arabic?.trim() ?? '', narrator, text: short,
+      openLabel: short.endsWith('…') && !full.endsWith('…') ? 'Read the full hadith' : 'Urdu translation', label: HADITH.title, labelUrdu: HADITH.titleUrdu, source,
     });
   }
   return items;
@@ -85,34 +115,12 @@ export function ReminderReader({ open, verse, hadith, nightMode, onClose }: Prop
   const requestUrdu = useCallback(async () => (text.trim() ? translateTextToUrdu(text.trim()) : ''), [text]);
 
   const openTafsir = useCallback(async (language: 'english' | 'urdu') => {
-    const verseKey = (verse?.contextVerseKeys?.[0] ?? verse?.verseKey ?? '').trim();
-    if (!verse || !verseKey) {
-      router.push('/(tabs)/quran');
-      return;
-    }
-
-    let page = Number.isFinite(verse.pageNumber) ? Math.max(0, Math.floor(verse.pageNumber) - 1) : 0;
-    try {
-      const response = await fetch(`https://api.quran.com/api/v4/verses/by_key/${encodeURIComponent(verseKey)}?fields=page_number&language=en`);
-      if (response.ok) {
-        const found = Number((await response.json())?.verse?.page_number);
-        if (Number.isFinite(found) && found >= 1) page = found - 1;
-      }
-    } catch {
-      // Use the page saved with the reminder when the lookup is unavailable.
-    }
-
+    const page = await getMushafPage(verse);
     onClose();
-    router.push({
+    router.push((page === null ? '/(tabs)/quran' : {
       pathname: '/quran-reader',
-      params: {
-        startPage: String(page),
-        endPage: String(page),
-        contentMode: 'tafsir',
-        contentLang: language === 'urdu' ? 'ur' : 'en',
-        openContentPanel: '1',
-      },
-    } as Href);
+      params: { ...page, contentMode: 'tafsir', contentLang: language === 'urdu' ? 'ur' : 'en', openContentPanel: '1' },
+    }) as Href);
   }, [onClose, router, verse]);
 
   return (

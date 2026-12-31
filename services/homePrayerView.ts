@@ -20,7 +20,7 @@ export type HomeMoment = {
   target: Date | null;
   /** The jamaat has just started. */
   inProgress: boolean;
-  /** "Dhuhr now", "Makrooh time" or "No prayer now". */
+  /** "Makrooh time" or "No prayer now", otherwise empty. The timetable shows which prayer is in. */
   status: string;
   /** Line under the countdown: the jamaat of the prayer that is coming, or what follows it. */
   line: string;
@@ -74,14 +74,14 @@ function dayEvents(
     if (prayer.name === 'Zawaal') continue;
     const isJumuah = prayer.name === 'Dhuhr' && !!jumuah?.length;
     events.push({
-      title: isJumuah ? "Jumu'ah" : prayer.name,
+      title: isJumuah ? 'Jummah' : prayer.name,
       time: prayer.time,
       at: prayer.timeDate,
       kind: 'begins',
-      period: isJumuah ? "Jumu'ah" : prayer.name,
+      period: isJumuah ? 'Jummah' : prayer.name,
     });
     if (isJumuah) {
-      jumuah!.forEach((time, i) => jamaat(jumuah!.length > 1 ? `${ORDINAL[i]} Jumu'ah` : "Jumu'ah", "Jumu'ah", time));
+      jumuah!.forEach((time, i) => jamaat(jumuah!.length > 1 ? `${ORDINAL[i]} Jummah` : 'Jummah', 'Jummah', time));
     } else if ((DAILY as readonly string[]).includes(prayer.name)) {
       jamaat(prayer.name, prayer.name, prayer.iqamah);
     }
@@ -110,7 +110,7 @@ export function getHomeMoment(params: {
   prayers: readonly TimetableEntry[];
   tomorrow?: readonly TimetableEntry[] | null;
   now: Date;
-  /** Today's Jumu'ah jamaats, on Fridays only. */
+  /** Today's Jummah jamaats, on Fridays only. */
   jumuah?: readonly string[] | null;
   /** Today's Eid jamaats, on Eid only. */
   eid?: readonly string[] | null;
@@ -138,6 +138,8 @@ export function getHomeMoment(params: {
       && event.title !== 'Ishraq'
       && (event.period !== skipPeriod || event.kind === 'jamaat'));
     if (!next) return { line: '', lineStrong: '' };
+    // A second Jummah or Eid jamaat, straight after the first.
+    if (next.kind === 'jamaat' && next.period === skipPeriod) return { line: `${next.title.split(' ')[0]} Jamaat`, lineStrong: next.time };
     return { line: `Next, ${next.title}`, lineStrong: next.time };
   };
 
@@ -150,15 +152,15 @@ export function getHomeMoment(params: {
       time: lastJamaat.time,
       target: null,
       inProgress: true,
-      ...describeNext(now),
+      ...describeNext(now, lastJamaat.period),
     };
   }
 
   // On Fridays the jamaat matters more than the start of the prayer, all morning.
   const isMorning = !!last && ['Ishraq', 'Eid'].includes(last.period) && sky === 'dhuhr';
   let focus = upcoming[0];
-  if (focus && jumuah?.length && focus.title === "Jumu'ah" && focus.kind === 'begins' && isMorning) {
-    focus = upcoming.find((event) => event.period === "Jumu'ah" && event.kind === 'jamaat') ?? focus;
+  if (focus && jumuah?.length && focus.title === 'Jummah' && focus.kind === 'begins' && isMorning) {
+    focus = upcoming.find((event) => event.period === 'Jummah' && event.kind === 'jamaat') ?? focus;
   }
   if (!focus) {
     // Tomorrow's times are not on this phone yet, so there is nothing to count down to.
@@ -189,11 +191,11 @@ export function getHomeMoment(params: {
   if (focus.kind === 'jamaat') return { ...base, ...describeNext(focus.at, focus.period) };
   const ownJamaat = events.find((event) => event.kind === 'jamaat' && event.period === focus.period && event.at >= focus.at);
   return ownJamaat
-    ? { ...base, line: `${ownJamaat.title} Jamaat`, lineStrong: ownJamaat.time }
+    ? { ...base, line: 'Jamaat', lineStrong: ownJamaat.time }
     : { ...base, ...describeNext(focus.at) };
 }
 
-/** What is happening now, taken from the same rule as the timetable highlight. */
+/** Times when prayer is not offered, taken from the same rule as the timetable highlight. */
 function describeNow(prayers: readonly TimetableEntry[], now: Date, jumuah: readonly string[] | null): string {
   const { rows, extras } = getHomeTable(prayers, now, jumuah);
   const row = rows.find((entry) => entry.state === 'current');
@@ -202,8 +204,7 @@ function describeNow(prayers: readonly TimetableEntry[], now: Date, jumuah: read
   const maghrib = find(prayers, 'Maghrib');
   if (row?.key === 'Asr' && maghrib
     && maghrib.timeDate.getTime() - now.getTime() <= MAKROOH_MINUTES_BEFORE_MAGHRIB * MINUTE) return 'Makrooh time';
-  const label = row?.label ?? extra?.label;
-  return label ? `${label} now` : '';
+  return '';
 }
 
 const addMinutes = (clock: string, minutes: number) => {
@@ -238,7 +239,7 @@ export function getHomeTable(
     const nextStart = at(order[index + 1] ?? '');
     return [{
       key: name,
-      label: isJumuah ? "Jumu'ah" : name,
+      label: isJumuah ? 'Jummah' : name,
       begins: prayer.time,
       jamaat: isJumuah ? jumuah![0] : isClock(prayer.iqamah) ? prayer.iqamah : '',
       secondJamaat: isJumuah ? jumuah![1] : undefined,
@@ -284,18 +285,26 @@ export function getJamaatMoments(
     .map((event) => event.at);
 }
 
-/** "8 min 14 sec", or "1 hr 34 min" from an hour upwards. */
-export function formatCountdown(target: Date, now: Date): string {
+function timeLeft(target: Date, now: Date): { h: number; m: number; s: number } {
   const seconds = Math.max(0, Math.ceil((target.getTime() - now.getTime()) / 1000));
-  if (seconds >= 3600) {
-    const minutes = Math.ceil(seconds / 60);
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return m ? `${h} hr ${m} min` : `${h} hr`;
-  }
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return m ? `${m} min ${String(s).padStart(2, '0')} sec` : `${s} sec`;
+  if (seconds < 3600) return { h: 0, m: Math.floor(seconds / 60), s: seconds % 60 };
+  // From an hour upwards the seconds are not shown, so round up to the whole minute.
+  const minutes = Math.ceil(seconds / 60);
+  return { h: Math.floor(minutes / 60), m: minutes % 60, s: 0 };
+}
+
+/** "8m 14s", or "1h 34m" from an hour upwards. */
+export function formatCountdown(target: Date, now: Date): string {
+  const { h, m, s } = timeLeft(target, now);
+  if (h) return m ? `${h}h ${m}m` : `${h}h`;
+  return m ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
+}
+
+/** The same, in full words for screen readers. */
+export function speakCountdown(target: Date, now: Date): string {
+  const { h, m, s } = timeLeft(target, now);
+  const part = (value: number, unit: string) => (value ? `${value} ${unit}${value === 1 ? '' : 's'}` : '');
+  return [part(h, 'hour'), part(m, 'minute'), part(s, 'second')].filter(Boolean).join(' ') || 'moments';
 }
 
 export function isSameLondonDay(a: Date, b: Date): boolean {

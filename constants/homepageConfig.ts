@@ -39,7 +39,8 @@ export const HOMEPAGE = {
     goldLight: '#f3dba0', // donation amounts and notices on dark green
     goldText: '#15291f', // text on gold
     ivory: '#f6f1e3', // band behind the current prayer
-    champagne: '#cfc39c', // tomorrow's "+24h" times
+    champagne: '#cfc39c', // small headings on green
+    tomorrow: '#e8deba', // "+24h" times
     giving: '#12352f', // donation areas, one shade deeper than the timetable
   },
 
@@ -137,20 +138,20 @@ export const HOMEPAGE = {
     header: [46, 54], // masjid name and date
     title: [19, 21], // "Asr Jamaat"
     mainTime: [54, 64],
-    row: [36, 39], // each line of the timetable
+    row: [37, 39], // each line of the timetable
     currentRow: [38, 42], // the current prayer
     tableHeader: [24, 30],
-    giving: [78, 92], // donation area
+    giving: [78, 90], // donation area
     /** Tallest the picture may grow on large phones, compared with the screen width. */
     tallestPicture: 1.05,
   },
 
   text: {
-    countdown: 17.5,
-    nextLine: 15.5,
+    countdown: 16.5,
+    nextLine: 16.5,
     row: 19,
     prayerName: 17.5,
-    tomorrow: 14,
+    tomorrow: 15,
     menu: 13,
     /** Fonts, loaded in app/_layout.tsx. */
     /** Times, dates, buttons and reading text. */
@@ -180,7 +181,6 @@ export const HOMEPAGE = {
   donation: {
     title: 'Project Rebuild',
     lead: 'Donate to',
-    onceLabel: 'Once',
     /** Amounts must exist as donation options in Stripe. */
     quickAmounts: [5, 10],
     otherLabel: 'Other',
@@ -202,7 +202,7 @@ export const HOMEPAGE = {
     /** One-off amount picked when the pop-up opens. A monthly gift is never picked for anyone. */
     startingAmount: 10,
     friday: {
-      title: 'Jumu’ah Ṣadaqah',
+      title: 'Jummah Ṣadaqah',
       message: 'Make giving part of your Friday routine and help build our masjid for generations to come.',
       picture: require('@/assets/images/home/jumuah.webp') as ImageSourcePropType,
     },
@@ -228,9 +228,10 @@ export const HOMEPAGE = {
 
   regularGiving: {
     title: 'Jummah to Jannah',
-    tagline: 'A little every month. A lasting reward.',
-    message: 'Regular giving for Project Rebuild, to help build our masjid.',
+    message: 'Help build our new masjid and leave behind a lasting Sadaqah Jariyah.',
     choose: 'Choose your monthly gift',
+    /** Stripe cannot take a custom monthly amount, so this opens the one-off choice. */
+    otherLabel: 'Give another amount once',
     buttonLabel: 'Start Monthly Giving',
     picture: require('@/assets/images/home/project-rebuild.webp') as ImageSourcePropType,
   },
@@ -247,7 +248,7 @@ export const HOMEPAGE = {
     url: '',
   },
 
-  communityUpdates: { title: 'Community updates', maxItems: 3, previewLength: 130 },
+  communityUpdates: { title: 'Community updates', maxItems: 3, previewLength: 108 },
   reminders: { title: "Today's reminders", previewLength: 230 },
   wird: { title: 'My Daily Wird', message: 'Quran, Adhkar, Dhikr' },
 

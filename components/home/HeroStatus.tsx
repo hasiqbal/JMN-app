@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import type { HomeLayout } from '@/components/home/homeLayout';
 import { FIXED_AREA_MAX_SCALE, font, SHADOW_ROOM, skyShadow, tabular } from '@/components/home/homeText';
-import { formatCountdown, type HomeMoment } from '@/services/homePrayerView';
+import { formatCountdown, speakCountdown, type HomeMoment } from '@/services/homePrayerView';
 
 /** Keeps its own clock, so only these few characters redraw each second. */
 function Countdown({ target }: { target: Date }) {
@@ -40,7 +40,7 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
       accessibilityRole="header"
       accessibilityLabel={[
         `${moment.title} ${moment.titleRest} ${moment.time}`,
-        moment.inProgress ? 'Jamaat has started' : moment.target ? `in ${formatCountdown(moment.target, new Date())}` : '',
+        moment.inProgress ? 'Jamaat has started' : moment.target ? `in ${speakCountdown(moment.target, new Date())}` : '',
         `${moment.line} ${moment.lineStrong}`,
         moment.status,
       ].join('. ')}
@@ -54,7 +54,9 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
         >
           {`${moment.title} ${moment.titleRest}`.trim()}
         </Text>
-        <Text {...text} numberOfLines={1} style={[styles.text, styles.status, { lineHeight: title * 1.35 }]}>{moment.status}</Text>
+        {moment.status ? (
+          <Text {...text} numberOfLines={1} style={[styles.text, styles.status, { lineHeight: title * 1.35 }]}>{moment.status}</Text>
+        ) : null}
       </View>
       <View style={styles.line}>
         <Text
@@ -64,10 +66,10 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
         >
           {moment.time}
         </Text>
-        <View style={[styles.side, { paddingBottom: mainTime * 0.13 }]}>
+        <View style={[styles.side, { paddingBottom: mainTime * 0.12 }]}>
           {moment.inProgress || moment.target ? (
             <Text {...text} adjustsFontSizeToFit numberOfLines={1} style={[styles.text, styles.countdown]}>
-              {moment.target && !moment.inProgress ? <>in <Countdown key={moment.target.getTime()} target={moment.target} /></> : 'Jamaat has started'}
+              {moment.target && !moment.inProgress ? <>In <Countdown key={moment.target.getTime()} target={moment.target} /></> : 'Jamaat now'}
             </Text>
           ) : null}
           {moment.line ? (
@@ -89,7 +91,7 @@ const styles = StyleSheet.create({
   time: { fontVariant: ['lining-nums'], marginLeft: -SHADOW_ROOM - 2 },
   // The column, not each line, reaches out for the shadow, so the text keeps its full width.
   side: { flex: 1, marginHorizontal: -SHADOW_ROOM },
-  countdown: { fontSize: HOMEPAGE.text.countdown, lineHeight: 23, textAlign: 'right', marginHorizontal: 0 },
+  countdown: { fontSize: HOMEPAGE.text.countdown, lineHeight: 24, textAlign: 'right', marginHorizontal: 0 },
   next: { fontSize: HOMEPAGE.text.nextLine, lineHeight: 21, textAlign: 'right', marginHorizontal: 0 },
   message: { fontSize: 18, lineHeight: 25, paddingTop: SHADOW_ROOM + 12 },
 });

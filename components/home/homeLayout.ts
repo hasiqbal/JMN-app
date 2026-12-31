@@ -10,9 +10,9 @@ const GROUND = 0.957;
 /** Where the horizon glow sits in the sky files. */
 const HORIZON = 0.72;
 
-const EXTRAS_HEIGHT = 54;
+const EXTRAS_HEIGHT = 57;
 /** The least sky and masjid to keep under the words, compared with the screen width. */
-const LEAST_PICTURE = 0.2;
+const LEAST_PICTURE = 0.165;
 /** Usable heights the two sets of sizes were drawn for. */
 const SMALL_PHONE = 587;
 const MOST_PHONES = 713;
@@ -71,9 +71,9 @@ export function getHomeLayout(params: {
   ));
 
   const masjidHeight = width * PICTURE_RATIO;
-  // Stand the building on the bottom edge. On short screens keep its dome clear of the
-  // words and let the lower floor go instead.
-  const top = Math.max(pictureHeight - masjidHeight * GROUND, words - 6 - masjidHeight * DOME_TOP);
+  // Stand the building on the bottom edge. On short screens keep its dome just clear of the
+  // time and the countdown, which leave the middle free, and let the lower floor go instead.
+  const top = Math.max(pictureHeight - masjidHeight * GROUND, words - 18 - masjidHeight * DOME_TOP);
 
   return {
     headerHeight,

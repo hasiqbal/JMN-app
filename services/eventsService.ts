@@ -19,30 +19,6 @@ export interface Announcement {
 // Mocked events — replace with real API/backend
 export const MOCK_EVENTS: MasjidEvent[] = [];
 
-export const MOCK_ANNOUNCEMENTS: Announcement[] = [
-  {
-    id: 'a1',
-    title: 'Masjid Renovation Update',
-    body: 'Alhamdulillah, the new wudu area is now open. Jazakallah khair to all donors.',
-    date: '1 Apr 2026',
-    important: true,
-  },
-  {
-    id: 'a2',
-    title: 'Volunteer Drivers Needed',
-    body: 'We are looking for volunteers to assist elderly community members with transportation to Jumuah.',
-    date: '28 Mar 2026',
-    important: false,
-  },
-  {
-    id: 'a3',
-    title: 'Sisters Halaqa Resumes',
-    body: 'The Sisters weekly halaqa resumes this Sunday after a two-week break. Topic: Gratitude in Islam.',
-    date: '26 Mar 2026',
-    important: false,
-  },
-];
-
 export function getEventCategoryColor(category: MasjidEvent['category']): string {
   const map = {
     lecture: '#2D6A4F',

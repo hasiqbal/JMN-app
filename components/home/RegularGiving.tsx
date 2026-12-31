@@ -1,19 +1,19 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import { font, PAGE_MAX_SCALE } from '@/components/home/homeText';
 import { OptionStrip } from '@/components/home/OptionStrip';
 import { PressScale } from '@/components/home/PressScale';
-import { getOptionAmount } from '@/services/donationOptionView';
+import { getOptionAmount, isCustomOption } from '@/services/donationOptionView';
 import type { AppDonationOption } from '@/services/donationService';
 
 const { colours, regularGiving, spacing } = HOMEPAGE;
 
-type Props = { options: AppDonationOption[]; onStart: (amount: number | null) => void };
+type Props = { options: AppDonationOption[]; onStart: (amount: number | null) => void; onOther: () => void };
 
 /** Every monthly amount in one control. Nothing is charged until Stripe's own page is completed. */
-export const RegularGiving = React.memo(function RegularGiving({ options, onStart }: Props) {
+export const RegularGiving = React.memo(function RegularGiving({ options, onStart, onOther }: Props) {
   const [picked, setPicked] = React.useState<number | null>(null);
   const available = React.useMemo(() => Array.from(new Set(options.filter((option) => option.frequency === 'monthly')
     .map(getOptionAmount).filter((amount): amount is number => amount !== null))).sort((a, b) => a - b), [options]);
@@ -25,7 +25,6 @@ export const RegularGiving = React.memo(function RegularGiving({ options, onStar
       </View>
       <View style={styles.body}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={PAGE_MAX_SCALE} style={styles.title}>{regularGiving.title}</Text>
-        <Text maxFontSizeMultiplier={PAGE_MAX_SCALE} style={styles.tagline}>{regularGiving.tagline}</Text>
         <Text maxFontSizeMultiplier={PAGE_MAX_SCALE} style={styles.message}>{regularGiving.message}</Text>
         {available.length > 0 ? (
           <>
@@ -47,6 +46,11 @@ export const RegularGiving = React.memo(function RegularGiving({ options, onStar
             {picked ? `Give £${picked} every month` : regularGiving.buttonLabel}
           </Text>
         </PressScale>
+        {options.some((option) => option.frequency === 'one-off' && isCustomOption(option)) ? (
+          <Pressable accessibilityRole="button" onPress={onOther} style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
+            <Text maxFontSizeMultiplier={PAGE_MAX_SCALE} style={styles.otherText}>{regularGiving.otherLabel}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -55,12 +59,14 @@ export const RegularGiving = React.memo(function RegularGiving({ options, onStar
 const styles = StyleSheet.create({
   section: { backgroundColor: colours.giving },
   picture: { height: 210 },
-  body: { paddingHorizontal: spacing.side, paddingTop: 20, paddingBottom: 26 },
+  body: { paddingHorizontal: spacing.side, paddingTop: 20, paddingBottom: 10 },
   title: { ...font.serif, color: '#ffffff', fontSize: 25, lineHeight: 34 },
-  tagline: { ...font.regular, color: colours.champagne, fontSize: 18.5, lineHeight: 26 },
-  message: { ...font.regular, color: '#dfe8e3', fontSize: 17, lineHeight: 24, marginTop: 8 },
+  message: { ...font.regular, color: '#e6ede9', fontSize: 18, lineHeight: 26, marginTop: 6 },
   choose: { ...font.bold, color: '#ffffff', fontSize: 16.5, lineHeight: 22, marginTop: 18 },
-  strip: { marginTop: 9, height: 48 },
+  strip: { marginTop: 10, height: 48 },
   button: { minHeight: 52, borderRadius: 8, backgroundColor: colours.gold, justifyContent: 'center', marginTop: 12 },
   buttonText: { ...font.bold, color: colours.goldText, fontSize: 18, textAlign: 'center' },
+  other: { minHeight: 52, justifyContent: 'center' },
+  otherText: { ...font.regular, color: colours.goldLight, fontSize: 17, textAlign: 'center' },
+  pressed: { opacity: 0.6 },
 });

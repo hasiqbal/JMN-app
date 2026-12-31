@@ -21,7 +21,8 @@ Change a value, save, and check the app before releasing.
 | When the pop-up appears | `popupTiming` (`enabled: false` turns it off for everyone) |
 | Monthly giving wording | `regularGiving`. Every monthly amount in Stripe is shown |
 | Length of announcement and reminder previews | `communityUpdates.previewLength`, `reminders.previewLength` |
-| "+24h" colour and size | `colours.champagne`, `text.tomorrow` |
+| "+24h" colour and size | `colours.tomorrow`, `text.tomorrow` |
+| Quick access shortcuts | `LINKS` in `components/home/QuickLinks.tsx` |
 
 Prayer times are never set here. They come from the masjid timetable in the
 database, with `services/timetableData.ts` as the offline copy.
@@ -33,8 +34,8 @@ The app can only offer amounts that exist as an active row in the
 simply not shown. The pop-up is ready for £20: add the Stripe price and the row,
 and it appears without an app update.
 
-Weekly payments are not offered because the payment server only creates one-off and
-monthly payments.
+Weekly payments and custom monthly amounts are not offered because the payment server only creates one-off
+payments and fixed monthly ones.
 
 ## Pictures
 

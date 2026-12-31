@@ -82,7 +82,7 @@ export function useHomePrayer() {
     } else if (eidTomorrow && started('Maghrib')) {
       notice = { label: `${EID_NAMES[eidTomorrow]} tomorrow`, times: listTimes(timesFor(eidTomorrow)) };
     } else if (jumuahTomorrow && getLondonWeekday(now) === 4 && started('Asr')) {
-      notice = { label: "Jumu'ah tomorrow", times: listTimes(jumuahTomorrow) };
+      notice = { label: 'Jummah tomorrow', times: listTimes(jumuahTomorrow) };
     }
 
     return {

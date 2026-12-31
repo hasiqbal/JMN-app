@@ -18,7 +18,7 @@ import { MasjidBackdrop } from '@/components/home/MasjidBackdrop';
 import { EXTRAS_TOMORROW_HEIGHT, hasPastExtra, NOTICE_HEIGHT, PrayerTable, SECOND_JAMAAT_HEIGHT } from '@/components/home/PrayerTable';
 import { QuickLinks } from '@/components/home/QuickLinks';
 import { RegularGiving } from '@/components/home/RegularGiving';
-import { getReminderItems, ReminderReader } from '@/components/home/ReminderReader';
+import { getReminderItems, ReminderReader, useViewInQuran } from '@/components/home/ReminderReader';
 import { SponsorStrip } from '@/components/home/SponsorStrip';
 import { WirdBand } from '@/components/home/WirdBand';
 import { getPagePalette, HOMEPAGE } from '@/constants/homepageConfig';
@@ -78,6 +78,8 @@ export default function HomeScreen() {
   const closeReading = useCallback(() => setReading(null), []);
   const reminders = useMemo(() => getReminderItems(dailyQuran, dailySunnah), [dailyQuran, dailySunnah]);
 
+  const viewInQuran = useViewInQuran(dailyQuran);
+
   // ── Donations ──
   const donation = useDonationFlow();
   const { open: openDonationSheet, succeed, cancel, loadOptions } = donation;
@@ -88,6 +90,8 @@ export default function HomeScreen() {
   const startMonthly = useCallback((amount: number | null) => {
     openDonationSheet({ frequency: 'monthly', pick: amount });
   }, [openDonationSheet]);
+
+  const giveOther = useCallback(() => openDonationSheet({ pick: 'other' }), [openDonationSheet]);
 
   // Opened from the phone widget (openDonation=1), or returning from Stripe.
   const params = useLocalSearchParams<{ openDonation?: string; donationResult?: string }>();
@@ -181,8 +185,8 @@ export default function HomeScreen() {
           <CommunityUpdates items={updates} loading={updatesLoading} onOpen={openUpdate} onSeeAll={openUpdates} palette={palette} />
         ) : null}
         {show.wird ? <WirdBand palette={palette} /> : null}
-        {show.regularGiving ? <RegularGiving onStart={startMonthly} options={donation.options} /> : null}
-        {show.reminders ? <DailyReminders items={reminders} onOpen={setReading} palette={palette} /> : null}
+        {show.regularGiving ? <RegularGiving onOther={giveOther} onStart={startMonthly} options={donation.options} /> : null}
+        {show.reminders ? <DailyReminders items={reminders} onOpen={setReading} onViewInQuran={viewInQuran} palette={palette} /> : null}
       </Animated.ScrollView>
 
       {/* Keeps the phone's clock and battery readable once the page scrolls beneath them. */}

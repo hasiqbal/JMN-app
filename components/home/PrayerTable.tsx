@@ -17,7 +17,7 @@ export const EXTRAS_TOMORROW_HEIGHT = 16;
 /** True once an extra time has passed, so tomorrow's is shown under it. */
 export const hasPastExtra = (extras: readonly HomeExtra[] | undefined) => !!extras?.some((extra) => extra.past);
 
-const { champagne, emerald, goldLight, ivory } = HOMEPAGE.colours;
+const { champagne, emerald, goldLight, ivory, tomorrow: tomorrowColour } = HOMEPAGE.colours;
 const EMPTY: Table = {
   rows: ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].map((name) => ({
     key: name, label: name, begins: '--:--', jamaat: name === 'Sunrise' ? '' : '--:--', state: 'upcoming', quiet: true,
@@ -31,10 +31,7 @@ function Tomorrow({ children, name }: { children: string; name?: boolean }) {
   return <Text {...limit} style={[styles.tomorrow, tabular, name && styles.tomorrowName]}>{children}</Text>;
 }
 
-type RowProps = { row: HomeRow; tomorrow?: HomeRow; line: boolean; explain: boolean; layout: HomeLayout };
-
-/** `explain` spells out what "+24h" means, on the first line that has it. */
-function Row({ row, tomorrow, line, explain, layout }: RowProps) {
+function Row({ row, tomorrow, line, layout }: { row: HomeRow; tomorrow?: HomeRow; line: boolean; layout: HomeLayout }) {
   const current = row.state === 'current';
   const color = current ? emerald : row.state === 'past' || row.quiet ? '#ffffffbf' : '#ffffff';
   const next = row.state === 'past' ? tomorrow : undefined;
@@ -56,10 +53,8 @@ function Row({ row, tomorrow, line, explain, layout }: RowProps) {
     >
       {line ? <View style={styles.line} /> : null}
       <View style={styles.nameColumn}>
-        <Text {...limit} style={[styles.name, { color }, current && font.serifBold, next && styles.timeAbove]}>
-          {row.label}{current ? <Text maxFontSizeMultiplier={TABLE_MAX_SCALE} style={styles.now}>{'\u00a0\u00a0Now'}</Text> : null}
-        </Text>
-        {next ? <Tomorrow name>{explain ? '+24h, tomorrow' : '+24h'}</Tomorrow> : null}
+        <Text {...limit} style={[styles.name, { color }, current && font.serifBold, next && styles.timeAbove]}>{row.label}</Text>
+        {next ? <Tomorrow name>+24h</Tomorrow> : null}
       </View>
       <View style={styles.column}>
         <Text {...limit} style={time}>{row.begins}</Text>
@@ -88,7 +83,6 @@ export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, no
       {table.rows.map((row, index) => (
         <Row
           key={row.key}
-          explain={index === 0}
           layout={layout}
           line={index > 0 && row.state !== 'current' && table.rows[index - 1].state !== 'current'}
           row={row}
@@ -109,7 +103,7 @@ export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, no
               >
                 <Text {...limit} style={[styles.extraName, extra.current && styles.extraCurrent]}>{extra.label}</Text>
                 <Text {...limit} style={[styles.extraTime, tabular, extra.current && styles.extraCurrent]}>{extra.time}</Text>
-                {next ? <Tomorrow name>{`+24h  ${next.time}`}</Tomorrow> : null}
+                {next ? <Tomorrow name>{`+24h ${next.time}`}</Tomorrow> : null}
               </View>
             );
           })}
@@ -135,23 +129,22 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   // Runs the full width of the screen, like a marked line on a printed timetable.
   current: { backgroundColor: ivory, marginHorizontal: -side, paddingHorizontal: side },
-  now: { ...font.regular, fontSize: 15 },
   nameColumn: { flex: 1 },
   name: { ...font.serif, fontSize: HOMEPAGE.text.prayerName, includeFontPadding: false },
   time: { ...font.regular, textAlign: 'right', fontSize: HOMEPAGE.text.row, includeFontPadding: false },
   // Tall enough for the tails of g and j, then pulled up so the two lines sit together.
-  timeAbove: { lineHeight: 25, marginBottom: -4 },
+  timeAbove: { lineHeight: 24, marginBottom: -4 },
   line: { position: 'absolute', top: 0, left: 0, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: '#ffffff26' },
   column: { width: 84 },
-  tomorrow: { ...font.regular, color: champagne, fontSize: HOMEPAGE.text.tomorrow, lineHeight: 15, textAlign: 'right', includeFontPadding: false },
+  tomorrow: { ...font.regular, color: tomorrowColour, fontSize: HOMEPAGE.text.tomorrow, lineHeight: 16, textAlign: 'right', includeFontPadding: false },
   tomorrowName: { textAlign: 'left' },
   second: { lineHeight: 23, marginBottom: -4 },
-  extras: { flexDirection: 'row', paddingTop: 6, paddingBottom: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#ffffff30' },
+  extras: { flexDirection: 'row', paddingTop: 7, paddingBottom: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#ffffff30' },
   noLine: { borderTopColor: 'transparent' },
   // Three equal parts, so each name always has room for its whole word.
   extra: { flex: 1 },
-  extraDivided: { paddingLeft: 14, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: '#ffffff30' },
-  extraName: { ...font.regular, color: champagne, fontSize: 15, lineHeight: 19, includeFontPadding: false },
+  extraDivided: { paddingLeft: 16, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: '#ffffff30' },
+  extraName: { ...font.regular, color: champagne, fontSize: 15.5, lineHeight: 20, includeFontPadding: false },
   extraTime: { ...font.regular, color: '#ffffff', fontSize: 18, lineHeight: 23, includeFontPadding: false },
   extraCurrent: { ...font.bold, color: goldLight },
   notice: { height: NOTICE_HEIGHT, flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
