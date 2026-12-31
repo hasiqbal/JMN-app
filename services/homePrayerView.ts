@@ -20,7 +20,9 @@ export type HomeMoment = {
   target: Date | null;
   /** The jamaat has just started. */
   inProgress: boolean;
-  /** Line under the countdown. `strong` is the time in bold. */
+  /** "Dhuhr now", "Makrooh time" or "No prayer now". */
+  status: string;
+  /** Line under the countdown: the jamaat of the prayer that is coming, or what follows it. */
   line: string;
   lineStrong: string;
 };
@@ -52,7 +54,7 @@ type Event = {
   time: string;
   at: Date;
   kind: 'jamaat' | 'begins';
-  /** Which prayer this belongs to, for "Asr now, Jamaat was 14:30". */
+  /** Which prayer this belongs to. */
   period: string;
 };
 
@@ -117,11 +119,10 @@ export function getHomeMoment(params: {
   if (!prayers.length) return null;
 
   const sky = getSky(prayers, now);
+  const status = describeNow(prayers, now, jumuah);
   const today = dayEvents(prayers, prayers[0].timeDate, jumuah, eid);
   const fajrTomorrow = tomorrow && find(tomorrow, 'Fajr');
-  const later: Event[] = fajrTomorrow
-    ? [{ title: 'Fajr', time: fajrTomorrow.time, at: fajrTomorrow.timeDate, kind: 'begins', period: 'Fajr' }]
-    : [];
+  const later = fajrTomorrow ? dayEvents([fajrTomorrow], fajrTomorrow.timeDate, null, null) : [];
   const events = [...today, ...later];
 
   const past = events.filter((event) => event.at <= now);
@@ -143,6 +144,7 @@ export function getHomeMoment(params: {
   if (inProgress && lastJamaat) {
     return {
       sky,
+      status,
       title: lastJamaat.title,
       titleRest: 'Jamaat',
       time: lastJamaat.time,
@@ -162,6 +164,7 @@ export function getHomeMoment(params: {
     // Tomorrow's times are not on this phone yet, so there is nothing to count down to.
     return lastJamaat ? {
       sky,
+      status,
       title: lastJamaat.period,
       titleRest: 'Jamaat was',
       time: lastJamaat.time,
@@ -174,6 +177,7 @@ export function getHomeMoment(params: {
 
   const base = {
     sky,
+    status,
     title: focus.title,
     titleRest: focus.kind === 'jamaat' ? 'Jamaat' : focus.title === 'Sunrise' ? '' : 'begins',
     time: focus.time,
@@ -181,36 +185,25 @@ export function getHomeMoment(params: {
     inProgress: false,
   };
 
-  const zawal = find(prayers, 'Zawaal');
-  const dhuhr = find(prayers, 'Dhuhr');
-  if (zawal && dhuhr && now >= zawal.timeDate && now < dhuhr.timeDate) {
-    return { ...base, line: 'No prayer until', lineStrong: dhuhr.time };
-  }
-  if (focus.kind === 'jamaat') {
-    return { ...base, ...describeNext(focus.at, focus.period) };
-  }
-  if (last?.period === 'Sunrise') {
-    return { ...base, line: 'No prayer until then', lineStrong: '' };
-  }
-  if (zawal && now < zawal.timeDate && last?.period === 'Ishraq') {
-    return { ...base, line: 'Zawal', lineStrong: zawal.time };
-  }
+  // Always about what is coming: never the jamaat of the prayer before it.
+  if (focus.kind === 'jamaat') return { ...base, ...describeNext(focus.at, focus.period) };
+  const ownJamaat = events.find((event) => event.kind === 'jamaat' && event.period === focus.period && event.at >= focus.at);
+  return ownJamaat
+    ? { ...base, line: `${ownJamaat.title} Jamaat`, lineStrong: ownJamaat.time }
+    : { ...base, ...describeNext(focus.at) };
+}
+
+/** What is happening now, taken from the same rule as the timetable highlight. */
+function describeNow(prayers: readonly TimetableEntry[], now: Date, jumuah: readonly string[] | null): string {
+  const { rows, extras } = getHomeTable(prayers, now, jumuah);
+  const row = rows.find((entry) => entry.state === 'current');
+  const extra = extras.find((entry) => entry.current);
+  if (row?.key === 'Sunrise' || extra?.key === 'Zawaal') return 'No prayer now';
   const maghrib = find(prayers, 'Maghrib');
-  if (last?.period === 'Asr' && maghrib
-    && maghrib.timeDate.getTime() - now.getTime() <= MAKROOH_MINUTES_BEFORE_MAGHRIB * MINUTE) {
-    return { ...base, line: 'Asr now, makrooh time', lineStrong: '' };
-  }
-  if (lastJamaat) {
-    return { ...base, line: lastJamaat.period === 'Eid' ? 'Eid Jamaat was' : `${lastJamaat.period} now, Jamaat was`, lineStrong: lastJamaat.time };
-  }
-  // After midnight: Isha is still in from yesterday.
-  const fajr = find(prayers, 'Fajr');
-  if (fajr && now < fajr.timeDate) {
-    return isClock(fajr.iqamah)
-      ? { ...base, line: 'Fajr Jamaat', lineStrong: fajr.iqamah }
-      : { ...base, line: 'Isha now', lineStrong: '' };
-  }
-  return { ...base, ...describeNext(focus.at) };
+  if (row?.key === 'Asr' && maghrib
+    && maghrib.timeDate.getTime() - now.getTime() <= MAKROOH_MINUTES_BEFORE_MAGHRIB * MINUTE) return 'Makrooh time';
+  const label = row?.label ?? extra?.label;
+  return label ? `${label} now` : '';
 }
 
 const addMinutes = (clock: string, minutes: number) => {

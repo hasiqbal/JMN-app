@@ -32,10 +32,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 13,
+    gap: 10,
     paddingHorizontal: 12,
     backgroundColor: '#ffffff',
   },
   pressed: { backgroundColor: '#f1f1ee' },
-  label: { ...font.regular, color: '#4d5a52', fontSize: 14.5, flexShrink: 1 },
+  label: { ...font.regular, color: '#4d5a52', fontSize: 14, minWidth: 146, textAlign: 'right' },
 });

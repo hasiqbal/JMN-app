@@ -28,50 +28,62 @@ const at = (clock, date = TUE, extra = {}) => view.getHomeMoment({
   prayers: day(date), tomorrow: day(addLondonCalendarDays(date, 1)),
   now: new Date(createLondonDateTime(date, clock.slice(0, 5)).getTime() + Number(clock.slice(6) || 0) * 1000), ...extra,
 });
-const say = (m) => [m.sky, `${m.title} ${m.titleRest}`.trim(), m.time, m.inProgress ? 'now' : 'in', `${m.line} ${m.lineStrong}`.trim()].join(' | ');
+const say = (m) => [m.sky, `${m.title} ${m.titleRest}`.trim(), m.time, m.inProgress ? 'now' : 'in', `${m.line} ${m.lineStrong}`.trim(), m.status].join(' | ');
 
 test('an ordinary day, moment by moment', () => {
   const expected = {
-    '02:00': "isha | Fajr begins | 06:13 | in | Fajr Jamaat 07:30",
-    '06:12:59': "isha | Fajr begins | 06:13 | in | Fajr Jamaat 07:30",
-    '06:13': 'fajr | Fajr Jamaat | 07:30 | in | Next, Sunrise 08:25',
-    '07:30': 'fajr | Fajr Jamaat | 07:30 | now | Next, Sunrise 08:25',
-    '07:45': 'fajr | Sunrise | 08:25 | in | Fajr now, Jamaat was 07:30',
-    '08:25': 'dhuhr | Ishraq begins | 08:45 | in | No prayer until then',
-    '08:45': 'dhuhr | Dhuhr begins | 12:10 | in | Zawal 11:55',
-    '11:55': 'dhuhr | Dhuhr begins | 12:10 | in | No prayer until 12:10',
-    '12:10': 'dhuhr | Dhuhr Jamaat | 13:00 | in | Next, Asr 14:08',
-    '13:00': 'dhuhr | Dhuhr Jamaat | 13:00 | now | Next, Asr 14:08',
-    '13:15': 'dhuhr | Asr begins | 14:08 | in | Dhuhr now, Jamaat was 13:00',
-    '14:21:46': 'asr | Asr Jamaat | 14:30 | in | Next, Maghrib 15:58',
-    '14:45': 'asr | Maghrib begins | 15:58 | in | Asr now, Jamaat was 14:30',
-    '15:38': 'asr | Maghrib begins | 15:58 | in | Asr now, makrooh time',
-    '15:58': 'maghrib | Maghrib Jamaat | 15:58 | now | Next, Isha 18:06',
-    '16:31': 'maghrib | Isha begins | 18:06 | in | Maghrib now, Jamaat was 15:58',
-    '19:04': 'isha | Isha Jamaat | 19:30 | in | Next, Fajr 06:13',
-    '23:30': 'isha | Fajr begins | 06:13 | in | Isha now, Jamaat was 19:30',
+    '02:00': "isha | Fajr begins | 06:13 | in | Fajr Jamaat 07:30 | Isha now",
+    '06:12:59': "isha | Fajr begins | 06:13 | in | Fajr Jamaat 07:30 | Isha now",
+    '06:13': 'fajr | Fajr Jamaat | 07:30 | in | Next, Sunrise 08:25 | Fajr now',
+    '07:30': 'fajr | Fajr Jamaat | 07:30 | now | Next, Sunrise 08:25 | Fajr now',
+    '07:45': 'fajr | Sunrise | 08:25 | in | Next, Dhuhr 12:10 | Fajr now',
+    '08:25': 'dhuhr | Ishraq begins | 08:45 | in | Next, Dhuhr 12:10 | No prayer now',
+    '08:45': 'dhuhr | Dhuhr begins | 12:10 | in | Dhuhr Jamaat 13:00 | Ishraq now',
+    '11:55': 'dhuhr | Dhuhr begins | 12:10 | in | Dhuhr Jamaat 13:00 | No prayer now',
+    '12:10': 'dhuhr | Dhuhr Jamaat | 13:00 | in | Next, Asr 14:08 | Dhuhr now',
+    '13:00': 'dhuhr | Dhuhr Jamaat | 13:00 | now | Next, Asr 14:08 | Dhuhr now',
+    '13:15': 'dhuhr | Asr begins | 14:08 | in | Asr Jamaat 14:30 | Dhuhr now',
+    '14:21:46': 'asr | Asr Jamaat | 14:30 | in | Next, Maghrib 15:58 | Asr now',
+    '14:45': 'asr | Maghrib begins | 15:58 | in | Maghrib Jamaat 15:58 | Asr now',
+    '15:38': 'asr | Maghrib begins | 15:58 | in | Maghrib Jamaat 15:58 | Makrooh time',
+    '15:58': 'maghrib | Maghrib Jamaat | 15:58 | now | Next, Isha 18:06 | Maghrib now',
+    '16:31': 'maghrib | Isha begins | 18:06 | in | Isha Jamaat 19:30 | Maghrib now',
+    '19:04': 'isha | Isha Jamaat | 19:30 | in | Next, Fajr 06:13 | Isha now',
+    '23:30': 'isha | Fajr begins | 06:13 | in | Fajr Jamaat 07:30 | Isha now',
   };
   for (const [clock, text] of Object.entries(expected)) assert.equal(say(at(clock)), text, clock);
 });
 
+test('the line under the countdown is never about a jamaat that has gone', () => {
+  const minutes = (clock) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
+  for (let i = 0; i < 1440; i += 1) {
+    const clock = `${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`;
+    const moment = at(clock);
+    assert.doesNotMatch(moment.line, /was/, clock);
+    // After Isha the next prayer is tomorrow's Fajr.
+    if (moment.line && i < minutes('18:06')) assert.ok(minutes(moment.lineStrong) >= i, `${clock} ${moment.line}`);
+    if (moment.titleRest === 'begins' && moment.title !== 'Ishraq') assert.equal(moment.line, `${moment.title} Jamaat`, clock);
+  }
+});
+
 test('Friday shows both Jumu\'ah jamaats', () => {
   const extra = { jumuah: ['12:45', '13:30'] };
-  assert.equal(say(at('10:15', FRI, extra)), "dhuhr | 1st Jumu'ah Jamaat | 12:45 | in | Next, 2nd Jumu'ah 13:30");
-  assert.equal(say(at('11:58', FRI, extra)), "dhuhr | 1st Jumu'ah Jamaat | 12:45 | in | No prayer until 12:10");
-  assert.equal(say(at('12:20', FRI, extra)), "dhuhr | 1st Jumu'ah Jamaat | 12:45 | in | Next, 2nd Jumu'ah 13:30");
-  assert.equal(say(at('12:50', FRI, extra)), "dhuhr | 1st Jumu'ah Jamaat | 12:45 | now | Next, 2nd Jumu'ah 13:30");
-  assert.equal(say(at('13:10', FRI, extra)), "dhuhr | 2nd Jumu'ah Jamaat | 13:30 | in | Next, Asr 14:08");
-  assert.equal(say(at('13:50', FRI, extra)), "dhuhr | Asr begins | 14:08 | in | Jumu'ah now, Jamaat was 13:30");
+  assert.equal(say(at('10:15', FRI, extra)), "dhuhr | 1st Jumu'ah Jamaat | 12:45 | in | Next, 2nd Jumu'ah 13:30 | Duha now");
+  assert.equal(say(at('11:58', FRI, extra)), "dhuhr | 1st Jumu'ah Jamaat | 12:45 | in | Next, 2nd Jumu'ah 13:30 | No prayer now");
+  assert.equal(say(at('12:20', FRI, extra)), "dhuhr | 1st Jumu'ah Jamaat | 12:45 | in | Next, 2nd Jumu'ah 13:30 | Jumu'ah now");
+  assert.equal(say(at('12:50', FRI, extra)), "dhuhr | 1st Jumu'ah Jamaat | 12:45 | now | Next, 2nd Jumu'ah 13:30 | Jumu'ah now");
+  assert.equal(say(at('13:10', FRI, extra)), "dhuhr | 2nd Jumu'ah Jamaat | 13:30 | in | Next, Asr 14:08 | Jumu'ah now");
+  assert.equal(say(at('13:50', FRI, extra)), "dhuhr | Asr begins | 14:08 | in | Asr Jamaat 14:30 | Jumu'ah now");
   const row = view.getHomeTable(day(FRI), null, extra.jumuah).rows[2];
   assert.deepEqual([row.label, row.jamaat, row.secondJamaat], ["Jumu'ah", '12:45', '13:30']);
 });
 
 test('Eid keeps Fajr Jamaat first, then each Eid jamaat', () => {
   const extra = { eid: ['09:00', '10:00'] };
-  assert.equal(say(at('07:00', TUE, extra)), 'fajr | Fajr Jamaat | 07:30 | in | Next, Sunrise 08:25');
-  assert.equal(say(at('08:50', TUE, extra)), 'dhuhr | 1st Eid Jamaat | 09:00 | in | Next, 2nd Eid 10:00');
-  assert.equal(say(at('09:30', TUE, extra)), 'dhuhr | 2nd Eid Jamaat | 10:00 | in | Next, Dhuhr 12:10');
-  assert.equal(say(at('10:30', TUE, extra)), 'dhuhr | Dhuhr begins | 12:10 | in | Eid Jamaat was 10:00');
+  assert.equal(say(at('07:00', TUE, extra)), 'fajr | Fajr Jamaat | 07:30 | in | Next, Sunrise 08:25 | Fajr now');
+  assert.equal(say(at('08:50', TUE, extra)), 'dhuhr | 1st Eid Jamaat | 09:00 | in | Next, 2nd Eid 10:00 | Ishraq now');
+  assert.equal(say(at('09:30', TUE, extra)), 'dhuhr | 2nd Eid Jamaat | 10:00 | in | Next, Dhuhr 12:10 | Duha now');
+  assert.equal(say(at('10:30', TUE, extra)), 'dhuhr | Dhuhr begins | 12:10 | in | Dhuhr Jamaat 13:00 | Duha now');
 });
 
 test('timetable highlight', () => {
@@ -88,7 +100,7 @@ test('timetable highlight', () => {
 test('last night of the timetable, with no times for tomorrow', () => {
   const now = createLondonDateTime(TUE, '22:00');
   const moment = view.getHomeMoment({ prayers: day(TUE), tomorrow: null, now });
-  assert.equal(say(moment), "isha | Isha Jamaat was | 19:30 | in | Tomorrow's times are not available yet");
+  assert.equal(say(moment), "isha | Isha Jamaat was | 19:30 | in | Tomorrow's times are not available yet | Isha now");
   assert.equal(moment.target, null);
 });
 

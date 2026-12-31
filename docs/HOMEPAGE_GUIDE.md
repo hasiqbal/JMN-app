@@ -16,10 +16,11 @@ Change a value, save, and check the app before releasing.
 | Hide a section | `show.<section>: false` |
 | Sponsor name, logo, size or link | `sponsor` (an empty `url` means it cannot be tapped) |
 | Amounts beside Project Rebuild | `donation.quickAmounts` |
-| Look of that control | `donation.controlStyle`: `'quiet'` (gold lettering) or `'gold'` (solid gold) |
+| Look of the one-off amounts | `donation.controlStyle`: `'quiet'` (gold lettering) or `'gold'` (solid gold). Monthly is always solid gold |
 | Pop-up wording and pictures | `popup`, `popup.friday`, `popup.thanks` |
 | When the pop-up appears | `popupTiming` (`enabled: false` turns it off for everyone) |
-| Monthly giving amounts | `regularGiving.amounts` |
+| Monthly giving wording | `regularGiving`. Every monthly amount in Stripe is shown |
+| Length of announcement and reminder previews | `communityUpdates.previewLength`, `reminders.previewLength` |
 | "+24h" colour and size | `colours.champagne`, `text.tomorrow` |
 
 Prayer times are never set here. They come from the masjid timetable in the
@@ -56,6 +57,12 @@ monthly payments.
 | Rules for the donation pop-up | `services/donationReminderRules.ts` |
 | Payment journey | `hooks/useDonationFlow.ts`, `components/home/DonationCheckout.tsx` |
 | Return from Stripe | `app/+native-intent.ts` |
+
+## Text on Android
+
+Android can measure these fonts slightly narrower than it draws them, and then cuts off the
+last letters. A browser does not show this. Give every `Text` its width from the layout
+(`flex: 1`, a set width, or a full-width parent), never from its own words.
 
 ## Checking a change
 

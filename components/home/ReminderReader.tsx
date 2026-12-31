@@ -1,6 +1,8 @@
 import React, { useCallback } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import type { DailyReminder } from '@/components/home/DailyReminders';
+import { shorten } from '@/components/home/homeText';
+import { HOMEPAGE } from '@/constants/homepageConfig';
 import { SacredReadingSheet } from '@/components/prayer/SacredContentModule';
 import { translateTextToUrdu } from '@/services/contentService';
 import type { DailyQuranResult } from '@/services/quranReminderService';
@@ -50,12 +52,17 @@ function getMainArabic(verse: DailyQuranResult): string {
 
 /** The short versions listed on the homepage. */
 export function getReminderItems(verse: DailyQuranResult | null, hadith: DailySunnahResult | null): DailyReminder[] {
+  const limit = HOMEPAGE.reminders.previewLength;
   const items: DailyReminder[] = [];
   if (verse) {
-    items.push({ key: 'verse', arabic: getMainArabic(verse), text: verse.preview, label: VERSE.title, labelUrdu: VERSE.titleUrdu, source: verse.ref });
+    items.push({ key: 'verse', arabic: getMainArabic(verse), text: shorten(verse.englishTranslation || verse.preview, limit), readLabel: 'Read the full verse', label: VERSE.title, labelUrdu: VERSE.titleUrdu, source: verse.ref });
   }
   if (hadith) {
-    items.push({ key: 'hadith', arabic: '', text: hadith.preview, label: HADITH.title, labelUrdu: HADITH.titleUrdu, source: describeHadith(hadith).source });
+    const { narrator, source, text } = describeHadith(hadith);
+    items.push({
+      key: 'hadith', arabic: hadith.arabic?.trim() ?? '', narrator, text: shorten(text || hadith.preview, limit),
+      readLabel: 'Read the full hadith', label: HADITH.title, labelUrdu: HADITH.titleUrdu, source,
+    });
   }
   return items;
 }

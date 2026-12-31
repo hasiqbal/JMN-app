@@ -41,7 +41,7 @@ export const HomeHeader = React.memo(function HomeHeader({ height, gregorian, hi
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingBottom: 4 },
   emblem: { width: 31, height: 39 },
   text: { flex: 1, marginLeft: 11, minWidth: 0 },
   name: { ...font.serif, ...skyShadow, color: '#ffffff', fontSize: 16.5, lineHeight: 21 },

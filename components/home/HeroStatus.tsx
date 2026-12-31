@@ -33,8 +33,6 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
     );
   }
 
-  // The timetable already marks the current prayer, so "Asr now, Jamaat was" becomes "Jamaat was".
-  const line = moment.line.replace(/^.+ now, (.)/, (_, first: string) => first.toUpperCase());
   const { title, mainTime } = layout;
   return (
     <View
@@ -44,16 +42,25 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
         `${moment.title} ${moment.titleRest} ${moment.time}`,
         moment.inProgress ? 'Jamaat has started' : moment.target ? `in ${formatCountdown(moment.target, new Date())}` : '',
         `${moment.line} ${moment.lineStrong}`,
+        moment.status,
       ].join('. ')}
     >
-      <Text {...text} numberOfLines={1} style={[styles.text, font.serif, { fontSize: title, lineHeight: title * 1.35 }]}>
-        {`${moment.title} ${moment.titleRest}`.trim()}
-      </Text>
+      <View style={styles.line}>
+        <Text
+          {...text}
+          adjustsFontSizeToFit
+          numberOfLines={1}
+          style={[styles.text, styles.title, { fontSize: title, lineHeight: title * 1.35 }]}
+        >
+          {`${moment.title} ${moment.titleRest}`.trim()}
+        </Text>
+        <Text {...text} numberOfLines={1} style={[styles.text, styles.status, { lineHeight: title * 1.35 }]}>{moment.status}</Text>
+      </View>
       <View style={styles.line}>
         <Text
           {...text}
           numberOfLines={1}
-          style={[styles.text, styles.time, { fontSize: mainTime, lineHeight: mainTime, letterSpacing: mainTime * -0.025 }]}
+          style={[styles.text, styles.time, { fontSize: mainTime, lineHeight: mainTime, letterSpacing: mainTime * -0.025, minWidth: mainTime * 2.55 + SHADOW_ROOM * 2 }]}
         >
           {moment.time}
         </Text>
@@ -63,9 +70,9 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
               {moment.target && !moment.inProgress ? <>in <Countdown key={moment.target.getTime()} target={moment.target} /></> : 'Jamaat has started'}
             </Text>
           ) : null}
-          {line ? (
+          {moment.line ? (
             <Text {...text} numberOfLines={2} style={[styles.text, styles.next]}>
-              {line} {moment.lineStrong}
+              {moment.line} {moment.lineStrong}
             </Text>
           ) : null}
         </View>
@@ -76,11 +83,13 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
 
 const styles = StyleSheet.create({
   text: { ...font.regular, ...skyShadow, color: '#ffffff', includeFontPadding: false },
-  line: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16 },
+  line: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
+  title: { ...font.serif, flex: 1.5 },
+  status: { flex: 1, fontSize: HOMEPAGE.text.nextLine, textAlign: 'right' },
   time: { fontVariant: ['lining-nums'], marginLeft: -SHADOW_ROOM - 2 },
   // The column, not each line, reaches out for the shadow, so the text keeps its full width.
-  side: { flexShrink: 1, marginHorizontal: -SHADOW_ROOM },
-  countdown: { fontSize: HOMEPAGE.text.countdown, lineHeight: 25, textAlign: 'right', marginHorizontal: 0 },
-  next: { fontSize: HOMEPAGE.text.nextLine, lineHeight: 21, textAlign: 'right', marginHorizontal: 0, color: '#ffffffe6' },
+  side: { flex: 1, marginHorizontal: -SHADOW_ROOM },
+  countdown: { fontSize: HOMEPAGE.text.countdown, lineHeight: 23, textAlign: 'right', marginHorizontal: 0 },
+  next: { fontSize: HOMEPAGE.text.nextLine, lineHeight: 21, textAlign: 'right', marginHorizontal: 0 },
   message: { fontSize: 18, lineHeight: 25, paddingTop: SHADOW_ROOM + 12 },
 });

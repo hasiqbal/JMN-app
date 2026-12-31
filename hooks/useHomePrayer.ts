@@ -31,10 +31,8 @@ function getDateLine(now: Date, hijriDate: string | undefined) {
   const hijri = hijriDate
     ? [getHijriDayNumber(hijriDate), getHijriMonthFromAnyFormat(hijriDate), hijriDate.match(/\b(\d{4})\b/)?.[1]].filter(Boolean).join(' ')
     : '';
-  const day = `${part({ weekday: 'short' })} ${part({ day: 'numeric' })}`;
-  const month = part({ month: 'long' });
-  const fits = `${day} ${month}${hijri}`.length <= 34;
-  return { gregorian: `${day} ${fits ? month : part({ month: 'short' })}`, hijri };
+  // Short month names, so the Hijri date always fits beside it.
+  return { gregorian: `${part({ weekday: 'short' })} ${part({ day: 'numeric' })} ${part({ month: 'short' })}`, hijri };
 }
 
 export type HomeNotice = { label: string; times: string };

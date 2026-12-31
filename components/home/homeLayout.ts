@@ -1,4 +1,5 @@
 import { HOMEPAGE } from '@/constants/homepageConfig';
+import { FIXED_AREA_MAX_SCALE, TABLE_MAX_SCALE } from '@/components/home/homeText';
 
 /** The picture files are 1290 x 1800. The roof meets the sky 70% of the way down. */
 const PICTURE_RATIO = 1800 / 1290;
@@ -9,7 +10,9 @@ const GROUND = 0.957;
 /** Where the horizon glow sits in the sky files. */
 const HORIZON = 0.72;
 
-const EXTRAS_HEIGHT = 40;
+const EXTRAS_HEIGHT = 54;
+/** The least sky and masjid to keep under the words, compared with the screen width. */
+const LEAST_PICTURE = 0.2;
 /** Usable heights the two sets of sizes were drawn for. */
 const SMALL_PHONE = 587;
 const MOST_PHONES = 713;
@@ -30,7 +33,8 @@ export type HomeLayout = {
 
 /**
  * Works out the top section so that everything from the header to the sponsor
- * fits above the menu. `extraRowHeight` is any additional timetable line today
+ * fits above the menu. With very large text the sponsor may need a short scroll.
+ * `extraRowHeight` is any additional timetable line today
  * (second Jumu'ah, Eid times, tomorrow's Ishraq). Only the picture gives way.
  */
 export function getHomeLayout(params: {
@@ -38,26 +42,31 @@ export function getHomeLayout(params: {
   height: number;
   topInset: number;
   extraRowHeight?: number;
+  /** The phone's text size setting. 1 is normal. */
+  fontScale?: number;
 }): HomeLayout {
-  const { width, height, topInset, extraRowHeight = 0 } = params;
+  const { width, height, topInset, extraRowHeight = 0, fontScale = 1 } = params;
   const { hero, show, sponsor } = HOMEPAGE;
   const t = Math.max(0, Math.min(1, (height - topInset - SMALL_PHONE) / (MOST_PHONES - SMALL_PHONE)));
   const size = ([small, normal]: readonly number[]) => small + (normal - small) * t;
 
-  const headerHeight = size(hero.header);
+  const wordScale = Math.max(1, Math.min(fontScale, FIXED_AREA_MAX_SCALE));
+  const tableScale = Math.max(1, Math.min(fontScale, TABLE_MAX_SCALE));
+
+  const headerHeight = size(hero.header) * wordScale;
   const title = size(hero.title);
   const mainTime = size(hero.mainTime);
-  const row = size(hero.row);
-  const currentRow = size(hero.currentRow);
-  const tableHeader = size(hero.tableHeader);
-  const givingHeight = size(hero.giving);
+  const row = size(hero.row) * tableScale;
+  const currentRow = size(hero.currentRow) * tableScale;
+  const tableHeader = size(hero.tableHeader) * tableScale;
+  const givingHeight = size(hero.giving) * tableScale;
 
   const below = (show.donationButtons ? givingHeight : 0)
-    + tableHeader + row * 5 + currentRow + EXTRAS_HEIGHT + extraRowHeight
+    + tableHeader + row * 5 + currentRow + (EXTRAS_HEIGHT + extraRowHeight) * tableScale
     + (show.sponsor ? sponsor.stripHeight : 0);
-  const words = topInset + headerHeight + title * 1.35 + mainTime;
+  const words = topInset + headerHeight + (title * 1.35 + mainTime) * wordScale;
   const pictureHeight = Math.round(Math.max(
-    words + width * 0.1,
+    words + width * LEAST_PICTURE,
     Math.min(height - below, topInset + width * hero.tallestPicture),
   ));
 

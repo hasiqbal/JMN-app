@@ -46,7 +46,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const navigation = useNavigation<{ setParams: (params: Record<string, undefined>) => void }>();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const tabBarHeight = useBottomTabBarHeight();
   // The menu's height can arrive late, so the page's own measured height wins.
   const [measuredHeight, setMeasuredHeight] = React.useState<number | null>(null);
@@ -130,8 +130,8 @@ export default function HomeScreen() {
   const extraRowHeight = (view?.notice ? NOTICE_HEIGHT : 0) + (view?.hasSecondJamaat ? SECOND_JAMAAT_HEIGHT : 0)
     + (view?.tomorrow && hasPastExtra(view.today.extras) ? EXTRAS_TOMORROW_HEIGHT : 0);
   const layout = useMemo(
-    () => getHomeLayout({ width, height: pageHeight, topInset: insets.top, extraRowHeight }),
-    [extraRowHeight, insets.top, pageHeight, width],
+    () => getHomeLayout({ width, height: pageHeight, topInset: insets.top, extraRowHeight, fontScale }),
+    [extraRowHeight, fontScale, insets.top, pageHeight, width],
   );
   // If the times cannot be loaded, still show the masjid, by day or by night.
   const sky = view?.moment?.sky ?? (error ? (isLondonNight(now) ? 'isha' : 'dhuhr') : null);

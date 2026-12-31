@@ -56,7 +56,9 @@ export const HOMEPAGE = {
       sheet: '#fbf8ef',
       sheetControl: '#e9e4d3',
       card: '#ffffff',
-      cardLine: '#b7b6a3',
+      cardLine: '#c9c6b4',
+      band: '#ebe7d9', // My Daily Wird and the hadith
+      pinned: '#85601a',
     },
     dark: {
       background: '#0d1613',
@@ -70,6 +72,8 @@ export const HOMEPAGE = {
       sheetControl: '#0b1512',
       card: '#1a2b25',
       cardLine: '#3c5148',
+      band: '#14211c',
+      pinned: '#e6c67f',
     },
   },
 
@@ -88,7 +92,7 @@ export const HOMEPAGE = {
       sky: require('@/assets/images/home/sky-dhuhr.webp'),
       masjid: require('@/assets/images/home/masjid-dhuhr.webp'),
       light: null,
-      skyBrightness: 1,
+      skyBrightness: 0.92, // keeps the white words readable
       masjidBrightness: 1,
       lightStrength: 1,
       above: '#23517f',
@@ -97,7 +101,7 @@ export const HOMEPAGE = {
       sky: require('@/assets/images/home/sky-asr.webp'),
       masjid: require('@/assets/images/home/masjid-asr.webp'),
       light: require('@/assets/images/home/light-asr.webp'),
-      skyBrightness: 1,
+      skyBrightness: 0.8, // keeps the white words readable
       masjidBrightness: 1,
       lightStrength: 1,
       above: '#3e6a87',
@@ -130,20 +134,20 @@ export const HOMEPAGE = {
    * timetable and sponsor always stay on the first screen.
    */
   hero: {
-    header: [44, 50], // masjid name and date
+    header: [46, 54], // masjid name and date
     title: [19, 21], // "Asr Jamaat"
     mainTime: [54, 64],
-    row: [36, 40], // each line of the timetable
-    currentRow: [36, 40], // the current prayer
+    row: [36, 39], // each line of the timetable
+    currentRow: [38, 42], // the current prayer
     tableHeader: [24, 30],
-    giving: [50, 58], // donation area
+    giving: [78, 92], // donation area
     /** Tallest the picture may grow on large phones, compared with the screen width. */
     tallestPicture: 1.05,
   },
 
   text: {
-    countdown: 20,
-    nextLine: 16,
+    countdown: 17.5,
+    nextLine: 15.5,
     row: 19,
     prayerName: 17.5,
     tomorrow: 14,
@@ -175,13 +179,15 @@ export const HOMEPAGE = {
   /** The donation area under the masjid. */
   donation: {
     title: 'Project Rebuild',
+    lead: 'Donate to',
+    onceLabel: 'Once',
     /** Amounts must exist as donation options in Stripe. */
     quickAmounts: [5, 10],
     otherLabel: 'Other',
     monthlyLabel: 'Monthly',
-    /** 'quiet' = gold lettering on the green. 'gold' = one solid gold control. */
+    /** One-off amounts: 'quiet' = gold lettering on the green, 'gold' = solid gold. Monthly is always solid gold. */
     controlStyle: 'quiet' as 'quiet' | 'gold',
-    controlHeight: 40,
+    controlHeight: 44,
   },
 
   /** The donation pop-up. */
@@ -222,9 +228,9 @@ export const HOMEPAGE = {
 
   regularGiving: {
     title: 'Jummah to Jannah',
-    tagline: 'A little every week. A lasting reward.',
-    message: 'Choose an amount and it repeats each month.',
-    amounts: [10, 25, 50],
+    tagline: 'A little every month. A lasting reward.',
+    message: 'Regular giving for Project Rebuild, to help build our masjid.',
+    choose: 'Choose your monthly gift',
     buttonLabel: 'Start Monthly Giving',
     picture: require('@/assets/images/home/project-rebuild.webp') as ImageSourcePropType,
   },
@@ -233,16 +239,16 @@ export const HOMEPAGE = {
     name: 'Boothtown Car Parts Ltd',
     label: 'Proudly sponsored by',
     logo: require('@/assets/images/home/sponsor-boothtown.png') as ImageSourcePropType,
-    logoWidth: 158,
+    logoWidth: 146,
     /** Width of the logo file divided by its height. Stops it stretching. */
     logoShape: 732 / 111,
-    stripHeight: 44,
+    stripHeight: 36,
     /** Add a web address, such as 'https://example.com', to make the logo open it. */
     url: '',
   },
 
-  communityUpdates: { title: 'Community updates', maxItems: 3 },
-  reminders: { title: "Today's reminders" },
+  communityUpdates: { title: 'Community updates', maxItems: 3, previewLength: 130 },
+  reminders: { title: "Today's reminders", previewLength: 230 },
   wird: { title: 'My Daily Wird', message: 'Quran, Adhkar, Dhikr' },
 
   emblem: require('@/assets/images/home/masjid-emblem.png') as ImageSourcePropType,

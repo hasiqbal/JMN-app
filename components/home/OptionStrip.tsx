@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { HOMEPAGE } from '@/constants/homepageConfig';
-import { FIXED_AREA_MAX_SCALE, font } from '@/components/home/homeText';
+import { TABLE_MAX_SCALE, font } from '@/components/home/homeText';
 
 type Option = { key: string; label: string; hint: string; flex?: number; selected?: boolean; onPress: () => void };
 
@@ -16,7 +16,7 @@ export function OptionStrip({ options, style }: { options: Option[]; style?: Sty
           accessibilityLabel={option.hint}
           accessibilityRole={isChoice ? 'radio' : 'button'}
           accessibilityState={isChoice ? { checked: !!option.selected } : undefined}
-          hitSlop={{ top: 6, bottom: 6 }}
+          hitSlop={{ top: 3, bottom: 3 }}
           onPress={option.onPress}
           style={({ pressed }) => [
             styles.option,
@@ -27,7 +27,7 @@ export function OptionStrip({ options, style }: { options: Option[]; style?: Sty
         >
           {index > 0 && !option.selected && !options[index - 1].selected ? <View style={styles.divider} /> : null}
           <Text
-            maxFontSizeMultiplier={FIXED_AREA_MAX_SCALE}
+            maxFontSizeMultiplier={TABLE_MAX_SCALE}
             numberOfLines={1}
             style={[styles.label, option.selected && styles.labelSelected]}
           >
@@ -49,10 +49,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: quiet ? '#ffffff14' : colours.gold,
   },
-  option: { alignItems: 'center', justifyContent: 'center' },
+  option: { justifyContent: 'center' },
   divider: { position: 'absolute', left: 0, top: 10, bottom: 10, width: 1, backgroundColor: quiet ? '#ffffff2e' : '#15291f40' },
   pressed: { backgroundColor: quiet ? '#ffffff1f' : '#15291f1f' },
   selected: { backgroundColor: quiet ? colours.goldLight : colours.ivory },
-  label: { ...font.bold, color: quiet ? colours.goldLight : colours.goldText, fontSize: 16.5, includeFontPadding: false },
+  label: { ...font.bold, textAlign: 'center', color: quiet ? colours.goldLight : colours.goldText, fontSize: 16.5, includeFontPadding: false },
   labelSelected: { color: quiet ? colours.goldText : colours.emerald },
 });

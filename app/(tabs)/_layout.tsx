@@ -2,13 +2,13 @@ import { Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Platform, Text, View, StyleSheet, Animated, AppState } from 'react-native';
 import { useRef, useEffect, useCallback, useState } from 'react';
-import Svg, { Circle, Path } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import BookOpen from 'lucide-react-native/dist/esm/icons/book-open';
 import Clock from 'lucide-react-native/dist/esm/icons/clock';
 import House from 'lucide-react-native/dist/esm/icons/house';
 import Radio from 'lucide-react-native/dist/esm/icons/radio';
+import { TasbihIcon } from '@/components/home/TasbihIcon';
 import { getPagePalette, HOMEPAGE } from '@/constants/homepageConfig';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useJmnLiveStatus } from '@/hooks/useJmnLiveStatus';
@@ -110,21 +110,6 @@ function LiveDot() {
   }, [pulse]);
   return (
     <Animated.View style={[dotStyles.dot, { opacity: pulse }]} />
-  );
-}
-
-/** A ring of beads with a tassel. */
-const TASBIH_BEADS = Array.from({ length: 11 }, (_, index) => {
-  const angle = (index / 11) * 2 * Math.PI + Math.PI / 2 + 0.285;
-  return { cx: 12 + 7.2 * Math.cos(angle), cy: 9.6 + 7.2 * Math.sin(angle) };
-});
-
-function TasbihIcon({ color, size }: { color: string; size: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
-      {TASBIH_BEADS.map((bead) => <Circle key={bead.cx} cx={bead.cx} cy={bead.cy} r={1.55} fill={color} />)}
-      <Path d="M11.2 17.2h1.6v2.2l1 3.1h-3.6l1-3.1z" fill={color} />
-    </Svg>
   );
 }
 
