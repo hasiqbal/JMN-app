@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
+import { SystemBars } from '@/components/ui/SystemBars';
 import { AlertProvider, InAppBannerProvider } from '@/template';
 import { runInitialTranslationWarmup } from '@/services/translationWarmupService';
 import { prewarmQaseedahAndHowToCaches } from '@/services/contentService';
@@ -149,6 +150,7 @@ export default function RootLayout() {
           <AppThemeProvider>
             <NightModeProvider>
               <InAppBannerProvider>
+                <SystemBars />
                 <Stack screenOptions={{ headerShown: false }} />
               </InAppBannerProvider>
             </NightModeProvider>

@@ -1,5 +1,3 @@
-const LONDON_TIME_ZONE = 'Europe/London';
-
 type LondonDateParts = {
   year: number;
   month: number;
@@ -9,41 +7,34 @@ type LondonDateParts = {
   second: number;
 };
 
-export function getLondonDateParts(date: Date): LondonDateParts {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: LONDON_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
-  const values = new Map(parts.map((part) => [part.type, Number(part.value)]));
-
-  return {
-    year: values.get('year') ?? 0,
-    month: values.get('month') ?? 0,
-    day: values.get('day') ?? 0,
-    hour: values.get('hour') ?? 0,
-    minute: values.get('minute') ?? 0,
-    second: values.get('second') ?? 0,
-  };
+/** 01:00 UTC on the last Sunday of a month, when the UK clocks change. */
+function lastSundayAtOne(year: number, month: number): number {
+  const lastDay = new Date(Date.UTC(year, month + 1, 0, 1));
+  return lastDay.getTime() - lastDay.getUTCDay() * 86_400_000;
 }
 
+/**
+ * Minutes London is ahead of UTC: 60 from the last Sunday of March to the last Sunday of October.
+ * Worked out directly because Intl is very slow on Android, and these run thousands of times.
+ * `npm run test:homepage` compares the result with Intl for every hour of many years.
+ */
 function londonOffsetMinutes(date: Date): number {
-  const timeZoneName = new Intl.DateTimeFormat('en-GB', {
-    timeZone: LONDON_TIME_ZONE,
-    timeZoneName: 'shortOffset',
-  }).formatToParts(date).find((part) => part.type === 'timeZoneName')?.value;
+  const time = date.getTime();
+  if (Number.isNaN(time)) throw new RangeError('Invalid date');
+  const year = date.getUTCFullYear();
+  return time >= lastSundayAtOne(year, 2) && time < lastSundayAtOne(year, 9) ? 60 : 0;
+}
 
-  if (timeZoneName === 'GMT') return 0;
-  const match = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(timeZoneName ?? '');
-  if (!match) return 0;
-
-  const direction = match[1] === '-' ? -1 : 1;
-  return direction * (Number(match[2]) * 60 + Number(match[3] ?? 0));
+export function getLondonDateParts(date: Date): LondonDateParts {
+  const london = new Date(date.getTime() + londonOffsetMinutes(date) * 60_000);
+  return {
+    year: london.getUTCFullYear(),
+    month: london.getUTCMonth() + 1,
+    day: london.getUTCDate(),
+    hour: london.getUTCHours(),
+    minute: london.getUTCMinutes(),
+    second: london.getUTCSeconds(),
+  };
 }
 
 export function getLondonDateKey(date: Date): string {

@@ -5,6 +5,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import ArrowLeft from 'lucide-react-native/dist/esm/icons/arrow-left';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -323,8 +324,12 @@ export default function QuranReaderScreen() {
   const apiPageNumber = page + 1;
   const displayOffset = mushaf === '16line' ? 1 : 0;
   const displayPage = apiPageNumber + displayOffset;
-  const displayStart = activeRange.start + 1 + displayOffset;
-  const displayEnd = activeRange.end + 1 + displayOffset;
+  // The Juz of the page on screen, so it stays true after swiping out of the Surah that was opened.
+  const pageJuz = useMemo(() => {
+    let juz = 1;
+    while (juz < 30 && getJuzStartPage(mushaf, juz + 1) <= page) juz += 1;
+    return juz;
+  }, [mushaf, page]);
 
   const [showContentPanel, setShowContentPanel] = useState(false);
   const [contentMode, setContentMode] = useState<ContentMode>('translation');
@@ -533,6 +538,12 @@ export default function QuranReaderScreen() {
         const cachedUri = await getCachedQuranPageUri(mushaf as MushafMode, page);
         if (cancelled) return;
         setPageImageUri(cachedUri);
+        // Have the pages on either side ready, so a turn is immediate.
+        for (const near of [page + 1, page - 1]) {
+          if (near >= 1 && near <= mushafTotalPages) {
+            void getCachedQuranPageUri(mushaf as MushafMode, near).then((uri) => (cancelled ? false : Image.prefetch(uri))).catch(() => {});
+          }
+        }
       } catch {
         if (cancelled) return;
         setPageImageUri(null);
@@ -548,7 +559,7 @@ export default function QuranReaderScreen() {
     return () => {
       cancelled = true;
     };
-  }, [mushaf, page, imageRenderNonce]);
+  }, [mushaf, mushafTotalPages, page, imageRenderNonce]);
 
   useEffect(() => {
     let mounted = true;
@@ -916,6 +927,7 @@ export default function QuranReaderScreen() {
 
   return (
     <GestureHandlerRootView style={styles.container}>
+    <StatusBar style="light" />
     <View style={[styles.container, { backgroundColor: N ? N.bg : '#000' }]}>
       <GestureDetector gesture={imageGestures}>
       <View
@@ -933,7 +945,7 @@ export default function QuranReaderScreen() {
         </TouchableOpacity>
         <View style={styles.headerTextWrap}>
           <Text style={styles.sub}>{`Page ${displayPage}`}</Text>
-          <Text style={styles.range}>{`Pages ${displayStart}–${displayEnd}`}</Text>
+          <Text style={styles.range}>{`Juz ${pageJuz}`}</Text>
         </View>
         <View style={{ flex: 1 }} />
         <TouchableOpacity
@@ -945,7 +957,7 @@ export default function QuranReaderScreen() {
           onPress={() => setShowContentPanel((prev) => !prev)}
           activeOpacity={0.85}
         >
-          <Text style={[
+          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[
             styles.translateToggleText,
             contentLang === 'ur' && styles.translateToggleTextUrdu,
             showContentPanel && styles.translateToggleTextActive,
@@ -958,11 +970,11 @@ export default function QuranReaderScreen() {
         {pageImageUri ? (
           <Reanimated.View style={[styles.imageWrap, zoomStyle]}>
             <Image
-              key={`quran-image-${mushaf}-${page}-${imageRenderNonce}`}
+              // Not keyed by page: the old page stays until the next is ready, with no dark flash.
+              key={`quran-image-${mushaf}-${imageRenderNonce}`}
               source={{ uri: pageImageUri }}
               style={styles.image}
               contentFit="contain"
-              transition={80}
             />
             <View pointerEvents="none" style={[styles.quranTintOverlay, { backgroundColor: quranTintOverlay }]} />
           </Reanimated.View>
@@ -1397,8 +1409,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     backgroundColor: Colors.goldButton,
   },
+  // A set width: Android measures Nastaliq too narrow and drops the second word.
   translateToggleBtnUrdu: {
-    minHeight: 44,
+    width: 132,
+    paddingHorizontal: 6,
   },
   translateToggleBtnActive: {
     backgroundColor: '#ffffff',
@@ -1412,7 +1426,8 @@ const styles = StyleSheet.create({
   translateToggleTextUrdu: {
     fontFamily: 'UrduNastaliq',
     fontSize: 16,
-    lineHeight: 28,
+    lineHeight: 36,
+    textAlign: 'center',
     letterSpacing: 0,
     includeFontPadding: true,
     textAlignVertical: 'center',

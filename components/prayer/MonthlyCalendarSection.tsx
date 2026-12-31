@@ -82,6 +82,7 @@ const HIJRI_MONTH_ALIASES: Record<string, number> = {
   dhualhijjah: 11,
 };
 
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function extractIsoDateFromLinkedGregorianDate(value: string | null | undefined): string | null {
@@ -335,6 +336,65 @@ type Props = {
   currentHijriMonthYearLabel?: string;
 };
 
+const NO_EVENTS: IslamicCalendarEventRow[] = [];
+
+type DayCellProps = {
+  cell: MonthDay;
+  events: IslamicCalendarEventRow[];
+  hijriDay: string;
+  iso: string;
+  isSelected: boolean;
+  nightMode: boolean;
+  onChoose: (iso: string) => void;
+};
+
+/** One date in the month. Memoised, so choosing a date redraws two of these and not all of them. */
+const DayCell = React.memo(function DayCell({ cell, events, hijriDay, iso, isSelected, nightMode, onChoose }: DayCellProps) {
+  const page = HOMEPAGE.page[nightMode ? 'dark' : 'light'];
+  return (
+    <Pressable
+      accessibilityLabel={[
+        `${DAY_NAMES[cell.date.getDay()]} ${cell.date.getDate()} ${MONTH_NAMES[cell.date.getMonth()]} ${cell.date.getFullYear()}`,
+        hijriDay && `Hijri day ${hijriDay}`,
+        cell.isToday && 'today',
+        events.length > 0 && `${events.length} event${events.length === 1 ? '' : 's'}`,
+      ].filter(Boolean).join(', ')}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected, disabled: !cell.isCurrentMonth }}
+      disabled={!cell.isCurrentMonth}
+      onPress={() => onChoose(iso)}
+      style={[styles.cell, cell.isFriday && { backgroundColor: nightMode ? '#e6c67f12' : '#f3e7c480' }]}
+    >
+      {({ pressed }) => (
+        <View style={[
+          styles.day,
+          cell.isToday && { borderColor: page.accent },
+          isSelected && { backgroundColor: nightMode ? page.accent : Colors.forest, borderColor: nightMode ? page.accent : Colors.forest },
+          isSelected && cell.isToday && styles.todayChosen,
+          pressed && !isSelected && { backgroundColor: page.band },
+        ]}>
+          <Text {...limit} style={[
+            styles.date,
+            { color: cell.isCurrentMonth ? page.text : page.softText },
+            !cell.isCurrentMonth && styles.dateOut,
+            cell.isToday && { color: page.accent, fontFamily: Fonts.bold },
+            isSelected && { color: nightMode ? Night.bg : '#ffffff' },
+          ]}>{cell.date.getDate()}</Text>
+          {cell.isCurrentMonth ? (
+            <Text {...limit} style={[styles.hijriDay, { color: page.pinned }, isSelected && { color: nightMode ? '#1f3a30' : Colors.goldOnGreen }]}>{hijriDay || ' '}</Text>
+          ) : null}
+          {events.length > 0 ? (
+            <View style={styles.marks}>
+              {events.some((event) => event.event_type === 'important_date') ? <View style={[styles.diamond, { backgroundColor: isSelected ? Colors.goldOnGreen : nightMode ? Night.gold : Colors.gold }]} /> : null}
+              {events.some((event) => event.event_type === 'masjid_event') ? <View style={[styles.dot, { backgroundColor: isSelected ? '#ffffff' : page.accent }]} /> : null}
+            </View>
+          ) : null}
+        </View>
+      )}
+    </Pressable>
+  );
+});
+
 export default function MonthlyCalendarSection({
   today,
   nightMode,
@@ -366,7 +426,6 @@ export default function MonthlyCalendarSection({
   const [pickerYear, setPickerYear] = useState(today.getFullYear());
 
   const scroller = useRef<ScrollView>(null);
-  const gridTop = useRef(0);
 
   const resetCalendarDataAndReload = React.useCallback(() => {
     setDbRows(new Map());
@@ -599,6 +658,10 @@ export default function MonthlyCalendarSection({
     const target = new Date(viewYear, viewMonth + by, 1);
     openMonth(target.getFullYear(), target.getMonth());
   };
+  const chooseDay = React.useCallback((iso: string) => {
+    setSelectedIso(iso);
+    setMarkedPrayer(null);
+  }, []);
   const goToToday = React.useCallback(() => {
     openMonth(today.getFullYear(), today.getMonth());
     scroller.current?.scrollTo({ y: 0, animated: true });
@@ -867,7 +930,7 @@ export default function MonthlyCalendarSection({
       </View>
 
       <ScrollView ref={scroller} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View onLayout={(event) => { gridTop.current = event.nativeEvent.layout.y; }} style={[styles.grid, { backgroundColor: page.sheet, borderColor: page.line }]}>
+        <View style={[styles.grid, { backgroundColor: page.sheet, borderColor: page.line }]}>
           <View style={[styles.weekDays, { borderBottomColor: page.line }]}>
             {DAY_LABELS.map((day, column) => (
               <View key={day} style={styles.weekDay}>
@@ -879,55 +942,17 @@ export default function MonthlyCalendarSection({
             <View key={isoOf(week[0].date)} style={[styles.week, row > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: page.line }]}>
               {week.map((cell) => {
                 const iso = isoOf(cell.date);
-                const events = cell.isCurrentMonth ? (eventsByDate.get(iso) ?? []) : [];
-                const isSelected = cell.isCurrentMonth && iso === selectedIso;
-                const hijriDay = cell.day?.hijri ? getHijriDayNum(cell.day.hijri) : '';
                 return (
-                  <Pressable
+                  <DayCell
                     key={iso}
-                    accessibilityLabel={[
-                      cell.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-                      hijriDay && `Hijri day ${hijriDay}`,
-                      cell.isToday && 'today',
-                      events.length > 0 && `${events.length} event${events.length === 1 ? '' : 's'}`,
-                    ].filter(Boolean).join(', ')}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected, disabled: !cell.isCurrentMonth }}
-                    disabled={!cell.isCurrentMonth}
-                    onPress={() => {
-                      setSelectedIso(iso);
-                      setMarkedPrayer(null);
-                      scroller.current?.scrollTo({ y: gridTop.current - 8, animated: true });
-                    }}
-                    style={[styles.cell, cell.isFriday && { backgroundColor: nightMode ? '#e6c67f12' : '#f3e7c480' }]}
-                  >
-                    {({ pressed }) => (
-                      <View style={[
-                        styles.day,
-                        cell.isToday && { borderColor: page.accent },
-                        isSelected && { backgroundColor: nightMode ? page.accent : Colors.forest, borderColor: nightMode ? page.accent : Colors.forest },
-                        isSelected && cell.isToday && styles.todayChosen,
-                        pressed && !isSelected && { backgroundColor: page.band },
-                      ]}>
-                        <Text {...limit} style={[
-                          styles.date,
-                          { color: cell.isCurrentMonth ? page.text : page.softText },
-                          !cell.isCurrentMonth && styles.dateOut,
-                          cell.isToday && { color: page.accent, fontFamily: Fonts.bold },
-                          isSelected && { color: nightMode ? Night.bg : '#ffffff' },
-                        ]}>{cell.date.getDate()}</Text>
-                        {cell.isCurrentMonth ? (
-                          <Text {...limit} style={[styles.hijriDay, { color: page.pinned }, isSelected && { color: nightMode ? '#1f3a30' : Colors.goldOnGreen }]}>{hijriDay || ' '}</Text>
-                        ) : null}
-                        {events.length > 0 ? (
-                          <View style={styles.marks}>
-                            {events.some((event) => event.event_type === 'important_date') ? <View style={[styles.diamond, { backgroundColor: isSelected ? Colors.goldOnGreen : nightMode ? Night.gold : Colors.gold }]} /> : null}
-                            {events.some((event) => event.event_type === 'masjid_event') ? <View style={[styles.dot, { backgroundColor: isSelected ? '#ffffff' : page.accent }]} /> : null}
-                          </View>
-                        ) : null}
-                      </View>
-                    )}
-                  </Pressable>
+                    cell={cell}
+                    events={(cell.isCurrentMonth && eventsByDate.get(iso)) || NO_EVENTS}
+                    hijriDay={cell.day?.hijri ? getHijriDayNum(cell.day.hijri) : ''}
+                    iso={iso}
+                    isSelected={cell.isCurrentMonth && iso === selectedIso}
+                    nightMode={nightMode}
+                    onChoose={chooseDay}
+                  />
                 );
               })}
             </View>
@@ -1019,9 +1044,9 @@ const styles = StyleSheet.create({
   title: { fontFamily: Fonts.heading, fontSize: 24, lineHeight: 31, includeFontPadding: false },
   hijriLine: { marginTop: -12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   hijri: { fontFamily: Fonts.medium, flex: 1, fontSize: 14, lineHeight: 20 },
-  arrow: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1 },
+  arrow: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1 },
   tools: { flexDirection: 'row', gap: 8 },
-  tool: { flex: 1.5, minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: Radius.md, borderWidth: 1 },
+  tool: { flex: 1.5, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: Radius.md, borderWidth: 1 },
   toolToday: { flex: 1 },
   toolOff: { opacity: 0.45 },
   toolText: { fontFamily: Fonts.semibold, flex: 1, fontSize: 15, lineHeight: 20 },

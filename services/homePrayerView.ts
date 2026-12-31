@@ -291,10 +291,10 @@ export function getNextRow(rows: readonly HomeRow[]): { key: string; tomorrow: b
 export function findJamaatChange(
   prayer: string,
   jamaat: string,
-  days: readonly { date: Date; prayers: readonly TimetableEntry[] }[],
+  days: readonly { date: Date; prayers: readonly { name: string; iqamah?: string }[] }[],
 ): { date: Date; time: string } | null {
   for (const day of days) {
-    const time = find(day.prayers, prayer)?.iqamah;
+    const time = day.prayers.find((entry) => entry.name === prayer)?.iqamah;
     if (isClock(time) && time !== jamaat) return { date: day.date, time };
   }
   return null;

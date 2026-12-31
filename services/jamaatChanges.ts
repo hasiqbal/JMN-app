@@ -1,10 +1,13 @@
 import { addLondonCalendarDays, getLondonWeekday } from '@/services/londonTime';
-import { getJumuahInfo, getPrayerTimesFromTimetable } from '@/services/prayerService';
+import { getJumuahInfo } from '@/services/prayerService';
 import { findJamaatChange } from '@/services/homePrayerView';
+import { lookupTimetable } from '@/services/timetableData';
 
 /** How far ahead to look, in days. */
 const AHEAD = 45;
 const FRIDAY = 5;
+
+const JAMAATS = { Fajr: 'iqFajr', Dhuhr: 'iqDhuhr', Asr: 'iqAsr', Isha: 'iqIsha' } as const;
 
 export type JamaatChange = { from: string; to: string; date: Date };
 
@@ -30,10 +33,13 @@ export function nextJamaatChange(prayer: string, from: Date, shown?: string): Ja
     return null;
   }
 
-  const jamaat = shown || getPrayerTimesFromTimetable(from)?.prayers.find((entry) => entry.name === prayer)?.iqamah;
+  // Read straight from the timetable: building every day's full times is far too slow for a tap.
+  const field = JAMAATS[prayer as keyof typeof JAMAATS];
+  if (!field) return null;
+  const jamaat = shown || lookupTimetable(from)?.[field];
   if (!jamaat) return null;
   const change = findJamaatChange(prayer, jamaat, days
     .filter((date) => prayer !== 'Dhuhr' || getLondonWeekday(date) !== FRIDAY)
-    .map((date) => ({ date, prayers: getPrayerTimesFromTimetable(date)?.prayers ?? [] })));
+    .map((date) => ({ date, prayers: [{ name: prayer, iqamah: lookupTimetable(date)?.[field] }] })));
   return change && { from: jamaat, to: change.time, date: change.date };
 }

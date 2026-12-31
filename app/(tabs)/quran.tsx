@@ -9,6 +9,8 @@ import { Text } from '@/components/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Fonts, Night, Radius, Typography } from '@/constants/theme';
 import { useNightMode } from '@/hooks/useNightMode';
@@ -210,6 +212,7 @@ export default function QuranScreen() {
     group?: string | string[];
   }>();
   const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
   const { nightMode } = useNightMode();
   const [refreshing, setRefreshing] = useState(false);
   const [, setLastUpdated] = useState(() => new Date());
@@ -456,6 +459,7 @@ export default function QuranScreen() {
 
   return (
     <View style={[styles.screen, night && styles.screenNight]}>
+      {isFocused ? <StatusBar style="light" /> : null}
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl onRefresh={onPullRefresh} refreshing={refreshing} tintColor={Colors.gold} />}

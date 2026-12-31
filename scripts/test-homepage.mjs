@@ -14,7 +14,7 @@ for (const name of ['londonTime', 'homePrayerView', 'donationReminderRules']) {
   const js = ts.transpileModule(source, { compilerOptions: { module: 'ESNext', target: 'ES2022' } }).outputText;
   writeFileSync(join(out, `${name}.js`), js.replace(/from '\.\/(\w+)'/g, "from './$1.js'"));
 }
-const { createLondonDateTime, addLondonCalendarDays } = await import(join(out, 'londonTime.js'));
+const { createLondonDateTime, addLondonCalendarDays, getLondonDateParts } = await import(join(out, 'londonTime.js'));
 const view = await import(join(out, 'homePrayerView.js'));
 const { chooseReminder } = await import(join(out, 'donationReminderRules.js'));
 
@@ -153,4 +153,13 @@ test('the next change of jamaat, across the end of the year', () => {
   assert.equal(change.time, '14:45');
   assert.equal(change.date, days[2].date);
   assert.equal(view.findJamaatChange('Dhuhr', '13:00', days), null);
+});
+
+test('London clock matches Intl, hour by hour, including both clock changes', () => {
+  const format = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+  for (let time = Date.UTC(2024, 0, 1, 0, 59, 59); time < Date.UTC(2040, 0, 1); time += 3_600_000) {
+    const date = new Date(time);
+    const intl = Object.fromEntries(format.formatToParts(date).filter((p) => p.type !== 'literal').map((p) => [p.type, Number(p.value)]));
+    assert.deepEqual(getLondonDateParts(date), { year: intl.year, month: intl.month, day: intl.day, hour: intl.hour, minute: intl.minute, second: intl.second }, date.toISOString());
+  }
 });
