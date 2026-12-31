@@ -4,12 +4,10 @@ import { Text } from '@/components/ui/Text';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import ArrowLeft from 'lucide-react-native/dist/esm/icons/arrow-left';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
-import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Reanimated, { FadeIn, FadeOut, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Colors, Night, Radius } from '@/constants/theme';
 import { useNightMode } from '@/hooks/useNightMode';
 import {
@@ -24,8 +22,10 @@ import {
 } from '@/services/quranApiService';
 import { getJuzEndPage, getJuzStartPage, getMushafTotalPages, getQuarterStartsInJuz } from '@/constants/mushafJuzPages';
 import { TAFSIR_FONT_MAX, TAFSIR_FONT_MIN, TAFSIR_FONT_SCALE_STORAGE_KEY, TAFSIR_FONT_STEP, clampTafsirScale } from '@/constants/tafsirSettings';
+import { MushafPage } from '@/components/quran/MushafPage';
+import { getSurahsOnPage } from '@/constants/surahPages';
+import { saveLastQuranPage } from '@/services/lastQuranPage';
 import { SURAH_NAMES } from '@/components/stream/streamConfig';
-import { getCachedQuranPageUri } from '@/services/quranPageCacheService';
 
 const NIGHT = {
   bg: Night.bg,
@@ -330,6 +330,10 @@ export default function QuranReaderScreen() {
     while (juz < 30 && getJuzStartPage(mushaf, juz + 1) <= page) juz += 1;
     return juz;
   }, [mushaf, page]);
+  const pageSurahs = useMemo(
+    () => getSurahsOnPage(mushaf as MushafMode, displayPage).map((surah) => SURAH_NAMES[surah]).join(', ') || 'Notes',
+    [displayPage, mushaf],
+  );
 
   const [showContentPanel, setShowContentPanel] = useState(false);
   const [contentMode, setContentMode] = useState<ContentMode>('translation');
@@ -337,9 +341,7 @@ export default function QuranReaderScreen() {
   const [showSourcePicker, setShowSourcePicker] = useState(false);
   const [showTranslit, setShowTranslit] = useState(false);
   const [isLoadingPanelContent, setIsLoadingPanelContent] = useState(false);
-  const [isLoadingPageImage, setIsLoadingPageImage] = useState(false);
-  const [pageImageUri, setPageImageUri] = useState<string | null>(null);
-  const [pageImageError, setPageImageError] = useState<string | null>(null);
+  const [showBar, setShowBar] = useState(true);
   const [isLoadingSources, setIsLoadingSources] = useState(false);
   const [imageRenderNonce, setImageRenderNonce] = useState(0);
   const [translationOptionsByLang, setTranslationOptionsByLang] = useState<Record<ContentLanguage, QuranTranslationResource[]>>({ en: [], ur: [] });
@@ -409,6 +411,15 @@ export default function QuranReaderScreen() {
   const translateY = useSharedValue(0);
   const savedTranslateX = useSharedValue(0);
   const savedTranslateY = useSharedValue(0);
+  // The page in view, and the page it is settling on. Both follow `page`.
+  const position = useSharedValue(page);
+  const target = useSharedValue(page);
+
+  useEffect(() => {
+    if (target.value === page) return;
+    target.value = page;
+    position.value = page;
+  }, [page, position, target]);
 
   useEffect(() => {
     if (pendingPageRef.current !== null) {
@@ -513,6 +524,11 @@ export default function QuranReaderScreen() {
     [page, activeRange.end, navMode, mushafTotalPages, goToNextSegment]
   );
 
+  const freeTurning = navMode !== 'juz' && navMode !== 'quarter';
+  const canGoNext = page < activeRange.end || (freeTurning ? page < mushafTotalPages : (currentJuz ?? 30) < 30 || (navMode === 'quarter' && (currentQuarter ?? 4) < 4));
+  const canGoBack = page > activeRange.start || (freeTurning ? page > 1 : (currentJuz ?? 1) > 1 || (navMode === 'quarter' && (currentQuarter ?? 1) > 1));
+  const toggleBar = React.useCallback(() => setShowBar((shown) => !shown), []);
+
   useEffect(() => {
     if (!showContentPanel) {
       setShowSourcePicker(false);
@@ -527,39 +543,10 @@ export default function QuranReaderScreen() {
     setExpandedTafsirAyahByKey({});
   }, [showContentPanel, contentMode, contentLang, displayPage, selectedTafsirIdsByLang]);
 
+  // Remembered for "Continue reading", unless only one verse was being looked up.
   useEffect(() => {
-    let cancelled = false;
-
-    const resolvePageImage = async () => {
-      setIsLoadingPageImage(true);
-      setPageImageError(null);
-
-      try {
-        const cachedUri = await getCachedQuranPageUri(mushaf as MushafMode, page);
-        if (cancelled) return;
-        setPageImageUri(cachedUri);
-        // Have the pages on either side ready, so a turn is immediate.
-        for (const near of [page + 1, page - 1]) {
-          if (near >= 1 && near <= mushafTotalPages) {
-            void getCachedQuranPageUri(mushaf as MushafMode, near).then((uri) => (cancelled ? false : Image.prefetch(uri))).catch(() => {});
-          }
-        }
-      } catch {
-        if (cancelled) return;
-        setPageImageUri(null);
-        setPageImageError('Unable to download this Quran page. Check internet once to cache it.');
-      } finally {
-        if (!cancelled) {
-          setIsLoadingPageImage(false);
-        }
-      }
-    };
-
-    void resolvePageImage();
-    return () => {
-      cancelled = true;
-    };
-  }, [mushaf, mushafTotalPages, page, imageRenderNonce]);
+    if (!focusVerseKey && page >= 1) saveLastQuranPage({ mushaf: mushaf as MushafMode, page });
+  }, [focusVerseKey, mushaf, page]);
 
   useEffect(() => {
     let mounted = true;
@@ -865,13 +852,19 @@ export default function QuranReaderScreen() {
         .activeOffsetX([-8, 8])
         .activeOffsetY([-8, 8])
         .onUpdate((e) => {
-          if (zoomScale.value <= 1.05) return;
-
-          const maxOffset = 320 * (zoomScale.value - 1);
-          const nextX = savedTranslateX.value + e.translationX;
-          const nextY = savedTranslateY.value + e.translationY;
-          translateX.value = Math.max(-maxOffset, Math.min(maxOffset, nextX));
-          translateY.value = Math.max(-maxOffset, Math.min(maxOffset, nextY));
+          if (zoomScale.value > 1.05) {
+            const maxOffset = 320 * (zoomScale.value - 1);
+            const nextX = savedTranslateX.value + e.translationX;
+            const nextY = savedTranslateY.value + e.translationY;
+            translateX.value = Math.max(-maxOffset, Math.min(maxOffset, nextX));
+            translateY.value = Math.max(-maxOffset, Math.min(maxOffset, nextY));
+            return;
+          }
+          if (e.numberOfPointers > 1) return;
+          // The page follows the finger. At either end of the Quran it only gives a little.
+          const drag = Math.max(-1, Math.min(1, e.translationX / windowWidth));
+          const open = drag > 0 ? canGoNext : canGoBack;
+          position.value = target.value + (open ? drag : drag * 0.15);
         })
         .onEnd((e) => {
           if (zoomScale.value > 1.05) {
@@ -880,19 +873,24 @@ export default function QuranReaderScreen() {
             return;
           }
 
-          const absX = Math.abs(e.translationX);
-          const absY = Math.abs(e.translationY);
-          if (absX < 16 && absY < 16) return;
-
-          // Support both horizontal and vertical page swipes.
-          if (absY > absX) {
-            if (e.translationY < -24 || e.velocityY < -250) runOnJS(goToNextPage)();
-            else if (e.translationY > 24 || e.velocityY > 250) runOnJS(goToPreviousPage)();
-            return;
+          // Sideways swipes turn the page, and so do up and down ones.
+          const upright = Math.abs(e.translationY) > Math.abs(e.translationX);
+          const moved = upright ? -e.translationY : e.translationX;
+          const speed = upright ? -e.velocityY : e.velocityX;
+          const far = upright ? 24 : windowWidth * 0.22;
+          const turn = moved > far || (moved > 16 && speed > 250) ? 1 : moved < -far || (moved < -16 && speed < -250) ? -1 : 0;
+          if ((turn === 1 && canGoNext) || (turn === -1 && canGoBack)) {
+            target.value += turn;
+            runOnJS(turn === 1 ? goToNextPage : goToPreviousPage)();
           }
-
-          if (e.translationX < -24 || e.velocityX < -250) runOnJS(goToPreviousPage)();
-          else if (e.translationX > 24 || e.velocityX > 250) runOnJS(goToNextPage)();
+          position.value = withTiming(target.value, { duration: 240 });
+        }),
+      Gesture.Tap()
+        .enabled(!showContentPanel)
+        .maxDistance(8)
+        .maxDuration(300)
+        .onEnd((_e, done) => {
+          if (done) runOnJS(toggleBar)();
         }),
       Gesture.Pinch()
         .enabled(!showContentPanel)
@@ -918,7 +916,7 @@ export default function QuranReaderScreen() {
           savedTranslateY.value = translateY.value;
         })
     ),
-    [goToNextPage, goToPreviousPage, showContentPanel, zoomScale, savedZoomScale, translateX, translateY, savedTranslateX, savedTranslateY]
+    [canGoBack, canGoNext, goToNextPage, goToPreviousPage, position, showContentPanel, target, toggleBar, windowWidth, zoomScale, savedZoomScale, translateX, translateY, savedTranslateX, savedTranslateY]
   );
 
   const zoomStyle = useAnimatedStyle(() => ({
@@ -927,13 +925,31 @@ export default function QuranReaderScreen() {
 
   return (
     <GestureHandlerRootView style={styles.container}>
-    <StatusBar style="light" />
-    <View style={[styles.container, { backgroundColor: N ? N.bg : '#000' }]}>
-      <GestureDetector gesture={imageGestures}>
-      <View
-        style={[styles.viewerPanel, N && { backgroundColor: N.panel, borderColor: N.border }]}
-      >
-        <View style={[styles.topOverlay, { top: insets.top + 8 }]}> 
+    <View style={[styles.container, N && { backgroundColor: N.bg }]}>
+      <View style={styles.viewerPanel}>
+        <GestureDetector gesture={imageGestures}>
+          <View collapsable={false} style={StyleSheet.absoluteFill}>
+          <Reanimated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
+            {[page + 1, page, page - 1].filter((near) => near === page || (near > page ? canGoNext : canGoBack)).map((near) => (
+              <MushafPage
+                key={`${mushaf}-${near}`}
+                height={windowHeight}
+                mushaf={mushaf as MushafMode}
+                nightMode={nightMode}
+                page={near}
+                position={position}
+                printedPage={near + 1 + displayOffset}
+                refresh={imageRenderNonce}
+                width={windowWidth}
+              />
+            ))}
+          </Reanimated.View>
+          </View>
+        </GestureDetector>
+        <View pointerEvents="none" style={[styles.quranTintOverlay, { backgroundColor: quranTintOverlay }]} />
+
+        {showBar ? (
+        <Reanimated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={[styles.topOverlay, { top: insets.top + 8 }]}> 
         <TouchableOpacity
           onPress={goBackFromReader}
           accessibilityRole="button"
@@ -944,10 +960,9 @@ export default function QuranReaderScreen() {
           <ArrowLeft color="#ffffff" size={23} strokeWidth={1.75} />
         </TouchableOpacity>
         <View style={styles.headerTextWrap}>
-          <Text style={styles.sub}>{`Page ${displayPage}`}</Text>
-          <Text style={styles.range}>{`Juz ${pageJuz}`}</Text>
+          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={styles.sub}>{pageSurahs}</Text>
+          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={styles.range}>{`Page ${displayPage} · Juz ${pageJuz}`}</Text>
         </View>
-        <View style={{ flex: 1 }} />
         <TouchableOpacity
           style={[
             styles.translateToggleBtn,
@@ -965,32 +980,8 @@ export default function QuranReaderScreen() {
             {toggleButtonLabel}
           </Text>
         </TouchableOpacity>
-      </View>
-
-        {pageImageUri ? (
-          <Reanimated.View style={[styles.imageWrap, zoomStyle]}>
-            <Image
-              // Not keyed by page: the old page stays until the next is ready, with no dark flash.
-              key={`quran-image-${mushaf}-${imageRenderNonce}`}
-              source={{ uri: pageImageUri }}
-              style={styles.image}
-              contentFit="contain"
-            />
-            <View pointerEvents="none" style={[styles.quranTintOverlay, { backgroundColor: quranTintOverlay }]} />
-          </Reanimated.View>
-        ) : isLoadingPageImage ? (
-          <View style={styles.emptyWrap}>
-            <ActivityIndicator size="large" color={N ? '#f3e7c4' : '#9ad3bb'} />
-            <Text style={[styles.emptyTitle, N && { color: N.text }]}>Opening the page…</Text>
-            <Text style={[styles.emptySub, N && { color: N.textSub }]}>Page: {displayPage}</Text>
-          </View>
-        ) : (
-          <View style={styles.emptyWrap}>
-            <Text style={[styles.emptyTitle, N && { color: N.text }]}>Unable to load Quran page</Text>
-            <Text style={[styles.emptySub, N && { color: N.textSub }]}>{pageImageError ?? 'Please check your internet and try again.'}</Text>
-            <Text style={[styles.emptySub, N && { color: N.textSub }]}>Requested page: {displayPage}</Text>
-          </View>
-        )}
+        </Reanimated.View>
+        ) : null}
 
         {showContentPanel ? (
           <View style={styles.contentOverlayWrap}>
@@ -1360,7 +1351,6 @@ export default function QuranReaderScreen() {
           </View>
         ) : null}
       </View>
-      </GestureDetector>
     </View>
     </GestureHandlerRootView>
   );
@@ -1369,7 +1359,8 @@ export default function QuranReaderScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    // The scans are white, so the page and the space around it look like one sheet.
+    backgroundColor: '#ffffff',
   },
   topOverlay: {
     position: 'absolute',
@@ -1389,7 +1380,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTextWrap: {
-    width: 130,
+    flex: 1,
+    marginRight: 8,
   },
   sub: {
     fontSize: 15.5,
@@ -1440,36 +1432,10 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     borderColor: 'transparent',
     borderRadius: 0,
-    backgroundColor: '#000',
     overflow: 'hidden',
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  imageWrap: {
-    flex: 1,
   },
   quranTintOverlay: {
     ...StyleSheet.absoluteFillObject,
-  },
-  emptyWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#ffffff',
-    textAlign: 'center',
-  },
-  emptySub: {
-    marginTop: 6,
-    fontSize: 13.5,
-    color: '#d6e2dc',
-    textAlign: 'center',
   },
   contentOverlayWrap: {
     ...StyleSheet.absoluteFillObject,

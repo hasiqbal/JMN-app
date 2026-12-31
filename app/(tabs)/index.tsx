@@ -213,6 +213,7 @@ export default function HomeScreen() {
             <HeroStatus error={error} layout={layout} moment={view?.moment ?? null} />
           </View>
           {show.donationButtons ? <GivingRow height={layout.givingHeight} onChoose={chooseDonation} /> : null}
+          {show.sponsor ? <SponsorStrip /> : null}
           {design === 'classic' ? (
             <PrayerTable layout={layout} notice={view?.notice ?? null} today={view?.today ?? null} tomorrow={view?.tomorrow ?? null} />
           ) : (
@@ -227,8 +228,6 @@ export default function HomeScreen() {
             />
           )}
         </View>
-        {show.sponsor ? <SponsorStrip /> : null}
-
         {show.quickLinks ? <QuickLinks palette={palette} /> : null}
         {show.communityUpdates ? (
           <CommunityUpdates items={updates} loading={updatesLoading} onOpen={openUpdate} onSeeAll={openUpdates} palette={palette} />

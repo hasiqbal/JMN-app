@@ -277,7 +277,7 @@ export const HOMEPAGE = {
     logoWidth: 146,
     /** Width of the logo file divided by its height. Stops it stretching. */
     logoShape: 732 / 111,
-    stripHeight: 36,
+    stripHeight: 46,
     /** Add a web address, such as 'https://example.com', to make the logo open it. */
     url: '',
   },

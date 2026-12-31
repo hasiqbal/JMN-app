@@ -78,6 +78,7 @@ Every other screen takes its colours, lettering and controls from the same place
 | Picture behind words | `components/ui/Photo.tsx` |
 | Calendar page | `components/prayer/MonthlyCalendarSection.tsx`, `components/prayer/CalendarDay.tsx` |
 | Coming Jamaat change, shown when a prayer is tapped | `services/jamaatChanges.ts` |
+| Quran pages: turning, centring, Surah names | `components/quran/MushafPage.tsx`, `constants/mushafPageShift.ts`, `constants/surahPages.ts` |
 | Full verse or hadith | `SacredReadingSheet` in `components/prayer/SacredContentModule.tsx` |
 
 Arabic and Urdu need taller lines than English or their marks are cut off: about twice the letter size for the Indo-Pak font, and 2.1 to 2.2 times for Urdu Nastaliq.

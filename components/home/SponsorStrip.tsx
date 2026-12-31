@@ -28,7 +28,7 @@ export const SponsorStrip = React.memo(function SponsorStrip() {
 
 const styles = StyleSheet.create({
   strip: {
-    minHeight: HOMEPAGE.timetableDesign === 'classic' ? HOMEPAGE.sponsor.stripHeight : 60,
+    minHeight: HOMEPAGE.sponsor.stripHeight,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
