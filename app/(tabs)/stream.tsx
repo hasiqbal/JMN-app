@@ -10,19 +10,19 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
-  Text,
-  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Segments } from '@/components/ui/Choice';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Switch } from '@/components/ui/Switch';
+import { Text, TextInput } from '@/components/ui/Text';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Asset } from 'expo-asset';
 import * as FileSystem from 'expo-file-system/legacy';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
@@ -30,10 +30,9 @@ import type { AudioPlayer } from 'expo-audio';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { APP_CONFIG } from '@/constants/config';
-import { Radius, Spacing, Typography } from '@/constants/theme';
+import { Colors, Fonts, Radius, Spacing, Typography } from '@/constants/theme';
 import {
   type AudioSource,
-  type LayoutMode,
   type Station,
   type StreamId,
   type StreamScreenProps,
@@ -57,7 +56,6 @@ import {
   NIGHT,
   normalizeTrackFile,
   NOTIF_KEY,
-  PREVIEW_THEME,
   readSingleQueryParam,
   resolveAudioSourceUri,
   REWIND_SEEK_SETTLE_MS,
@@ -341,7 +339,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
     if (Platform.OS === 'web' || downloadingAllHadr || downloadingHadrJuzSet[juz]) return;
 
     if (!hadrUsesRemoteTracks) {
-      setRewindNotice('Hadr uses built-in local files. Download is not required.');
+      setRewindNotice('These recordings are already on your phone.');
       return;
     }
 
@@ -382,7 +380,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
     if (Platform.OS === 'web' || downloadingAllHadr) return;
 
     if (!hadrUsesRemoteTracks) {
-      setRewindNotice('Hadr uses built-in local files. Full pack download is not required.');
+      setRewindNotice('These recordings are already on your phone.');
       return;
     }
 
@@ -393,13 +391,13 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
       .filter((juz) => typeof HADR_JUZ_TRACKS[juz] === 'string') as number[];
 
     if (!allJuz.length) {
-      setRewindNotice('No Hadr tracks are currently available for download.');
+      setRewindNotice('There is nothing to download at the moment.');
       return;
     }
 
     setDownloadingAllHadr(true);
     setDownloadAllProgress({ done: 0, total: allJuz.length });
-    setRewindNotice('Starting full Hadr download...');
+    setRewindNotice('Download started…');
 
     let completed = 0;
 
@@ -424,9 +422,9 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
       }
 
       if (completed === allJuz.length) {
-        setRewindNotice('All Hadr Juz files downloaded for offline playback.');
+        setRewindNotice('Every Juz is now saved on this phone.');
       } else {
-        setRewindNotice(`Downloaded ${completed}/${allJuz.length} Hadr Juz files. You can retry Download all later.`);
+        setRewindNotice(`Downloaded ${completed}/${allJuz.length} Juz. You can try again later.`);
       }
 
       await refreshCachedHadrStatus();
@@ -477,8 +475,6 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
   }, [downloadHadrTrackToCache, getCachedHadrTrackUri, hadrUsesRemoteTracks, promptHadrDownloadChoice]);
 
   const palette = nightMode ? NIGHT : DAY;
-  const previewTheme = previewVariant ? PREVIEW_THEME[previewVariant] : null;
-  const layoutMode: LayoutMode = previewTheme?.mode ?? 'default';
   const isNarrowViewport = viewportWidth <= 390;
   const bottomPlayerSafeInset = Math.max(insets.bottom, 0);
   const bottomPlayerCollapsedHeight = BOTTOM_PLAYER_COLLAPSED_HEIGHT + bottomPlayerSafeInset;
@@ -865,7 +861,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
       setAudioLoading(false);
       setRewindNotice(null);
     } catch {
-      setRewindNotice('Unable to resume playback. Please tap Play again.');
+      setRewindNotice('We could not resume. Please tap Play again.');
     }
   }, [audioLoading, ensurePrayerAudioUnlocked]);
 
@@ -1913,16 +1909,14 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
     const selectedSurahName = SURAH_NAMES[selectedSurahForThisStation] ?? `Surah ${selectedSurahCode}`;
     const isMasjid = station.id === 'masjid';
     const isRunning = isPlaying || isLoading || isPaused;
-    const isEngaged = isRunning;
-    const useStackedSurahActions = compact && isNarrowViewport;
 
     const statusText = isLoading
-      ? 'Connecting...'
+      ? 'Connecting…'
       : isPaused
       ? isHadr
         ? `Paused Juz ${playingHadrJuz ?? selectedHadrJuz}`
         : isSurahTemplate
-        ? `Paused ${String(playingSurah ?? selectedSurahForThisStation).padStart(3, '0')}. ${SURAH_NAMES[playingSurah ?? selectedSurahForThisStation]}`
+        ? `Paused ${SURAH_NAMES[playingSurah ?? selectedSurahForThisStation]}`
         : isQiraat
         ? 'Paused live Quran stream'
         : 'Paused'
@@ -1930,14 +1924,16 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
       ? isHadr
         ? `Playing Juz ${playingHadrJuz ?? selectedHadrJuz}`
         : isSurahTemplate
-        ? `Playing ${String(playingSurah ?? selectedSurahForThisStation).padStart(3, '0')}. ${SURAH_NAMES[playingSurah ?? selectedSurahForThisStation]}`
+        ? `Playing ${SURAH_NAMES[playingSurah ?? selectedSurahForThisStation]}`
         : isQiraat
         ? 'Playing live Quran stream'
         : 'Now playing'
       : isHadr
-      ? `Select a Juz (current: ${selectedHadrJuz})`
+      ? `Juz ${selectedHadrJuz} chosen`
       : isSurahTemplate
-      ? `Select Surah (current: ${selectedSurahCode}. ${SURAH_NAMES[selectedSurahForThisStation]})`
+      ? `Surah ${SURAH_NAMES[selectedSurahForThisStation]} chosen`
+      : isMasjid && !isLive
+      ? 'Not live at the moment'
       : station.sublabel;
 
     const primaryLabel = isSurahTemplate
@@ -1993,31 +1989,21 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
           {
             backgroundColor: palette.surface,
             borderColor: isActive ? accentColor : palette.border,
-            shadowColor: isActive ? accentColor : '#000000',
           },
         ]}
       >
-        <View style={[styles.stationMediaWrap, compact && styles.stationMediaWrapCompact]}>
+        <View style={[styles.stationMediaWrap, compact && styles.stationMediaWrapCompact, isMasjid && styles.stationMediaWrapLogo]}>
           <Image
             source={stationImageSource(station.id)}
-            style={styles.stationMedia}
-            contentFit={compact ? 'contain' : 'cover'}
+            style={isMasjid ? styles.stationLogo : styles.stationMedia}
+            contentFit={isMasjid ? 'contain' : 'cover'}
             contentPosition={compact ? 'top' : 'center'}
           />
-          <LinearGradient
-            colors={['rgba(0,0,0,0.08)', 'rgba(0,0,0,0.52)']}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={styles.stationMediaShade}
-          />
-          <View style={styles.stationMediaBadge}>
-            <Text style={styles.stationMediaBadgeText}>{isMasjid ? 'JMN' : station.id.toUpperCase()}</Text>
-          </View>
           {(isPlaying || (isMasjid && isLive)) && <PulsingDot active={isPlaying || isLive} />}
         </View>
 
         <View style={[styles.stationBody, compact && styles.stationBodyCompact]}>
-          <Text style={[styles.stationName, { color: palette.text }]} numberOfLines={2}>
+          <Text style={[styles.stationName, { color: palette.text }]} >
             {station.label}
           </Text>
 
@@ -2026,11 +2012,6 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
             <Text style={[styles.stationStatus, { color: isActive ? accentColor : palette.textSub }]} numberOfLines={2}>
               {statusText}
             </Text>
-            {isEngaged ? (
-              <View style={[styles.stationStatusPill, { backgroundColor: isLoading ? '#B48925' : isPaused ? '#6E7E96' : accentColor }]}>
-                <Text style={styles.stationStatusPillText}>{isLoading ? 'Buffering' : isPaused ? 'Paused' : 'Playing'}</Text>
-              </View>
-            ) : null}
           </View>
 
           <View style={styles.stationActions}>
@@ -2038,7 +2019,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
               style={[
                 styles.primaryControl,
                 {
-                  backgroundColor: isRunning ? '#BC2F2F' : accentColor,
+                  backgroundColor: isRunning ? Colors.error : palette.primary,
                 },
               ]}
               onPress={onPrimaryPress}
@@ -2049,19 +2030,18 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
               <MaterialIcons
                 name={isLoading ? 'hourglass-empty' : isRunning ? 'stop' : 'play-arrow'}
                 size={18}
-                color="#FFFFFF"
+                color="#ffffff"
               />
               <Text style={styles.primaryControlText}>{primaryLabel}</Text>
             </TouchableOpacity>
 
             {isSurahTemplate && !isRunning ? (
-              <View style={[styles.secondaryControlRow, useStackedSurahActions && styles.secondaryControlRowStacked]}>
+              <View style={styles.secondaryControlRow}>
                 <TouchableOpacity
                   style={[
                     styles.secondaryControlWide,
                     styles.secondaryControlHalf,
-                    useStackedSurahActions && styles.secondaryControlStacked,
-                    { borderColor: palette.border, backgroundColor: palette.surfaceAlt },
+                    { borderColor: palette.border, backgroundColor: palette.bg },
                   ]}
                   onPress={() => {
                     openSurahPickerForStation(station.id);
@@ -2069,15 +2049,14 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                   activeOpacity={0.85}
                 >
                   <MaterialIcons name="search" size={16} color={palette.textSub} />
-                  <Text style={[styles.secondaryControlWideText, { color: palette.textSub }]}>Select Surah</Text>
+                  <Text style={[styles.secondaryControlWideText, { color: palette.textSub }]}>Choose Surah</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   style={[
                     styles.secondaryControlWide,
                     styles.secondaryControlHalf,
-                    useStackedSurahActions && styles.secondaryControlStacked,
-                    { borderColor: palette.border, backgroundColor: palette.surfaceAlt },
+                    { borderColor: palette.border, backgroundColor: palette.bg },
                   ]}
                   onPress={() => {
                     playRandomSurahForStation(station.id).catch(() => {});
@@ -2085,40 +2064,14 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                   activeOpacity={0.85}
                 >
                   <MaterialIcons name="shuffle" size={16} color={palette.textSub} />
-                  <Text style={[styles.secondaryControlWideText, { color: palette.textSub }]}>Random Surah</Text>
+                  <Text style={[styles.secondaryControlWideText, { color: palette.textSub }]}>Random</Text>
                 </TouchableOpacity>
               </View>
-            ) : null}
-
-            {isHadr && !isRunning ? (
-              <TouchableOpacity
-                style={[styles.secondaryControl, { borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}
-                onPress={() => {
-                  setActiveStationId('hadr');
-                  setHadrOpen(true);
-                }}
-                activeOpacity={0.85}
-              >
-                <MaterialIcons name="queue-music" size={16} color={palette.textSub} />
-              </TouchableOpacity>
             ) : null}
           </View>
 
           {isHadr || isSurahTemplate ? (
-            <View
-              style={[
-                styles.autoNextRow,
-                {
-                  borderColor: palette.border,
-                  backgroundColor: palette.surfaceAlt,
-                },
-              ]}
-            >
-              <MaterialIcons name="autorenew" size={14} color={accentColor} />
-              <Text style={[styles.autoNextText, { color: palette.textSub }]}>
-                {isHadr ? 'Auto-next enabled across Quran' : 'Auto-next enabled across Surahs'}
-              </Text>
-            </View>
+            <Text style={[styles.autoNextText, { color: palette.textSub }]}>{isHadr ? 'The next Juz plays by itself.' : 'The next Surah plays by itself.'}</Text>
           ) : null}
 
           {isMasjid ? (
@@ -2129,14 +2082,8 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                   size={16}
                   color={notifyEnabled ? accentColor : palette.textMuted}
                 />
-                <Text style={[styles.notifyLabel, { color: palette.textSub }]}>Notify when live starts</Text>
-                <Switch
-                  value={notifyEnabled}
-                  onValueChange={toggleNotify}
-                  trackColor={{ false: palette.border, true: `${accentColor}80` }}
-                  thumbColor={notifyEnabled ? accentColor : palette.textMuted}
-                  ios_backgroundColor={palette.border}
-                />
+                <Text style={[styles.notifyLabel, { color: palette.textSub }]}>Notify me when we go live</Text>
+                <Switch accessibilityLabel="Notify me when we go live" night={nightMode} onValueChange={toggleNotify} value={notifyEnabled} />
               </View>
               {EXPO_GO_NOTIFICATIONS_FALLBACK ? (
                 <Text style={[styles.notifyHint, { color: palette.textMuted }]}>Expo Go SDK 53+ uses in-app alerts. Use a development build for system notifications.</Text>
@@ -2154,19 +2101,14 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
         {masjidStation ? renderStationCard(masjidStation) : null}
 
         {qariStations.length ? (
-          <View style={[styles.stationGroupCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-            <View style={styles.stationGroupHeader}>
-              <Text style={[styles.stationGroupTitle, { color: palette.text }]}>Qari Channels</Text>
-              <Text style={[styles.stationGroupMeta, { color: palette.textSub }]}>{qariStations.length} channels</Text>
-            </View>
+          <View style={styles.stationGroupCard}>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, styles.railTitle, nightMode && { color: palette.text }]}>Quran reciters</Text>
 
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={[
                 styles.qariRailContent,
-                isNarrowViewport && styles.qariRailContentNarrow,
-                layoutMode === 'mosaic' && styles.qariRailContentTight,
               ]}
             >
               {qariStations.map((station) => renderStationCard(station, true))}
@@ -2176,7 +2118,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
 
         {otherStations.length ? (
           <View style={styles.otherStreamsWrap}>
-            <Text style={[styles.otherStreamsTitle, { color: palette.text }]}>Other Streams</Text>
+            <Text accessibilityRole="header" style={[styles.sectionTitle, nightMode && { color: palette.text }]}>More Quran</Text>
             <View style={styles.otherStreamsStack}>
               {otherStations.map((station) => renderStationCard(station))}
             </View>
@@ -2224,23 +2166,24 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
     ? Math.max(0, Math.min(MAX_TIMESHIFT_SEC, timeshiftDraftSec))
     : Math.max(0, Math.min(MAX_TIMESHIFT_SEC, timeshiftSec));
   const simpleBottomPlayer = true;
-  const bottomPlayerVisualExpanded = simpleBottomPlayer ? false : bottomPlayerExpanded;
-  const bottomPlayerBg = bottomPlayerVisualExpanded ? '#070A10' : (nightMode ? '#112B20' : '#EAF7EF');
-  const bottomPlayerBorder = bottomPlayerVisualExpanded
-    ? 'rgba(255,255,255,0.14)'
-    : (nightMode ? 'rgba(133, 213, 172, 0.34)' : '#B8DFC8');
-  const bottomPlayerSubText = bottomPlayerVisualExpanded ? '#9CA6B8' : (nightMode ? '#A4CDB8' : '#4A6B5D');
-  const bottomPlayerIcon = bottomPlayerVisualExpanded ? '#D0D7E4' : (nightMode ? '#9BE7C0' : '#0E7F53');
-  const bottomPlayerMainActionBg = bottomPlayerVisualExpanded ? accentColor : (nightMode ? '#1F8358' : '#14955E');
+  const bottomPlayerBg = Colors.forestDeep;
+  const bottomPlayerBorder = Colors.gold;
+  const bottomPlayerSubText = '#d6e2dc';
+  const bottomPlayerIcon = '#ffffff';
+  const bottomPlayerMainActionBg = Colors.goldButton;
   const bottomPlayerStreamName = activeStation?.label ?? 'Station';
-  const bottomPlayerNowPlayingDetail = activeStationIsSurahTemplate
+  const bottomPlayerNowPlayingDetail = audioLoading
+    ? 'Connecting…'
+    : activeStationIsSurahTemplate
     ? `${controlsStatusText}: ${activeSurahName}`
     : activeStationIsHadr
     ? `${controlsStatusText}: Juz ${playingHadrJuz ?? selectedHadrJuz}`
     : controlsStatusText;
   const bottomPlayerRightTimeLabel = controlsDurationSeekEnabled
     ? formatPlaybackClock(playbackDurationSec)
-    : `${Math.round(controlsTimeshiftDisplaySec)}s`;
+    : controlsTimeshiftDisplaySec >= 1
+    ? `-${Math.round(controlsTimeshiftDisplaySec)}s`
+    : 'Live';
 
   useEffect(() => {
     if (!activeStation || !activeStationIsRunning) {
@@ -2277,12 +2220,16 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
 
   return (
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: palette.bg }]}>
+      <ScreenHeader night={nightMode} title="Listen live">
+        {isLive ? (
+          <View style={styles.headerLivePill}>
+            <View style={styles.headerLiveDot} />
+            <Text maxFontSizeMultiplier={1.2} style={styles.headerLiveText}>Live now</Text>
+          </View>
+        ) : null}
+      </ScreenHeader>
       <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: 12 },
-        ]}
+        contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -2291,61 +2238,12 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
           />
         }
       >
-        <View style={[styles.headerRow, { borderColor: palette.border }]}> 
-          <Image source={require('@/assets/images/masjid-logo.png')} style={styles.headerLogo} contentFit="contain" />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.headerName, { color: palette.text }]}>{APP_CONFIG.masjidName}</Text>
-            <Text style={[styles.headerSub, { color: palette.textSub }]}>Halifax, UK</Text>
-          </View>
-          <View style={[styles.headerLivePill, { backgroundColor: isLive ? '#BC2F2F' : palette.surfaceAlt }]}> 
-            <View style={[styles.headerLiveDot, { opacity: isLive ? 1 : 0.4 }]} />
-            <Text style={styles.headerLiveText}>{isLive ? 'LIVE' : 'OFFLINE'}</Text>
-          </View>
-        </View>
-
-        <Animated.View
-          style={{
-            opacity: revealAnim,
-            transform: [{ translateY: revealAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],
-          }}
-        >
-          <View style={[styles.radioOnlyIntroCard, { backgroundColor: palette.surface, borderColor: palette.border }]}> 
-            <View style={[styles.inlineTabRow, { borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}> 
-              <View style={[styles.inlineTab, { backgroundColor: palette.surface }]}> 
-                <MaterialIcons name="radio" size={15} color={accentColor} />
-                <Text style={[styles.inlineTabText, { color: palette.text }]}>Live Radio</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.inlineTab}
-                activeOpacity={0.85}
-                onPress={() => router.push('/youtube-live')}
-              >
-                <MaterialIcons name="ondemand-video" size={15} color={palette.textSub} />
-                <Text style={[styles.inlineTabText, { color: palette.textSub }]}>YouTube Live</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Animated.View>
-
-        <View style={styles.sectionHeaderRow}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>Listen Now</Text>
-          <View style={[styles.sectionNowPill, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}> 
-            <MaterialIcons
-              name={audioLoading ? 'hourglass-empty' : audioPlaying ? 'graphic-eq' : audioPaused ? 'pause-circle-outline' : 'radio'}
-              size={13}
-              color={audioPlaying || audioPaused ? accentColor : palette.textMuted}
-            />
-            <Text style={[styles.sectionNowPillText, { color: audioPlaying || audioPaused ? accentColor : palette.textMuted }]} numberOfLines={1}>
-              {audioLoading
-                ? `Connecting: ${activeStation?.label ?? 'Station'}`
-                : audioPlaying
-                ? `Now: ${activeStation?.label ?? 'Station'}`
-                : audioPaused
-                ? `Paused: ${activeStation?.label ?? 'Station'}`
-                : 'Ready'}
-            </Text>
-          </View>
-        </View>
+        <Segments
+          night={nightMode}
+          onChange={(value) => { if (value === 'youtube') router.push('/youtube-live'); }}
+          options={[{ value: 'radio', label: 'Radio' }, { value: 'youtube', label: 'YouTube' }]}
+          value="radio"
+        />
 
         <Animated.View
           style={{
@@ -2407,7 +2305,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                       maximumValue={playbackDurationSec}
                       value={controlsSeekDisplaySec}
                       minimumTrackTintColor={bottomPlayerMainActionBg}
-                      maximumTrackTintColor="rgba(21,67,51,0.2)"
+                      maximumTrackTintColor="rgba(255,255,255,0.38)"
                       thumbTintColor={bottomPlayerMainActionBg}
                       onSlidingStart={() => { setSeekDraftSec(controlsCurrentSec); }}
                       onValueChange={(value) => { setSeekDraftSec(value); }}
@@ -2423,7 +2321,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                       maximumValue={MAX_TIMESHIFT_SEC}
                       value={controlsTimeshiftDisplaySec}
                       minimumTrackTintColor={bottomPlayerMainActionBg}
-                      maximumTrackTintColor="rgba(21,67,51,0.2)"
+                      maximumTrackTintColor="rgba(255,255,255,0.38)"
                       thumbTintColor={bottomPlayerMainActionBg}
                       onSlidingStart={() => { setTimeshiftDraftSec(timeshiftSec); }}
                       onValueChange={(value) => { setTimeshiftDraftSec(value); }}
@@ -2445,34 +2343,42 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
               <View style={styles.bpControlsRow}>
                 {activeStationIsRunning ? (
                   <TouchableOpacity
-                    style={[styles.bpSecondaryBtn, styles.bpStopBtn]}
+                  accessibilityLabel="Stop"
+                  accessibilityRole="button"
+                    style={styles.bpSecondaryBtn}
                     onPress={() => stopAudio().catch(() => {})}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <MaterialIcons name="stop" size={18} color="#BC2F2F" />
+                    <MaterialIcons name="stop" size={24} color="#ffffff" />
                   </TouchableOpacity>
                 ) : (
                   <View style={styles.bpSecondaryBtn} />
                 )}
 
                 <TouchableOpacity
+                  accessibilityLabel="Back 10 seconds"
+                  accessibilityRole="button"
                   style={[styles.bpSecondaryBtn, !controlsCanSeek && styles.bottomPlayerCollapsedStepBtnDisabled]}
                   onPress={() => rewindActiveStreamByTen().catch(() => {})}
                   disabled={!controlsCanSeek}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <MaterialIcons name="replay-10" size={20} color={bottomPlayerIcon} />
+                  <MaterialIcons name="replay-10" size={25} color={bottomPlayerIcon} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityLabel="Previous"
+                  accessibilityRole="button"
                   style={styles.bpSecondaryBtn}
                   onPress={() => playPreviousFromPlayer().catch(() => {})}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <MaterialIcons name="skip-previous" size={22} color={bottomPlayerIcon} />
+                  <MaterialIcons name="skip-previous" size={28} color={bottomPlayerIcon} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityLabel={audioLoading ? 'Cancel' : audioPaused ? 'Play' : 'Pause'}
+                  accessibilityRole="button"
                   style={[styles.bottomPlayerCollapsedMainBtn, { backgroundColor: bottomPlayerMainActionBg }]}
                   onPress={() => {
                     if (activeStationIsRunning) {
@@ -2496,29 +2402,35 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                 >
                   <MaterialIcons
                     name={audioLoading ? 'hourglass-empty' : activeStationIsRunning ? (audioPaused ? 'play-arrow' : 'pause') : 'play-arrow'}
-                    size={26}
-                    color="#FFFFFF"
+                    size={30}
+                    color={Colors.goldButtonText}
                   />
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityLabel="Next"
+                  accessibilityRole="button"
                   style={styles.bpSecondaryBtn}
                   onPress={() => playNextFromPlayer().catch(() => {})}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <MaterialIcons name="skip-next" size={22} color={bottomPlayerIcon} />
+                  <MaterialIcons name="skip-next" size={28} color={bottomPlayerIcon} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityLabel="Forward 10 seconds"
+                  accessibilityRole="button"
                   style={[styles.bpSecondaryBtn, !controlsCanSeek && styles.bottomPlayerCollapsedStepBtnDisabled]}
                   onPress={() => forwardActiveStreamByTen().catch(() => {})}
                   disabled={!controlsCanSeek}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <MaterialIcons name="forward-10" size={20} color={bottomPlayerIcon} />
+                  <MaterialIcons name="forward-10" size={25} color={bottomPlayerIcon} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  accessibilityLabel="Repeat"
+                  accessibilityRole="button"
                   style={[
                     styles.bpSecondaryBtn,
                     repeatEnabled && { backgroundColor: `${bottomPlayerMainActionBg}22`, borderColor: bottomPlayerMainActionBg },
@@ -2526,7 +2438,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                   onPress={() => setRepeatEnabled((prev) => !prev)}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <MaterialIcons name="repeat" size={20} color={repeatEnabled ? bottomPlayerMainActionBg : bottomPlayerIcon} />
+                  <MaterialIcons name="repeat" size={25} color={repeatEnabled ? bottomPlayerMainActionBg : bottomPlayerIcon} />
                 </TouchableOpacity>
               </View>
 
@@ -2548,7 +2460,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                     style={styles.bottomPlayerExpandedHeaderBtn}
                     onPress={() => animateBottomPlayer(false)}
                   >
-                    <MaterialIcons name="keyboard-arrow-down" size={22} color="#AEB5C2" />
+                    <MaterialIcons name="keyboard-arrow-down" size={22} color="#a9b9b0" />
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.bottomPlayerExpandedHeaderBtn}
@@ -2557,7 +2469,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                       animateBottomPlayer(false);
                     }}
                   >
-                    <MaterialIcons name="close" size={21} color="#AEB5C2" />
+                    <MaterialIcons name="close" size={21} color="#a9b9b0" />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -2618,7 +2530,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                   style={styles.bottomPlayerCircleAction}
                   onPress={() => playPreviousFromPlayer().catch(() => {})}
                 >
-                  <MaterialIcons name="skip-previous" size={24} color="#AEB5C2" />
+                  <MaterialIcons name="skip-previous" size={24} color="#a9b9b0" />
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -2626,7 +2538,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                   onPress={() => rewindActiveStreamByTen().catch(() => {})}
                   disabled={!controlsCanSeek}
                 >
-                  <MaterialIcons name="replay-10" size={24} color="#AEB5C2" />
+                  <MaterialIcons name="replay-10" size={24} color="#a9b9b0" />
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -2653,7 +2565,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                   <MaterialIcons
                     name={audioLoading ? 'hourglass-empty' : activeStationIsRunning ? (audioPaused ? 'play-arrow' : 'pause') : 'play-arrow'}
                     size={36}
-                    color="#FFFFFF"
+                    color="#ffffff"
                   />
                 </TouchableOpacity>
 
@@ -2662,14 +2574,14 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                   onPress={() => forwardActiveStreamByTen().catch(() => {})}
                   disabled={!controlsCanSeek}
                 >
-                  <MaterialIcons name="forward-10" size={24} color="#AEB5C2" />
+                  <MaterialIcons name="forward-10" size={24} color="#a9b9b0" />
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   style={styles.bottomPlayerCircleAction}
                   onPress={() => playNextFromPlayer().catch(() => {})}
                 >
-                  <MaterialIcons name="skip-next" size={24} color="#AEB5C2" />
+                  <MaterialIcons name="skip-next" size={24} color="#a9b9b0" />
                 </TouchableOpacity>
               </View>
 
@@ -2677,24 +2589,24 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                 <TouchableOpacity
                   style={[
                     styles.bottomPlayerUtilityBtn,
-                    repeatEnabled && { borderColor: accentColor, backgroundColor: 'rgba(107, 199, 150, 0.14)' },
+                    repeatEnabled && { borderColor: accentColor, backgroundColor: 'rgba(154,211,187,0.14)' },
                   ]}
                   onPress={() => setRepeatEnabled((prev) => !prev)}
                 >
-                  <MaterialIcons name="repeat" size={18} color={repeatEnabled ? accentColor : '#AEB5C2'} />
+                  <MaterialIcons name="repeat" size={18} color={repeatEnabled ? accentColor : '#a9b9b0'} />
                   <Text style={[styles.bottomPlayerUtilityText, repeatEnabled && { color: accentColor }]}>Repeat</Text>
                 </TouchableOpacity>
 
                 {controlsCanSeek ? (
                   <TouchableOpacity style={styles.bottomPlayerUtilityBtn} onPress={() => resyncActiveStreamToLive().catch(() => {})}>
-                    <MaterialIcons name="sync" size={18} color="#AEB5C2" />
+                    <MaterialIcons name="sync" size={18} color="#a9b9b0" />
                     <Text style={styles.bottomPlayerUtilityText}>Resync</Text>
                   </TouchableOpacity>
                 ) : null}
 
                 {activeStationIsSurahTemplate ? (
                   <TouchableOpacity style={styles.bottomPlayerUtilityBtn} onPress={() => openSurahPickerForStation(activeStation.id)}>
-                    <MaterialIcons name="search" size={18} color="#AEB5C2" />
+                    <MaterialIcons name="search" size={18} color="#a9b9b0" />
                     <Text style={styles.bottomPlayerUtilityText}>Surah List</Text>
                   </TouchableOpacity>
                 ) : null}
@@ -2707,14 +2619,14 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                       setHadrOpen(true);
                     }}
                   >
-                    <MaterialIcons name="queue-music" size={18} color="#AEB5C2" />
+                    <MaterialIcons name="queue-music" size={18} color="#a9b9b0" />
                     <Text style={styles.bottomPlayerUtilityText}>Juz List</Text>
                   </TouchableOpacity>
                 ) : null}
 
                 {activeStationIsRunning ? (
                   <TouchableOpacity style={styles.bottomPlayerUtilityBtn} onPress={() => stopAudio().catch(() => {})}>
-                    <MaterialIcons name="stop" size={18} color="#AEB5C2" />
+                    <MaterialIcons name="stop" size={18} color="#a9b9b0" />
                     <Text style={styles.bottomPlayerUtilityText}>Stop</Text>
                   </TouchableOpacity>
                 ) : null}
@@ -2728,23 +2640,23 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
         <Pressable style={styles.modalBackdrop} onPress={() => setSurahPickerOpen(false)}>
           <View />
         </Pressable>
-        <View style={[styles.sheet, { backgroundColor: palette.surface, borderColor: palette.border }]}> 
+        <View style={[styles.sheet, { backgroundColor: palette.bg, borderColor: palette.border }]}> 
           <View style={styles.sheetHeader}>
-            <Text style={[styles.sheetTitle, { color: palette.text }]} numberOfLines={2}>
+            <Text style={[styles.sheetTitle, nightMode && { color: palette.text }]} numberOfLines={2}>
               {selectedSurahStation?.label ?? 'Choose Surah'}
             </Text>
-            <TouchableOpacity onPress={() => setSurahPickerOpen(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" onPress={() => setSurahPickerOpen(false)} style={styles.sheetClose}>
               <MaterialIcons name="close" size={22} color={palette.textMuted} />
             </TouchableOpacity>
           </View>
 
-          <Text style={[styles.sheetSub, { color: palette.textSub }]}>Search by surah number or name, then tap to play.</Text>
+          <Text style={[styles.sheetSub, { color: palette.textSub }]}>Tap a Surah to play it.</Text>
 
           <View style={[styles.searchWrap, { borderColor: palette.border, backgroundColor: palette.surfaceAlt }]}> 
             <MaterialIcons name="search" size={16} color={palette.textMuted} />
             <TextInput
               style={[styles.searchInput, { color: palette.text }]}
-              placeholder="Search surah name or number"
+              placeholder="Search by name or number"
               placeholderTextColor={palette.textMuted}
               value={surahSearch}
               onChangeText={setSurahSearch}
@@ -2759,7 +2671,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
 
           <View style={styles.sheetActions}>
             <TouchableOpacity
-              style={[styles.sheetActionBtn, { backgroundColor: accentColor }]}
+              style={[styles.sheetActionBtn, { backgroundColor: palette.primary }]}
               onPress={() => {
                 if (!selectedSurahStationId) return;
                 playSurahTrack(selectedSurahStationId, selectedSurahForStation).catch(() => {});
@@ -2767,26 +2679,26 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
               }}
               disabled={!selectedSurahStationId}
             >
-              <MaterialIcons name="play-arrow" size={16} color="#FFFFFF" />
-              <Text style={styles.sheetActionText}>Play Surah {selectedSurahForStation}</Text>
+              <MaterialIcons name="play-arrow" size={16} color="#ffffff" />
+              <Text style={styles.sheetActionText}>{`Play ${SURAH_NAMES[selectedSurahForStation] ?? `Surah ${selectedSurahForStation}`}`}</Text>
             </TouchableOpacity>
 
             {selectedSurahStationId === activeStationId && !audioLoading && (audioPlaying || audioPaused) ? (
               <TouchableOpacity
-                style={[styles.sheetActionBtn, { backgroundColor: '#5B6B82' }]}
+                style={[styles.sheetActionBtn, { backgroundColor: '#6f776f' }]}
                 onPress={() => (audioPaused ? resumeActiveAudio() : pauseActiveAudio()).catch(() => {})}
               >
-                <MaterialIcons name={audioPaused ? 'play-arrow' : 'pause'} size={16} color="#FFFFFF" />
+                <MaterialIcons name={audioPaused ? 'play-arrow' : 'pause'} size={16} color="#ffffff" />
                 <Text style={styles.sheetActionText}>{audioPaused ? 'Resume' : 'Pause'}</Text>
               </TouchableOpacity>
             ) : null}
 
             {selectedSurahStationId === activeStationId && (audioPlaying || audioLoading || audioPaused) ? (
               <TouchableOpacity
-                style={[styles.sheetActionBtn, { backgroundColor: '#BC2F2F' }]}
+                style={[styles.sheetActionBtn, { backgroundColor: '#a33a2c' }]}
                 onPress={() => stopAudio().catch(() => {})}
               >
-                <MaterialIcons name="stop" size={16} color="#FFFFFF" />
+                <MaterialIcons name="stop" size={16} color="#ffffff" />
                 <Text style={styles.sheetActionText}>Stop</Text>
               </TouchableOpacity>
             ) : null}
@@ -2804,7 +2716,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                     styles.surahRow,
                     {
                       borderBottomColor: palette.border,
-                      backgroundColor: isSelected ? palette.surfaceAlt : palette.surface,
+                      backgroundColor: isSelected ? palette.surfaceAlt : 'transparent',
                     },
                   ]}
                   onPress={() => {
@@ -2820,7 +2732,6 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                   </View>
                   <View style={styles.sheetRowTextWrap}>
                     <Text style={[styles.surahName, { color: palette.text }]}>{surah.name}</Text>
-                    <Text style={[styles.sheetRowMeta, { color: palette.textSub }]}>{`${String(surah.num).padStart(3, '0')}.mp3`}</Text>
                   </View>
                   <MaterialIcons name={isCurrent ? 'graphic-eq' : 'play-circle-outline'} size={20} color={accentColor} />
                 </TouchableOpacity>
@@ -2828,7 +2739,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
             })}
             {!filteredSurahs.length ? (
               <View style={styles.emptyRow}>
-                <Text style={[styles.emptyText, { color: palette.textMuted }]}>No surahs found</Text>
+                <Text style={[styles.emptyText, { color: palette.textMuted }]}>No Surah found</Text>
               </View>
             ) : null}
           </ScrollView>
@@ -2839,49 +2750,49 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
         <Pressable style={styles.modalBackdrop} onPress={() => setHadrOpen(false)}>
           <View />
         </Pressable>
-        <View style={[styles.sheet, { backgroundColor: palette.surface, borderColor: palette.border }]}> 
+        <View style={[styles.sheet, { backgroundColor: palette.bg, borderColor: palette.border }]}> 
           <View style={styles.sheetHeader}>
-            <Text style={[styles.sheetTitle, { color: palette.text }]}>Full Quran Hadr</Text>
-            <TouchableOpacity onPress={() => setHadrOpen(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Text style={[styles.sheetTitle, nightMode && { color: palette.text }]}>Full Quran Hadr</Text>
+            <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" onPress={() => setHadrOpen(false)} style={styles.sheetClose}>
               <MaterialIcons name="close" size={22} color={palette.textMuted} />
             </TouchableOpacity>
           </View>
 
           <Text style={[styles.sheetSub, { color: palette.textSub }]}>
-            Tap any Juz row to play instantly. Auto-next is always on.
+            Tap a Juz to play it. The next one plays by itself.
           </Text>
 
           {downloadAllProgress ? (
             <Text style={[styles.sheetSub, { color: palette.textSub, marginTop: 4 }]}>
-              Downloading full pack: {downloadAllProgress.done}/{downloadAllProgress.total}
+              Saving to this phone: {downloadAllProgress.done}/{downloadAllProgress.total}
             </Text>
           ) : null}
 
           <View style={styles.hadrPrimaryActionRow}>
             <TouchableOpacity
-              style={[styles.hadrPrimaryActionBtn, { backgroundColor: accentColor }]}
+              style={[styles.hadrPrimaryActionBtn, { backgroundColor: palette.primary }]}
               onPress={() => playHadrJuz(selectedHadrJuz, { closeSheet: true }).catch(() => {})}
               activeOpacity={0.85}
             >
-              <MaterialIcons name="play-arrow" size={20} color="#FFFFFF" />
+              <MaterialIcons name="play-arrow" size={20} color="#ffffff" />
               <Text style={styles.hadrPrimaryActionText}>Play Juz {selectedHadrJuz}</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.hadrSecondaryActionGrid}>
             <TouchableOpacity
-              style={[styles.hadrSecondaryActionBtn, { backgroundColor: '#2F6DB6' }]}
+              style={[styles.hadrSecondaryActionBtn, { backgroundColor: '#1f6852' }]}
               onPress={() => playRandomHadrJuz({ closeSheet: true }).catch(() => {})}
               activeOpacity={0.85}
             >
-              <MaterialIcons name="shuffle" size={18} color="#FFFFFF" />
+              <MaterialIcons name="shuffle" size={18} color="#ffffff" />
               <Text style={styles.hadrSecondaryActionText}>Random Juz</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[
                 styles.hadrSecondaryActionBtn,
-                { backgroundColor: '#0F8C74' },
+                { backgroundColor: '#1f6852' },
                 downloadingAllHadr && { opacity: 0.7 },
               ]}
               onPress={() => {
@@ -2890,28 +2801,28 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
               disabled={downloadingAllHadr}
               activeOpacity={0.85}
             >
-              <MaterialIcons name={downloadingAllHadr ? 'hourglass-empty' : 'download'} size={18} color="#FFFFFF" />
-              <Text style={styles.hadrSecondaryActionText}>{downloadingAllHadr ? 'Downloading...' : 'Download all'}</Text>
+              <MaterialIcons name={downloadingAllHadr ? 'hourglass-empty' : 'download'} size={18} color="#ffffff" />
+              <Text style={styles.hadrSecondaryActionText}>{downloadingAllHadr ? 'Downloading…' : 'Download all'}</Text>
             </TouchableOpacity>
 
             {activeStationId === 'hadr' && !audioLoading && (audioPlaying || audioPaused) ? (
               <TouchableOpacity
-                style={[styles.hadrSecondaryActionBtn, { backgroundColor: '#5B6B82' }]}
+                style={[styles.hadrSecondaryActionBtn, { backgroundColor: '#6f776f' }]}
                 onPress={() => (audioPaused ? resumeActiveAudio() : pauseActiveAudio()).catch(() => {})}
                 activeOpacity={0.85}
               >
-                <MaterialIcons name={audioPaused ? 'play-arrow' : 'pause'} size={18} color="#FFFFFF" />
+                <MaterialIcons name={audioPaused ? 'play-arrow' : 'pause'} size={18} color="#ffffff" />
                 <Text style={styles.hadrSecondaryActionText}>{audioPaused ? 'Resume' : 'Pause'}</Text>
               </TouchableOpacity>
             ) : null}
 
             {activeStationId === 'hadr' && (audioPlaying || audioLoading || audioPaused) ? (
               <TouchableOpacity
-                style={[styles.hadrSecondaryActionBtn, { backgroundColor: '#BC2F2F' }]}
+                style={[styles.hadrSecondaryActionBtn, { backgroundColor: '#a33a2c' }]}
                 onPress={() => stopAudio().catch(() => {})}
                 activeOpacity={0.85}
               >
-                <MaterialIcons name="stop" size={18} color="#FFFFFF" />
+                <MaterialIcons name="stop" size={18} color="#ffffff" />
                 <Text style={styles.hadrSecondaryActionText}>Stop</Text>
               </TouchableOpacity>
             ) : null}
@@ -2933,7 +2844,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                     styles.surahRow,
                     {
                       borderBottomColor: palette.border,
-                      backgroundColor: isSelected ? palette.surfaceAlt : palette.surface,
+                      backgroundColor: isSelected ? palette.surfaceAlt : 'transparent',
                       opacity: isAvailable ? 1 : 0.45,
                     },
                   ]}
@@ -2952,9 +2863,9 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                     <Text style={[styles.sheetRowMeta, { color: palette.textSub }]}>
                       {isAvailable
                         ? isCached
-                          ? `Downloaded • Starts at ${SURAH_NAMES[startSurah]}`
+                          ? `Saved on this phone, starts at ${SURAH_NAMES[startSurah]}`
                           : `Starts at ${SURAH_NAMES[startSurah]}`
-                        : 'File missing'}
+                        : 'Not available yet'}
                     </Text>
                   </View>
                   {isAvailable ? (
@@ -2970,7 +2881,7 @@ export function StreamScreen({ previewVariant, autoPlayOnMount = false }: Stream
                       <MaterialIcons
                         name={isCached ? 'check-circle' : isDownloading ? 'hourglass-empty' : 'download'}
                         size={18}
-                        color={isCached ? '#20A368' : accentColor}
+                        color={isCached ? '#1f6852' : accentColor}
                       />
                     </TouchableOpacity>
                   ) : null}
@@ -2993,336 +2904,31 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  content: {
-    paddingHorizontal: Spacing.md,
-    gap: Spacing.md,
-  },
-  headerRow: {
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  headerLogo: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-  },
-  headerName: {
-    ...Typography.titleSmall,
-    fontWeight: '800',
-  },
-  headerSub: {
-    ...Typography.bodySmall,
-    marginTop: 1,
-  },
-  headerLivePill: {
-    borderRadius: Radius.full,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  headerLiveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#FFFFFF',
-  },
-  headerLiveText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  heroCard: {
-    borderRadius: Radius.xl,
-    padding: Spacing.lg,
-    overflow: 'hidden',
-  },
-  heroGlow: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    top: -70,
-    right: -60,
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  heroKicker: {
-    color: 'rgba(255,255,255,0.78)',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  heroStatePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: Radius.full,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  heroStatePillText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  heroTitle: {
-    color: '#FFFFFF',
-    fontSize: 26,
-    fontWeight: '900',
-    lineHeight: 30,
-    letterSpacing: -0.2,
-  },
-  heroSubtitle: {
-    color: 'rgba(255,255,255,0.82)',
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 8,
-    marginBottom: 14,
-  },
-  heroActionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    flexWrap: 'wrap',
-  },
-  heroActionPrimary: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.32)',
-    borderRadius: Radius.full,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  heroActionPrimaryText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  heroActionGhost: {
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.26)',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: 'rgba(0,0,0,0.18)',
-  },
-  heroActionGhostText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  quickActionsCard: {
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    padding: Spacing.md,
-    gap: 10,
-  },
-  quickActionsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  quickActionBtn: {
-    flex: 1,
-    borderRadius: Radius.md,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-  },
-  quickActionText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sectionTitle: {
-    ...Typography.titleSmall,
-    fontWeight: '800',
-  },
-  sectionMeta: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  radioOnlyIntroCard: {
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    gap: 0,
-  },
-  inlineTabRow: {
-    borderWidth: 1,
-    borderRadius: Radius.full,
-    padding: 3,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  inlineTab: {
-    flex: 1,
-    borderRadius: Radius.full,
-    paddingVertical: 6,
-    paddingHorizontal: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  inlineTabText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  sectionNowPill: {
-    borderWidth: 1,
-    borderRadius: Radius.full,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    maxWidth: '68%',
-  },
-  sectionNowPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  stationStack: {
-    gap: 12,
-  },
-  stationGroupCard: {
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  stationGroupHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-  },
-  stationGroupTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  stationGroupMeta: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  qariRailContent: {
-    paddingHorizontal: 12,
-    gap: 10,
-  },
-  qariRailContentNarrow: {
-    paddingHorizontal: 10,
-    gap: 8,
-  },
-  qariRailContentTight: {
-    gap: 8,
-  },
-  otherStreamsWrap: {
-    gap: 8,
-  },
-  otherStreamsTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
+  content: { gap: 18, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28 },
+  headerLivePill: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: Radius.md, backgroundColor: Colors.error },
+  headerLiveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ffffff' },
+  headerLiveText: { width: 62, fontFamily: Fonts.semibold, color: '#ffffff', fontSize: 14, lineHeight: 19 },
+  railTitle: { paddingHorizontal: 16 },
+  sectionTitle: { ...Typography.titleLarge, color: Colors.forest },
+  stationStack: { gap: 26 },
+  stationGroupCard: { gap: 12, marginHorizontal: -16 },
+  qariRailContent: { gap: 12, paddingHorizontal: 16 },
+  otherStreamsWrap: { gap: 12 },
   otherStreamsStack: {
     gap: 12,
   },
-  halfRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  halfCol: {
-    flex: 1,
-  },
-  focusStack: {
-    gap: 10,
-  },
-  mosaicWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  mosaicItem: {
-    width: '48.5%',
-  },
-  stationCard: {
-    borderWidth: 1.5,
-    borderRadius: Radius.lg,
-    overflow: 'hidden',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.16,
-    shadowRadius: 20,
-    elevation: 6,
-  },
-  stationCardActive: {
-    borderWidth: 2,
-  },
+  stationCard: { borderWidth: 1, borderRadius: Radius.lg, overflow: 'hidden' },
+  stationCardActive: { borderWidth: 1.5 },
   stationCardCompact: {
-    shadowOpacity: 0.08,
   },
-  stationMediaWrap: {
-    height: 130,
-    position: 'relative',
-  },
-  stationMediaWrapCompact: {
-    height: 138,
-    backgroundColor: 'rgba(0,0,0,0.06)',
-  },
+  stationMediaWrapLogo: { height: 132, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' },
+  stationLogo: { width: 216, height: 108 },
+  sheetClose: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
+  stationMediaWrap: { height: 150, position: 'relative', backgroundColor: Colors.band },
+  stationMediaWrapCompact: { height: 196 },
   stationMedia: {
     width: '100%',
     height: '100%',
-  },
-  stationMediaShade: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    top: 0,
-  },
-  stationMediaBadge: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-    borderRadius: Radius.full,
-    backgroundColor: 'rgba(6, 13, 25, 0.68)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  stationMediaBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.4,
   },
   livePulseDot: {
     position: 'absolute',
@@ -3331,44 +2937,21 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     right: 10,
     top: 10,
-    backgroundColor: '#FF4040',
+    backgroundColor: '#dd9288',
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: '#ffffff',
   },
-  stationBody: {
-    padding: Spacing.md,
-    gap: 8,
-  },
+  stationBody: { gap: 8, padding: 16 },
   stationBodyCompact: {
     padding: 12,
     gap: 8,
   },
-  stationName: {
-    fontSize: 16,
-    fontWeight: '800',
-    lineHeight: 20,
-  },
-  stationStatus: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
-  },
+  stationName: { fontFamily: Fonts.semibold, fontSize: 18, lineHeight: 26 },
+  stationStatus: { flex: 1, fontSize: 15.5, lineHeight: 22 },
   stationStatusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-  },
-  stationStatusPill: {
-    borderRadius: Radius.full,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  stationStatusPillText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.2,
   },
   eqWrap: {
     width: 12,
@@ -3382,27 +2965,11 @@ const styles = StyleSheet.create({
     height: 13,
     borderRadius: 2,
   },
-  stationActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  secondaryControlRow: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 8,
-  },
-  secondaryControlRowStacked: {
-    flexDirection: 'column',
-    gap: 7,
-  },
+  stationActions: { gap: 10, marginTop: 4 },
+  secondaryControlRow: { flexDirection: 'row', gap: 10 },
   bottomPlayerShell: {
     borderTopWidth: 1,
     overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOpacity: 0.16,
-    shadowOffset: { width: 0, height: -8 },
-    shadowRadius: 16,
-    elevation: 16,
     zIndex: 24,
   },
   bottomPlayerCollapsedRow: {
@@ -3411,114 +2978,14 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 4,
   },
-  bottomPlayerCollapsedControlsWrap: {
-    flex: 1,
-    gap: 7,
-  },
-  bottomPlayerCollapsedTransportStack: {
-    marginTop: 1,
-    borderWidth: 1,
-    borderColor: 'rgba(15, 23, 42, 0.1)',
-    borderRadius: Radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    paddingHorizontal: 9,
-    paddingVertical: 8,
-    gap: 8,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  bottomPlayerCollapsedPrimaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    minHeight: 48,
-  },
-  bottomPlayerCollapsedSecondaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 36,
-    paddingTop: 2,
-  },
-  bottomPlayerCollapsedStepBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(15, 23, 42, 0.14)',
-    backgroundColor: 'rgba(255,255,255,0.98)',
-  },
-  bottomPlayerCollapsedStepBtnCompact: {
-    width: 38,
-    height: 38,
-  },
-  bottomPlayerCollapsedSecondaryBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-  },
   bottomPlayerCollapsedStepBtnDisabled: {
     opacity: 0.34,
   },
-  bottomPlayerCollapsedStopBtn: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: 'rgba(188,47,47,0.34)',
-    backgroundColor: 'rgba(188,47,47,0.12)',
-  },
-  bottomPlayerCollapsedStopBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#BC2F2F',
-  },
-  bottomPlayerCollapsedMainBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.72)',
-    shadowColor: '#000000',
-    shadowOpacity: 0.24,
-    shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  bottomPlayerCollapsedMainBtnCompact: {
-    width: 50,
-    height: 50,
-  },
-  bpTrackRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-  },
-  bpTrackInfoWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  bpTrackTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    lineHeight: 19,
-  },
-  bpTrackMeta: {
-    fontSize: 12,
-    fontWeight: '500',
-    lineHeight: 15,
-  },
+  bottomPlayerCollapsedMainBtn: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
+  bpTrackRow: { paddingHorizontal: 16 },
+  bpTrackInfoWrap: { gap: 1 },
+  bpTrackTitle: { fontFamily: Fonts.semibold, fontSize: 16.5, lineHeight: 23 },
+  bpTrackMeta: { fontSize: 14.5, lineHeight: 20 },
   bpProgressRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3532,116 +2999,10 @@ const styles = StyleSheet.create({
   bpSlider: {
     height: 40,
   },
-  bpSliderFallback: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(21,67,51,0.2)',
-    marginVertical: 18,
-  },
-  bpTimeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    lineHeight: 14,
-    minWidth: 30,
-    textAlign: 'center',
-  },
-  bpControlsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingBottom: 2,
-  },
-  bpSecondaryBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.1)',
-    backgroundColor: 'rgba(0,0,0,0.04)',
-  },
-  bpStopBtn: {
-    borderColor: 'rgba(188,47,47,0.34)',
-    backgroundColor: 'rgba(188,47,47,0.1)',
-  },
-  bottomPlayerCollapsedNowPlayingText: {
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: '600',
-  },
-  bottomPlayerCollapsedStreamNameText: {
-    marginTop: 0,
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '700',
-  },
-  bottomPlayerCollapsedTimeWrap: {
-    minWidth: 72,
-    maxWidth: 112,
-  },
-  bottomPlayerCollapsedTimeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  bottomPlayerCollapsedSeekWrap: {
-    justifyContent: 'center',
-  },
-  bottomPlayerCollapsedSeekSlider: {
-    height: 42,
-    marginHorizontal: 0,
-  },
-  bottomPlayerCollapsedSeekFallback: {
-    height: 10,
-    borderRadius: Radius.full,
-    backgroundColor: 'rgba(21,67,51,0.24)',
-  },
-  bottomPlayerCollapsedSeekCard: {
-    marginTop: 0,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(15, 23, 42, 0.1)',
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 6,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  bottomPlayerCollapsedSeekHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 2,
-  },
-  bottomPlayerCollapsedSeekLabel: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '800',
-    letterSpacing: 0.3,
-    textTransform: 'uppercase',
-  },
-  bottomPlayerCollapsedSeekLabelValue: {
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: '700',
-  },
-  bottomPlayerCollapsedSeekTimelineText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '700',
-  },
-  bottomPlayerCollapsedIconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  bpSliderFallback: { height: 4, borderRadius: 2, marginVertical: 18, backgroundColor: 'rgba(255,255,255,0.3)' },
+  bpTimeText: { minWidth: 48, fontSize: 13.5, lineHeight: 19, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  bpControlsRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 6 },
+  bpSecondaryBtn: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: 'transparent' },
   bottomPlayerExpandedPanel: {
     flex: 1,
     paddingHorizontal: 14,
@@ -3659,14 +3020,14 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   bottomPlayerExpandedTitle: {
-    color: '#EDEFF4',
+    color: '#f5f3ec',
     fontSize: 24,
-    fontWeight: '800',
-    lineHeight: 30,
+    fontWeight: '600',
+    lineHeight: 34,
   },
   bottomPlayerExpandedMeta: {
-    color: '#98A1B1',
-    fontSize: 13,
+    color: '#a9b9b0',
+    fontSize: 14.5,
     fontWeight: '600',
   },
   bottomPlayerExpandedHeaderActions: {
@@ -3693,7 +3054,7 @@ const styles = StyleSheet.create({
   },
   bottomPlayerExpandedSeekFallback: {
     height: 6,
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   bottomPlayerExpandedTimeRow: {
@@ -3702,8 +3063,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   bottomPlayerExpandedTimeText: {
-    color: '#8E97A8',
-    fontSize: 12,
+    color: '#8a9c92',
+    fontSize: 13.5,
     fontWeight: '600',
   },
   bottomPlayerMainControlsRow: {
@@ -3715,7 +3076,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     backgroundColor: 'rgba(255,255,255,0.04)',
   },
   bottomPlayerCircleAction: {
@@ -3737,11 +3098,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOpacity: 0.28,
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 18,
-    elevation: 7,
   },
   bottomPlayerUtilityRow: {
     flexDirection: 'row',
@@ -3751,156 +3107,37 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   bottomPlayerUtilityBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.16)',
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     paddingHorizontal: 11,
     paddingVertical: 6,
     backgroundColor: 'rgba(255,255,255,0.05)',
   },
   bottomPlayerUtilityText: {
-    color: '#AEB5C2',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  autoNextRow: {
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-  },
-  autoNextText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  rewindControl: {
-    minWidth: 72,
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    paddingHorizontal: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  rewindControlText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  resyncControl: {
-    minWidth: 82,
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    paddingHorizontal: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-  },
-  resyncControlText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  timeshiftWrap: {
-    gap: 5,
-  },
-  timeshiftHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  timeshiftTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  timeshiftValue: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  timeshiftTrack: {
-    height: 6,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  timeshiftFill: {
-    height: '100%',
-    borderRadius: 999,
-  },
-  timeshiftHint: {
-    fontSize: 11,
+    color: '#a9b9b0',
+    fontSize: 13.5,
     fontWeight: '600',
   },
-  seekSlider: {
-    height: 36,
-    marginHorizontal: -4,
-    marginVertical: 0,
-  },
-  primaryControl: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: Radius.md,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    flex: 1,
-  },
-  primaryControlText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  secondaryControl: {
-    width: 40,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryControlWide: {
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-    minHeight: 40,
-  },
+  autoNextText: { fontSize: 14.5, lineHeight: 20 },
+  primaryControl: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 14, borderRadius: Radius.md },
+  primaryControlText: { fontFamily: Fonts.semibold, color: '#ffffff', fontSize: 16, lineHeight: 22 },
+  secondaryControlWide: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: Radius.md, borderWidth: 1 },
   secondaryControlHalf: {
     flex: 1,
   },
-  secondaryControlStacked: {
-    width: '100%',
-  },
-  secondaryControlWideText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  notifyRow: {
-    marginTop: 2,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  notifyLabel: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-  },
+  secondaryControlWideText: { fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20 },
+  notifyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6, paddingTop: 14, borderTopWidth: 1 },
+  notifyLabel: { flex: 1, fontSize: 15.5, lineHeight: 22 },
   notifyHint: {
     marginTop: 6,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: '500',
   },
   infoCard: {
@@ -3911,146 +3148,28 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 8,
   },
-  infoText: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
-    fontWeight: '600',
-  },
+  infoText: { flex: 1, fontSize: 15, lineHeight: 21 },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(4, 10, 20, 0.58)',
+    backgroundColor: 'rgba(0,0,0,0.58)',
   },
-  sheet: {
-    maxHeight: '78%',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.lg,
-  },
+  sheet: { maxHeight: '82%', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  sheetTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  sheetSub: {
-    fontSize: 12,
-    marginTop: 2,
-    marginBottom: 10,
-    fontWeight: '600',
-  },
-  controlsStatusPill: {
-    borderWidth: 1,
-    borderRadius: Radius.full,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-  },
-  controlsStatusText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  controlsActionWrap: {
-    marginTop: 10,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  controlsActionWrapCompact: {
-    gap: 6,
-  },
-  controlsActionBtn: {
-    borderRadius: Radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 42,
-  },
-  controlsActionBtnCompact: {
-    flexBasis: '48.5%',
-    flexGrow: 1,
-    paddingHorizontal: 10,
-  },
-  controlsActionText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  controlsActionTextCompact: {
-    fontSize: 11,
-  },
-  controlsSeekCard: {
-    marginTop: 8,
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    gap: 8,
-  },
-  controlsSeekHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 1,
-  },
-  controlsSeekTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  controlsSeekValue: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  controlsSeekHint: {
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 18,
-  },
-  searchWrap: {
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    height: 42,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 10,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  sheetTitle: { flex: 1, ...Typography.titleLarge, color: Colors.forest },
+  sheetSub: { fontSize: 15, lineHeight: 21, marginBottom: 10 },
+  searchWrap: { height: 50, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: Radius.md, borderWidth: 1 },
+  searchInput: { flex: 1, height: 48, fontSize: 16 },
   sheetActions: {
     marginTop: 10,
     flexDirection: 'row',
     gap: 8,
   },
-  sheetActionBtn: {
-    borderRadius: Radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  sheetActionText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-  },
+  sheetActionBtn: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10, borderRadius: Radius.md },
+  sheetActionText: { fontFamily: Fonts.semibold, color: '#ffffff', fontSize: 15.5, lineHeight: 21 },
   hadrPrimaryActionRow: {
     marginTop: 10,
   },
@@ -4064,11 +3183,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  hadrPrimaryActionText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
-  },
+  hadrPrimaryActionText: { fontFamily: Fonts.semibold, color: '#ffffff', fontSize: 16, lineHeight: 22 },
   hadrSecondaryActionGrid: {
     marginTop: 8,
     flexDirection: 'row',
@@ -4087,23 +3202,12 @@ const styles = StyleSheet.create({
     flexBasis: '48%',
     flexGrow: 1,
   },
-  hadrSecondaryActionText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-  },
+  hadrSecondaryActionText: { fontFamily: Fonts.semibold, color: '#ffffff', fontSize: 15, lineHeight: 20 },
   surahList: {
     marginTop: 10,
     maxHeight: 330,
   },
-  surahRow: {
-    borderBottomWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
+  surahRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, paddingVertical: 8, borderBottomWidth: 1 },
   surahNum: {
     width: 34,
     height: 34,
@@ -4112,35 +3216,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   surahNumText: {
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 13.5,
+    fontWeight: '600',
   },
-  surahName: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-  },
+  surahName: { fontFamily: Fonts.medium, fontSize: 16.5, lineHeight: 23 },
   sheetRowTextWrap: {
     flex: 1,
     gap: 2,
   },
-  sheetRowMeta: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  hadrRowActionBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  sheetRowMeta: { fontSize: 14, lineHeight: 19 },
+  hadrRowActionBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   emptyRow: {
     paddingVertical: 22,
     alignItems: 'center',
   },
-  emptyText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
+  emptyText: { fontSize: 16, lineHeight: 23 },
 });

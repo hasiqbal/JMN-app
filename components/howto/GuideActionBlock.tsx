@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Radius } from '@/constants/theme';
-import { pickPalette } from './palette';
+import { View, StyleSheet } from 'react-native';
+import { Text } from '@/components/ui/Text';
+import { Fonts } from '@/constants/theme';
+import { GuideType, pickPalette } from './palette';
 import { InlineArabicText } from './GuideBodyText';
 
 type GuideLearningMode = 'default' | 'salah-pilot';
@@ -22,64 +23,20 @@ interface GuideActionBlockProps {
  * Styled as a quiet bordered card so it's visually distinct from RecitationBlock and GuideNote
  * but doesn't compete with them.
  */
-export function GuideActionBlock({ label, text, nightMode, learningMode = 'default' }: GuideActionBlockProps) {
+export function GuideActionBlock({ label, text, nightMode }: GuideActionBlockProps) {
   const P = pickPalette(nightMode);
-  const pilotMode = learningMode === 'salah-pilot';
-  const pilotTone = pilotMode
-    ? {
-      borderLeftColor: nightMode ? '#4E7AA8' : '#3E7E57',
-      borderColor: nightMode ? '#2F4D70' : '#C4D9C8',
-      backgroundColor: nightMode ? '#101D31' : '#F5FBF7',
-    }
-    : null;
-
   return (
-    <View
-      style={[
-        styles.block,
-        pilotMode && styles.blockPilot,
-        { backgroundColor: P.surface, borderColor: P.border },
-        pilotTone,
-      ]}
-    >
-      {label ? (
-        <Text style={[styles.label, { color: P.textMuted }]}>{label.toUpperCase()}</Text>
-      ) : null}
-      <InlineArabicText
-        text={text}
-        nightMode={nightMode}
-        style={[styles.text, { color: P.text }]}
-      />
+    <View style={[styles.block, { borderLeftColor: P.accent }]}>
+      {label ? <Text style={[styles.label, { color: P.accent }]}>{label}</Text> : null}
+      <InlineArabicText text={text} nightMode={nightMode} style={[styles.text, { color: P.text }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  block: {
-    borderWidth: 1,
-    borderLeftWidth: 3,
-    borderLeftColor: '#B8C2CF',
-    borderRadius: Radius.sm,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    gap: 4,
-  },
-  blockPilot: {
-    borderLeftWidth: 4,
-    borderLeftColor: '#8FA4BC',
-    borderRadius: Radius.md,
-    paddingVertical: 11,
-    paddingHorizontal: 13,
-  },
-  label: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  text: {
-    fontSize: 13.5,
-    lineHeight: 20,
-  },
+  block: { gap: 2, paddingLeft: 12, paddingVertical: 2, borderLeftWidth: 3 },
+  label: { fontFamily: Fonts.semibold, fontSize: 15, lineHeight: 22 },
+  text: { fontSize: GuideType.bodySize, lineHeight: GuideType.bodyLineHeight },
 });
 
 GuideActionBlock.displayName = 'GuideActionBlock';

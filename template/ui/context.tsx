@@ -197,17 +197,17 @@ function WebAlertModal({ alertState, onButtonPress, onHide }: WebAlertModalProps
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
   },
   container: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fbf8ef',
     borderRadius: Platform.OS === 'ios' ? 14 : 12,
     minWidth: 280,
     maxWidth: 420,
-    boxShadow: '0px 8px 20px rgba(0, 0, 0, 0.15)',
+    boxShadow: '0px 8px 20px rgba(0,0,0,0.15)',
     ...Platform.select({
       android: {
         elevation: 12,
@@ -222,21 +222,21 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     fontWeight: Platform.OS === 'ios' ? '600' : '500',
-    color: '#1D1D1F',
+    color: '#101c18',
     marginBottom: 8,
     textAlign: 'center',
     letterSpacing: Platform.OS === 'ios' ? -0.24 : 0,
   },
   message: {
     fontSize: 15,
-    color: '#86868B',
+    color: '#8a9c92',
     textAlign: 'center',
     lineHeight: 20,
     letterSpacing: Platform.OS === 'ios' ? -0.24 : 0,
   },
   buttonContainer: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#D1D1D6',
+    borderTopColor: '#dcd8ca',
   },
   multiButtonContainer: {
     flexDirection: 'row',
@@ -255,22 +255,22 @@ const styles = StyleSheet.create({
   },
   buttonWithBorder: {
     borderRightWidth: StyleSheet.hairlineWidth,
-    borderRightColor: '#D1D1D6',
+    borderRightColor: '#dcd8ca',
   },
   defaultButtonText: {
-    color: '#007AFF',
+    color: '#1f6852',
     fontSize: 17,
     fontWeight: Platform.OS === 'ios' ? '600' : '500',
     letterSpacing: Platform.OS === 'ios' ? -0.24 : 0,
   },
   cancelButtonText: {
-    color: '#007AFF',
+    color: '#1f6852',
     fontSize: 17,
     fontWeight: Platform.OS === 'ios' ? '400' : '400',
     letterSpacing: Platform.OS === 'ios' ? -0.24 : 0,
   },
   destructiveButtonText: {
-    color: '#FF3B30',
+    color: '#dd9288',
     fontSize: 17,
     fontWeight: Platform.OS === 'ios' ? '600' : '500',
     letterSpacing: Platform.OS === 'ios' ? -0.24 : 0,

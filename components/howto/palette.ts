@@ -1,4 +1,4 @@
-import { Colors } from '@/constants/theme';
+import { Colors, Night } from '@/constants/theme';
 
 /**
  * Shared palette for the How-To / guide content system.
@@ -9,28 +9,28 @@ import { Colors } from '@/constants/theme';
  */
 
 export const GUIDE_NIGHT_PALETTE = {
-  bg: '#06090F',
-  surface: '#0C1220',
-  surfaceAlt: '#111C32',
-  border: '#1B2E4A',
-  text: '#EEF3FC',
-  textSub: '#93B4D8',
-  textMuted: '#5A7A9E',
-  accent: '#6AAEFF',
-  primary: '#4FE948',
+  bg: Night.bg,
+  surface: Night.surface,
+  surfaceAlt: Night.surfaceAlt,
+  border: Night.borderStrong,
+  text: Night.text,
+  textSub: Night.textSub,
+  textMuted: Night.textMuted,
+  accent: Night.accent,
+  primary: Night.accent,
 } as const;
 
 export type GuideNightPalette = typeof GUIDE_NIGHT_PALETTE;
 
 export const GUIDE_LIGHT_PALETTE = {
   bg: Colors.background,
-  surface: '#FFFFFF',
-  surfaceAlt: '#F3F5F9',
-  border: '#D8DEE7',
+  surface: Colors.surface,
+  surfaceAlt: Colors.surfaceElevated,
+  border: Colors.border,
   text: Colors.textPrimary,
   textSub: Colors.textSecondary,
   textMuted: Colors.textSubtle,
-  accent: '#4A6A8A',
+  accent: Colors.primary,
 } as const;
 
 export const pickPalette = (nightMode: boolean) =>
@@ -39,15 +39,15 @@ export const pickPalette = (nightMode: boolean) =>
 /** Type scale specific to the guide system. Kept separate from global theme to avoid churn. */
 export const GuideType = {
   arabicSize: 30,
-  arabicLineHeight: 46,
+  arabicLineHeight: 62,
   arabicInlineSize: 23,
-  arabicInlineLineHeight: 36,
-  transliterationSize: 13,
-  transliterationLineHeight: 21,
-  meaningSize: 13.5,
-  meaningLineHeight: 21,
-  bodySize: 13,
-  bodyLineHeight: 20,
-  labelSize: 10.5,
-  labelLetterSpacing: 1.2,
+  arabicInlineLineHeight: 46,
+  transliterationSize: 16,
+  transliterationLineHeight: 26,
+  meaningSize: 16.5,
+  meaningLineHeight: 26,
+  bodySize: 16,
+  bodyLineHeight: 25,
+  labelSize: 13,
+  labelLetterSpacing: 0,
 } as const;

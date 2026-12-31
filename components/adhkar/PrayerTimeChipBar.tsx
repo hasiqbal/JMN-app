@@ -1,15 +1,10 @@
-/**
- * PrayerTimeChipBar.tsx
- * Horizontal scrollable chip bar for selecting a prayer time in the Adhkar screen.
- */
+/** The scrolling row of prayers at the top of the adhkar screen. */
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Colors, Spacing, Radius } from '@/constants/theme';
-import { NIGHT_PALETTE } from '@/constants/nightPalette';
+import { Chip } from '@/components/ui/Choice';
+import { Colors, Night } from '@/constants/theme';
 import { PrayerTimeId, PRAYER_TIMES } from '@/types/duasTypes';
-
-const ADHKAR_ACCENT_GREEN = '#3FAE5A';
 
 interface Props {
   selected: PrayerTimeId;
@@ -18,76 +13,37 @@ interface Props {
 }
 
 export function PrayerTimeChipBar({ selected, onSelect, nightMode }: Props) {
-  const N = nightMode ? NIGHT_PALETTE : null;
+  const strip = React.useRef<ScrollView>(null);
+  const places = React.useRef<Partial<Record<PrayerTimeId, number>>>({});
+  const show = React.useCallback(() => {
+    const x = places.current[selected];
+    if (x !== undefined) strip.current?.scrollTo({ x: Math.max(0, x - 56), animated: false });
+  }, [selected]);
+
+  // Keep the chosen prayer in view, even when it is the last in the row.
+  React.useEffect(show, [show]);
+
   return (
-    <View style={[styles.wrap, N && { backgroundColor: N.surface, borderBottomColor: N.border }]}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-      >
-        {PRAYER_TIMES.map((pt) => {
-          const isActive = selected === pt.id;
-          return (
-            <TouchableOpacity
-              key={pt.id}
-              style={[
-                styles.chip,
-                N && { borderColor: N.border },
-                isActive && { backgroundColor: ADHKAR_ACCENT_GREEN, borderColor: ADHKAR_ACCENT_GREEN },
-              ]}
-              onPress={() => onSelect(pt.id)}
-              activeOpacity={0.8}
-            >
-              <MaterialIcons
-                name={pt.icon as any}
-                size={13}
-                color={isActive ? '#fff' : (N ? N.textSub : Colors.textPrimary)}
-              />
-              <Text
-                style={[
-                  styles.chipText,
-                  N && { color: N.textSub },
-                  isActive && { color: '#fff' },
-                ]}
-              >
-                {pt.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+    <View style={[styles.wrap, nightMode && styles.wrapNight]}>
+      <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={show} contentContainerStyle={styles.scroll}>
+        {PRAYER_TIMES.map((prayer) => (
+          <View key={prayer.id} onLayout={(event) => { places.current[prayer.id] = event.nativeEvent.layout.x; if (prayer.id === selected) show(); }}>
+            <Chip
+              icon={(colour) => <MaterialIcons name={prayer.icon as any} size={18} color={colour} />}
+              label={prayer.label}
+              night={nightMode}
+              onPress={() => onSelect(prayer.id)}
+              selected={selected === prayer.id}
+            />
+          </View>
+        ))}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    backgroundColor: Colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  scroll: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 8,
-    gap: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: Radius.full,
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
+  wrap: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border, backgroundColor: Colors.background },
+  wrapNight: { borderBottomColor: Night.border, backgroundColor: Night.bg },
+  scroll: { gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
 });

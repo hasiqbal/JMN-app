@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 
 import { Colors } from '@/constants/theme';
 import type { NightPaletteType } from './types';
@@ -13,17 +14,17 @@ type Props = {
 };
 
 export function TranslationBlock({ text, scale, night, label = 'Meaning' }: Props) {
-  const fontSize = Math.round(15 * scale);
-  const lineHeight = Math.round(24 * scale);
+  const fontSize = Math.round(16 * scale);
+  const lineHeight = Math.round(25 * scale);
   const wrappedText = React.useMemo(() => addSoftWrapOpportunities(text), [text]);
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, night && { color: night.textMuted }]}>{label}</Text>
+      <Text style={[styles.label, night && { color: night.textSub }]}>{label}</Text>
       <Text
         style={[
           styles.text,
           { fontSize, lineHeight },
-          night && { color: night.textSub },
+          night && { color: night.text },
         ]}
       >
         {wrappedText}
@@ -41,11 +42,10 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   label: {
-    fontSize: 10,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-    fontWeight: '700',
-    color: Colors.textSubtle,
+    fontSize: 14,
+    lineHeight: 19,
+    textAlign: 'center',
+    color: Colors.textSecondary,
   },
   text: {
     textAlign: 'center',

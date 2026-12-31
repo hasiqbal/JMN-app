@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from '@/components/ui/Text';
 
 import { Colors } from '@/constants/theme';
 import type { NightPaletteType } from './types';
@@ -11,8 +12,8 @@ type Props = {
 };
 
 export function ArabicTextBlock({ text, scale, night }: Props) {
-  const fontSize = Math.round(23 * scale);
-  const lineHeight = Math.round(43 * scale);
+  const fontSize = Math.round(24 * scale);
+  const lineHeight = Math.round(48 * scale);
   const safeText = React.useMemo(() => {
     // Strip invisible break markers that can disturb Arabic shaping on iOS.
     let next = text.replace(/[\u200B\uFEFF\u00AD]/g, '');

@@ -31,16 +31,13 @@ import { useDonationFlow } from '@/hooks/useDonationFlow';
 import { useDonationReminder } from '@/hooks/useDonationReminder';
 import { useHomePrayer } from '@/hooks/useHomePrayer';
 import { useHomeWidgetSync } from '@/hooks/useHomeWidgetSync';
-import { findJamaatChange, getNextRow } from '@/services/homePrayerView';
-import { addLondonCalendarDays, getLondonDateParts } from '@/services/londonTime';
-import { getJumuahInfo, getPrayerTimesFromTimetable } from '@/services/prayerService';
+import { nextJamaatChange } from '@/services/jamaatChanges';
+import { getLondonDateParts } from '@/services/londonTime';
 import { tick } from '@/services/touchFeedback';
 import { fetchAnnouncements, type AnnouncementRow } from '@/services/contentService';
 
 const { show, colours } = HOMEPAGE;
 const design = HOMEPAGE.timetableDesign;
-/** How far ahead the prayer sheet looks for a change of jamaat. */
-const CHANGE_DAYS = 45;
 const isLondonNight = (now: Date) => {
   const { hour } = getLondonDateParts(now);
   return hour < 7 || hour >= 19;
@@ -129,36 +126,30 @@ export default function HomeScreen() {
   const openPrayer = useCallback((key: string) => { tick(); setOpenKey(key); }, []);
   const closePrayer = useCallback(() => setOpenKey(null), []);
   // Worked out from the live view, so an open sheet follows new times and a new day.
-  const prayer = useMemo((): PrayerDetails | null => {
+  const prayer = useMemo((): (PrayerDetails & { date: Date | null }) | null => {
     const key = openKey;
     const row = key ? view?.today.rows.find((entry) => entry.key === key) : undefined;
     if (!key || !view || !row) return null;
-    const next = getNextRow(view.today.rows);
-    // Maghrib moves daily with the sunset, and Jummah has its own times, so neither is a "change".
-    const today = new Date();
-    const days = Array.from({ length: CHANGE_DAYS }, (_, i) => addLondonCalendarDays(today, i + 1))
-      .map((date) => ({ date, prayers: getPrayerTimesFromTimetable(date)?.prayers ?? [] }));
-    const change = key === 'Maghrib' || row.secondJamaat ? null : findJamaatChange(key, row.jamaat, days);
-    const week = days.slice(0, 7).flatMap(({ date, prayers }) => {
-      const entry = prayers.find((item) => item.name === key);
-      const jumuah = key === 'Dhuhr' ? getJumuahInfo(date) : null;
-      return entry ? [{
-        day: date.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }),
-        begins: entry.time,
-        jamaats: jumuah ? [jumuah.jamaat1, jumuah.jamaat2] : [entry.iqamah],
-      }] : [];
-    });
+    const change = nextJamaatChange(key, new Date(), row.secondJamaat ? undefined : row.jamaat);
     return {
-      week,
       row,
-      tomorrow: view.tomorrow?.rows.find((entry) => entry.key === key),
-      status: row.state === 'current' ? 'Current prayer' : next?.key === key ? `Next prayer${next.tomorrow ? ', tomorrow' : ''}` : '',
+      date: change?.date ?? null,
       change: change && {
-        time: change.time,
-        day: change.date.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'long' }),
+        from: change.from,
+        to: change.to,
+        day: change.date.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', ''),
       },
     };
   }, [openKey, view]);
+
+  /** Opens the calendar on the day the jamaat changes, or on today, with this prayer marked. */
+  const viewCalendar = useCallback(() => {
+    if (!prayer) return;
+    const { year, month, day } = getLondonDateParts(prayer.date ?? new Date());
+    const date = [year, month, day].map((part) => String(part).padStart(2, '0')).join('-');
+    closePrayer();
+    router.push({ pathname: '/(tabs)/prayer', params: { date, prayer: prayer.row.key, at: String(Date.now()) } });
+  }, [closePrayer, prayer, router]);
 
   // ── Refreshing and scrolling ──
   const [refreshing, setRefreshing] = useState(false);
@@ -256,7 +247,7 @@ export default function HomeScreen() {
       />
 
       <ReminderReader hadith={dailySunnah} nightMode={darkMode} onClose={closeReading} open={reading} verse={dailyQuran} />
-      <PrayerSheet details={prayer} onClose={closePrayer} onReminders={() => { closePrayer(); openSettings(); }} />
+      <PrayerSheet details={prayer} onCalendar={viewCalendar} onClose={closePrayer} onReminders={() => { closePrayer(); openSettings(); }} />
       <DonationSheet {...donation.sheet} palette={palette} />
       <DonationCheckout {...donation.checkout} />
     </View>

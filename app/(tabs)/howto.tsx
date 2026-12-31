@@ -1,7 +1,8 @@
 import React, { useState, useRef, useCallback, useMemo } from 'react';
 import {
+  ActivityIndicator,
+  BackHandler,
   View,
-  Text,
   ScrollView,
   RefreshControl,
   StyleSheet,
@@ -9,13 +10,16 @@ import {
   Modal,
   useWindowDimensions,
 } from 'react-native';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Text } from '@/components/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { useLocalSearchParams } from 'expo-router';
-import { Colors, Spacing, Radius } from '@/constants/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Colors, Fonts, Night, Radius, Spacing, Typography } from '@/constants/theme';
 import type { HowToGuide, HowToSection, HowToStep, HowToStepImage } from '@/howtoguides/types';
 import { useNightMode } from '@/hooks/useNightMode';
 import { fetchHowToGuides } from '@/services/contentService';
@@ -98,15 +102,15 @@ function getParentTileIcon(groupName: string): keyof typeof MaterialIcons.glyphM
 // Night palette used by the screen shell (parent tiles, guide cards, image viewer).
 // Content-level components import their own palette via `pickPalette(nightMode)`.
 const NIGHT = {
-  bg:         '#06090F',
-  surface:    '#0C1220',
-  surfaceAlt: '#111C32',
-  border:     '#1B2E4A',
-  text:       '#EEF3FC',
-  textSub:    '#93B4D8',
-  textMuted:  '#5A7A9E',
-  accent:     '#6AAEFF',
-  primary:    '#4FE948',
+  bg: Night.bg,
+  surface: Night.surface,
+  surfaceAlt: Night.surfaceAlt,
+  border: Night.borderStrong,
+  text: Night.text,
+  textSub: Night.textSub,
+  textMuted: Night.textMuted,
+  accent: Night.accent,
+  primary: Night.accent,
 };
 
 const MATERIAL_ICON_NAME_REGEX = /^[a-z0-9_-]+$/i;
@@ -312,29 +316,6 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
     ],
   }));
 
-  const stripUpdatedLabel = useMemo(
-    () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-    []
-  );
-
-  const renderHowToStrip = () => (
-    <View style={howToStyles.moduleStrip}>
-      <Image
-        source={require('@/assets/images/masjid-logo.png')}
-        style={howToStyles.moduleStripLogo}
-        contentFit="contain"
-        tintColor={undefined}
-      />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[howToStyles.moduleStripMasjid, N && { color: N.primary }]}>JMN</Text>
-        <View style={howToStyles.moduleStripTitleRow}>
-          <Text style={[howToStyles.moduleStripTitle, N && { color: N.text }]}>How To Guides</Text>
-          <Text style={[howToStyles.moduleStripMeta, N && { color: N.textMuted }]}>· Updated {stripUpdatedLabel}</Text>
-        </View>
-      </View>
-    </View>
-  );
-
   const loadRemoteGuides = useCallback(async (asRefresh = false) => {
     if (asRefresh) {
       setRefreshing(true);
@@ -483,6 +464,7 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
     const isOpen = expandedGuide === guide.id;
     const isSalahPilot = true;
     const { english } = splitBilingualTitle(guide.title);
+    const tint = N ? N.accent : Colors.primary;
     const totalSteps = guide.sections.reduce((count, section) => count + section.steps.length, 0);
     const totalImages = guide.sections.reduce(
       (count, section) => count + section.steps.reduce((stepCount, step) => stepCount + (step.images?.length ?? 0), 0),
@@ -511,16 +493,16 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
           onPress={() => handleGuideToggle(guide.id, isOpen)}
           activeOpacity={0.85}
         >
-          <View style={[howToStyles.guideIcon, { backgroundColor: guide.color + '18' }]}>
+          <View style={[howToStyles.guideIcon, { backgroundColor: tint + '18' }]}>
             {MATERIAL_ICON_NAME_REGEX.test(guide.icon) ? (
-              <MaterialIcons name={guide.icon as any} size={20} color={guide.color} />
+              <MaterialIcons name={guide.icon as any} size={20} color={tint} />
             ) : (
-              <Text style={[howToStyles.guideIconSymbol, { color: guide.color }]}>{guide.icon}</Text>
+              <Text style={[howToStyles.guideIconSymbol, { color: tint }]}>{guide.icon}</Text>
             )}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             {english ? <Text style={[howToStyles.guideTitle, N && { color: N.text }]}>{english}</Text> : null}
-            <Text style={[howToStyles.guideSub, N && { color: N.textMuted }]}>{guide.subtitle}</Text>
+            <Text style={[howToStyles.guideSub, N && { color: N.textSub }]}>{guide.subtitle}</Text>
           </View>
           <MaterialIcons name={isOpen ? 'expand-less' : 'chevron-right'} size={20} color={N ? N.textMuted : Colors.textSubtle} />
         </TouchableOpacity>
@@ -532,31 +514,24 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
                 howToStyles.salahPilotHero,
                 N
                   ? { backgroundColor: N.surfaceAlt, borderColor: N.border }
-                  : { backgroundColor: guide.color + '12', borderColor: guide.color + '4A' },
+                  : { backgroundColor: Colors.goldSoft, borderColor: 'transparent' },
               ]}>
-                <View style={howToStyles.salahPilotHeroHeader}>
-                  <Text style={[howToStyles.salahPilotEyebrow, { color: N ? N.accent : guide.color }]}>GUIDED LESSON MODE</Text>
-                  <View style={[howToStyles.salahPilotBadge, { borderColor: guide.color + '66', backgroundColor: guide.color + '18' }]}>
-                    <Text style={[howToStyles.salahPilotBadgeText, { color: guide.color }]}>Focused learning</Text>
-                  </View>
-                </View>
                 <Text style={[howToStyles.salahPilotMeta, N && { color: N.textSub }]}> 
-                  {`${guide.sections.length} sections · ${totalSteps} steps · ${recitationBlocks} recitations${totalImages > 0 ? ` · ${totalImages} visuals` : ''}`}
+                  {`${guide.sections.length} sections · ${totalSteps} steps · ${recitationBlocks} recitations${totalImages > 0 ? ` · ${totalImages} ${totalImages === 1 ? 'picture' : 'pictures'}` : ''}`}
                 </Text>
                 {guide.intro ? (
                   <View style={[
                     howToStyles.salahPilotIntroBand,
-                    { borderLeftColor: guide.color },
                     N
-                      ? { backgroundColor: guide.color + '18' }
-                      : { backgroundColor: guide.color + '14' },
+                      ? { backgroundColor: 'transparent' }
+                      : { backgroundColor: 'transparent' },
                   ]}>
                     <Text style={[howToStyles.introText, N && { color: N.textSub }]}>{guide.intro}</Text>
                   </View>
                 ) : null}
               </View>
             ) : (
-              <View style={[howToStyles.introBand, { borderLeftColor: guide.color }, N && { backgroundColor: guide.color + '15' }]}>
+              <View style={[howToStyles.introBand, { borderLeftColor: tint }, N && { backgroundColor: tint + '15' }]}>
                 <Text style={[howToStyles.introText, N && { color: N.textSub }]}>{guide.intro}</Text>
               </View>
             )}
@@ -567,7 +542,7 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
               return (
                 <View
                   key={secKey}
-                  style={[howToStyles.sectionBlock, isSalahPilot && howToStyles.sectionBlockPilot, N && { borderColor: N.border }]}
+                  style={[howToStyles.sectionBlock, isSalahPilot && howToStyles.sectionBlockPilot, N && { backgroundColor: N.surface, borderColor: N.border }]}
                   onLayout={(e) => {
                     const guideY = guideYRefs.current[guide.id] ?? 0;
                     sectionYRefs.current[secKey] = guideY + e.nativeEvent.layout.y;
@@ -575,7 +550,7 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
                 >
                   <GuideSectionHeading
                     heading={section.heading}
-                    accentColor={guide.color}
+                    accentColor={tint}
                     expanded={secOpen}
                     onToggle={() => handleSectionToggle(secKey)}
                     nightMode={nightMode}
@@ -586,14 +561,14 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
                       howToStyles.salahPilotSectionPreview,
                       N
                         ? { backgroundColor: N.surface }
-                        : { backgroundColor: guide.color + '0D', borderTopColor: guide.color + '3A' },
+                        : { backgroundColor: 'transparent', borderTopColor: Colors.border },
                     ]}>
                       <Text style={[howToStyles.salahPilotSectionMeta, N && { color: N.textMuted }]}>
                         {`${section.steps.length} ${section.steps.length === 1 ? 'step' : 'steps'} in this section`}
                       </Text>
                       {section.steps.slice(0, 2).map((step, index) => (
                         <View key={`${secKey}-preview-${index}`} style={howToStyles.salahPilotPreviewRow}>
-                          <Text style={[howToStyles.salahPilotPreviewBullet, { color: guide.color }]}>•</Text>
+                          <Text style={[howToStyles.salahPilotPreviewBullet, { color: tint }]}>•</Text>
                           <Text numberOfLines={1} style={[howToStyles.salahPilotPreviewText, N && { color: N.textSub }]}>
                             {step.title}
                           </Text>
@@ -603,7 +578,7 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
                   ) : null}
 
                   {secOpen ? (
-                    <View style={howToStyles.stepsContainer}>
+                    <View style={[howToStyles.stepsContainer, N && { backgroundColor: N.surface }]}>
                       {section.steps.map((step: HowToStep, stepIdx: number) => {
                         const isLastStep = stepIdx === section.steps.length - 1;
                         return (
@@ -614,7 +589,7 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
                             blocks={step.blocks}
                             detail={step.detail}
                             note={step.note}
-                            accentColor={guide.color}
+                            accentColor={tint}
                             isLast={isLastStep}
                             nightMode={nightMode}
                             learningMode={isSalahPilot ? 'salah-pilot' : 'default'}
@@ -627,7 +602,7 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
                                     style={[
                                       howToStyles.stepMediaCard,
                                       isSalahPilot && howToStyles.stepMediaCardPilot,
-                                      isSalahPilot && !N && { backgroundColor: guide.color + '0E', borderColor: guide.color + '3F' },
+                                      isSalahPilot && !N && { backgroundColor: '#ffffff', borderColor: Colors.border },
                                       N && { backgroundColor: N.surfaceAlt, borderColor: N.border },
                                     ]}
                                     onPress={() => openImageViewer(photo)}
@@ -641,13 +616,13 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
                                         transition={120}
                                       />
                                       <View style={howToStyles.stepMediaExpandBadge}>
-                                        <MaterialIcons name="zoom-in" size={14} color="#FFFFFF" />
+                                        <MaterialIcons name="zoom-in" size={14} color="#ffffff" />
                                       </View>
                                     </View>
                                     <View style={howToStyles.stepMediaMeta}>
                                       <Text style={[howToStyles.stepMediaCaption, N && { color: N.textSub }]}>{photo.caption}</Text>
                                       <Text style={[howToStyles.stepMediaHint, N && { color: N.textMuted }]}>
-                                        Tap to enlarge, pinch to zoom, drag to pan
+                                        Tap to enlarge
                                       </Text>
                                     </View>
                                   </TouchableOpacity>
@@ -667,16 +642,16 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
               <View style={[
                 howToStyles.notesBlock,
                 isSalahPilot && howToStyles.notesBlockPilot,
-                isSalahPilot && !N && { backgroundColor: guide.color + '10', borderColor: guide.color + '40' },
+                isSalahPilot && !N && { backgroundColor: Colors.goldSoft, borderColor: 'transparent' },
                 N && { backgroundColor: N.surfaceAlt, borderColor: N.border },
               ]}>
                 <View style={howToStyles.notesHeader}>
                   <MaterialIcons name="info-outline" size={14} color={N ? N.textMuted : Colors.textSubtle} />
-                  <Text style={[howToStyles.notesTitle, N && { color: N.textSub }]}>{isSalahPilot ? 'Study Notes' : 'Important Notes'}</Text>
+                  <Text style={[howToStyles.notesTitle, N && { color: N.textSub }]}>{isSalahPilot ? 'Study notes' : 'Important notes'}</Text>
                 </View>
                 {guide.notes.map((note: string, ni: number) => (
                   <View key={ni} style={howToStyles.noteItem}>
-                    <View style={[howToStyles.noteDot, { backgroundColor: guide.color }]} />
+                    <View style={[howToStyles.noteDot, { backgroundColor: tint }]} />
                     <View style={{ flex: 1, gap: 4 }}>
                       <InlineArabicText
                         text={note}
@@ -720,7 +695,7 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
             ) : null}
           </View>
           <TouchableOpacity style={howToStyles.viewerCloseBtn} onPress={closeImageViewer} activeOpacity={0.8}>
-            <MaterialIcons name="close" size={22} color="#FFFFFF" />
+            <MaterialIcons name="close" size={22} color="#ffffff" />
           </TouchableOpacity>
         </View>
 
@@ -753,13 +728,13 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
         <Text style={howToStyles.viewerHint}>Pinch to zoom, drag to pan, and double-tap to reset.</Text>
         <View style={howToStyles.viewerControls}>
           <TouchableOpacity style={howToStyles.viewerControlBtn} onPress={zoomOutImage} activeOpacity={0.8}>
-            <MaterialIcons name="remove" size={22} color="#E8F0FF" />
+            <MaterialIcons name="remove" size={22} color="#f5f3ec" />
           </TouchableOpacity>
           <TouchableOpacity style={[howToStyles.viewerControlBtn, howToStyles.viewerControlBtnPrimary]} onPress={resetImageTransform} activeOpacity={0.8}>
-            <MaterialIcons name="center-focus-weak" size={18} color="#FFFFFF" />
+            <MaterialIcons name="center-focus-weak" size={18} color="#ffffff" />
           </TouchableOpacity>
           <TouchableOpacity style={howToStyles.viewerControlBtn} onPress={zoomInImage} activeOpacity={0.8}>
-            <MaterialIcons name="add" size={22} color="#E8F0FF" />
+            <MaterialIcons name="add" size={22} color="#f5f3ec" />
           </TouchableOpacity>
         </View>
       </View>
@@ -767,8 +742,23 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
     </Modal>
   );
 
+  const leaveGroup = useCallback(() => {
+    setSelectedParentGroup(null);
+    setExpandedGuide(null);
+    setExpandedSection(null);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+
+  // Android's back button leaves the group first, then the screen.
+  useFocusEffect(useCallback(() => {
+    if (!selectedParentGroup) return undefined;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { leaveGroup(); return true; });
+    return () => back.remove();
+  }, [leaveGroup, selectedParentGroup]));
+
   return (
     <>
+      <ScreenHeader night={nightMode} onBack={selectedParentGroup ? leaveGroup : undefined} title={selectedParentGroup ?? 'How-to guides'} />
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
@@ -781,33 +771,16 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
           />
         }
       >
-        {renderHowToStrip()}
-
-        {selectedParentGroup ? (
-          <TouchableOpacity
-            style={howToStyles.backLink}
-            onPress={() => {
-              setSelectedParentGroup(null);
-              setExpandedGuide(null);
-              setExpandedSection(null);
-            }}
-            activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <MaterialIcons name="chevron-left" size={16} color={N ? N.textSub : Colors.primary} />
-            <Text style={[howToStyles.backLinkText, N && { color: N.textSub }]}>Back to categories</Text>
-          </TouchableOpacity>
-        ) : null}
-
-        {loadingRemote ? (
-          <View style={[howToStyles.emptyGroupCard, N && { backgroundColor: N.surface, borderColor: N.border }]}> 
-            <Text style={[howToStyles.emptyGroupText, N && { color: N.textSub }]}>Loading guides...</Text>
+        {loadingRemote && guideCards.length === 0 ? (
+          <View style={howToStyles.message}>
+            <ActivityIndicator color={N ? N.accent : Colors.primary} />
+            <Text style={[howToStyles.emptyGroupText, N && { color: N.textSub }]}>Loading the guides…</Text>
           </View>
         ) : null}
 
         {remoteError ? (
           <View style={[howToStyles.emptyGroupCard, N && { backgroundColor: N.surface, borderColor: N.border }]}> 
-            <Text style={[howToStyles.emptyGroupText, N && { color: N.textSub }]}>Unable to load guides right now.</Text>
+            <Text style={[howToStyles.emptyGroupText, N && { color: N.textSub }]}>The guides could not be loaded. Check your internet, then pull down to try again.</Text>
           </View>
         ) : null}
 
@@ -820,13 +793,13 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
                 <>
                   {startHere.length > 0 ? (
                     <>
-                      <Text style={[howToStyles.sectionLabel, N && { color: N.textSub }]}>Start Here</Text>
+                      <Text style={[howToStyles.sectionLabel, N && { color: N.text }]}>Start here</Text>
                       {startHere.map(renderGuideCard)}
                     </>
                   ) : null}
                   {continueLearning.length > 0 ? (
                     <>
-                      <Text style={[howToStyles.sectionLabel, N && { color: N.textSub }]}>Continue Learning</Text>
+                      <Text style={[howToStyles.sectionLabel, N && { color: N.text }]}>Continue learning</Text>
                       {continueLearning.map(renderGuideCard)}
                     </>
                   ) : null}
@@ -842,7 +815,7 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
           <>
             {parentGroupTiles.length > 0 ? (
               <>
-                <Text style={[howToStyles.sectionLabel, N && { color: N.textSub }]}>Parent Groups</Text>
+                <Text style={[howToStyles.sectionLabel, N && { color: N.text }]}>Choose a topic</Text>
                 <View style={howToStyles.parentTileGrid}>
                   {parentGroupTiles.map((group) => (
                     (() => {
@@ -863,14 +836,16 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
                         style={howToStyles.parentTileBackgroundImage}
                         contentFit="cover"
                       />
-                      <View style={[howToStyles.parentTileOverlay, N && { backgroundColor: 'rgba(6, 9, 15, 0.56)' }]} />
-                      <View style={[howToStyles.parentTileIconWrap, N && { backgroundColor: 'rgba(6, 9, 15, 0.6)', borderColor: `${N.accent}66` }]}>
-                        <MaterialIcons name={getParentTileIcon(visualSourceName)} size={24} color="#FFFFFF" />
+                      <LinearGradient colors={['#0c1f1a33', '#0c1f1a66', '#0c1f1ae6']} locations={[0, 0.45, 1]} style={howToStyles.parentTileOverlay} />
+                      <View style={howToStyles.parentTileIconWrap}>
+                        <MaterialIcons name={getParentTileIcon(visualSourceName)} size={22} color="#ffffff" />
                       </View>
-                      <Text style={howToStyles.parentTileTitle}>{group.name}</Text>
-                      <Text style={howToStyles.parentTileCount}>
-                        {`${group.guides.length} ${group.guides.length === 1 ? 'guide' : 'guides'}`}
-                      </Text>
+                      <View>
+                        <Text maxFontSizeMultiplier={1.3} style={howToStyles.parentTileTitle}>{group.name}</Text>
+                        <Text maxFontSizeMultiplier={1.3} style={howToStyles.parentTileCount}>
+                          {`${group.guides.length} ${group.guides.length === 1 ? 'guide' : 'guides'}`}
+                        </Text>
+                      </View>
                     </TouchableOpacity>
                       );
                     })()
@@ -881,7 +856,7 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
 
             {generalGuides.length > 0 ? (
               <>
-                <Text style={[howToStyles.sectionLabel, N && { color: N.textSub }]}>Other Guides</Text>
+                <Text style={[howToStyles.sectionLabel, N && { color: N.text }]}>Other guides</Text>
                 {generalGuides.map(renderGuideCard)}
               </>
             ) : null}
@@ -903,44 +878,6 @@ function HowToContent({ nightMode }: { nightMode: boolean }) {
 // ── Styles ────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
-  pageHeader: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.sm,
-    paddingBottom: Spacing.md,
-    backgroundColor: Colors.background,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
-  },
-  pageHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  headerLogo: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    backgroundColor: '#fff',
-  },
-  pageMasjidName: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-    letterSpacing: 0.3,
-  },
-  pageTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginTop: 1,
-    letterSpacing: 0.1,
-  },
-  pageSubtitle: {
-    fontSize: 13,
-    fontWeight: '400',
-    color: Colors.textSubtle,
-    marginTop: 2,
-  },
 });
 
 const howToStyles = StyleSheet.create({
@@ -950,60 +887,7 @@ const howToStyles = StyleSheet.create({
     paddingTop: Spacing.sm,
     gap: Spacing.sm,
   },
-  moduleStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 2,
-    paddingVertical: 4,
-  },
-  moduleStripLogo: {
-    width: 28,
-    height: 28,
-    borderRadius: Radius.sm,
-    backgroundColor: '#FFFFFF',
-  },
-  moduleStripMasjid: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.primary,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  moduleStripTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
-    columnGap: 6,
-  },
-  moduleStripTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  moduleStripMeta: {
-    fontSize: 11,
-    fontWeight: '400',
-    color: Colors.textSubtle,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.primary,
-    marginTop: 10,
-    marginBottom: 2,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  backLink: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    alignSelf: 'flex-start',
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-    marginTop: -4,
-    marginBottom: 0,
-  },
-  backLinkText: { fontSize: 13, fontWeight: '500', color: Colors.primary },
+  sectionLabel: { ...Typography.titleLarge, color: Colors.forest, marginTop: 12, marginBottom: 4 },
   parentTileGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1019,7 +903,7 @@ const howToStyles = StyleSheet.create({
     padding: Spacing.md,
     justifyContent: 'space-between',
     overflow: 'hidden',
-    backgroundColor: '#16263A',
+    backgroundColor: '#1a2b25',
     position: 'relative',
   },
   parentTileBackgroundImage: {
@@ -1027,7 +911,7 @@ const howToStyles = StyleSheet.create({
   },
   parentTileOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(10, 18, 30, 0.48)',
+    backgroundColor: 'rgba(13,22,19,0.48)',
   },
   parentTileIconWrap: {
     width: 44,
@@ -1035,12 +919,13 @@ const howToStyles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(10, 18, 30, 0.55)',
+    backgroundColor: 'rgba(13,22,19,0.55)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: 'rgba(255,255,255,0.25)',
   },
-  parentTileTitle: { fontSize: 16, fontWeight: '700', color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 2 } },
-  parentTileCount: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.9)' },
+  parentTileTitle: { fontFamily: Fonts.heading, fontSize: 20, lineHeight: 27, color: '#ffffff' },
+  parentTileCount: { fontSize: 14.5, lineHeight: 20, color: '#ffffff' },
+  message: { alignItems: 'stretch', gap: 12, paddingVertical: 56 },
   emptyGroupCard: {
     backgroundColor: Colors.surface,
     borderWidth: 1,
@@ -1048,38 +933,7 @@ const howToStyles = StyleSheet.create({
     borderRadius: Radius.md,
     padding: Spacing.md,
   },
-  emptyGroupText: { fontSize: 13, color: Colors.textSecondary },
-  groupBlock: { gap: Spacing.sm },
-  groupHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: Colors.surfaceAlt, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border,
-    paddingHorizontal: 12, paddingVertical: 10,
-  },
-  groupTitle: { flex: 1, fontSize: 13, fontWeight: '700', color: Colors.textPrimary },
-  headerBand: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: Colors.surface, borderRadius: Radius.lg,
-    padding: Spacing.md, borderWidth: 1, borderColor: Colors.border, marginBottom: 2,
-  },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: Colors.textPrimary, letterSpacing: 0.1 },
-  headerSub: { fontSize: 13, fontWeight: '400', color: Colors.textSecondary, marginTop: 4, lineHeight: 18 },
-  headerMeta: { fontSize: 11, fontWeight: '500', color: Colors.textSubtle, marginTop: 4, letterSpacing: 0.3 },
-  introCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.border,
-    padding: Spacing.md,
-  },
-  introIcon: {
-    width: 40, height: 40, borderRadius: Radius.md,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: Colors.primarySoft,
-  },
-  introTitle: { fontSize: 16, fontWeight: '700', color: Colors.textPrimary, letterSpacing: 0.1 },
-  introSub: { fontSize: 13, fontWeight: '400', color: Colors.textSecondary, marginTop: 3, lineHeight: 18 },
-  introMeta: { fontSize: 11, fontWeight: '500', color: Colors.textSubtle, marginTop: 4, letterSpacing: 0.3 },
+  emptyGroupText: { fontSize: 16, lineHeight: 23, color: Colors.textSecondary, textAlign: 'center' },
   guideCard: {
     backgroundColor: Colors.surface, borderRadius: Radius.lg,
     borderWidth: 1, borderColor: Colors.border,
@@ -1087,8 +941,8 @@ const howToStyles = StyleSheet.create({
   },
   salahPilotGuideCard: {
     borderRadius: Radius.xl,
-    borderColor: '#CBDDCE',
-    backgroundColor: '#FBFEFC',
+    borderColor: '#e3ebe1',
+    backgroundColor: '#fbf8ef',
   },
   guideHeader: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
@@ -1103,285 +957,57 @@ const howToStyles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 24,
   },
-  guideTitle: { fontSize: 15, fontWeight: '700', color: Colors.textPrimary, letterSpacing: 0.1, lineHeight: 20 },
-  guideSub: { fontSize: 11, fontWeight: '500', color: Colors.textSubtle, marginTop: 3, letterSpacing: 0.2 },
+  guideTitle: { fontSize: 17, fontWeight: '600', color: Colors.textPrimary, lineHeight: 24 },
+  guideSub: { fontSize: 15, color: Colors.textSecondary, marginTop: 3, lineHeight: 21 },
   guideBody: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.md, gap: 14 },
   salahPilotHero: {
     borderWidth: 1,
-    borderColor: '#CFE0D2',
+    borderColor: '#e3ebe1',
     borderRadius: Radius.md,
-    backgroundColor: '#F7FBF8',
+    backgroundColor: '#fbf8ef',
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 8,
   },
-  salahPilotHeroHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  salahPilotEyebrow: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.15,
-    color: '#2D6A47',
-  },
-  salahPilotBadge: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  salahPilotBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.2,
-  },
-  salahPilotMeta: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: '#436253',
-  },
-  salahPilotIntroBand: {
-    borderLeftWidth: 4,
-    borderRadius: 8,
-    backgroundColor: '#EDF8F0',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
+  salahPilotMeta: { fontSize: 14.5, lineHeight: 20, color: Colors.textSecondary },
+  salahPilotIntroBand: { paddingTop: 2 },
   introBand: {
     borderLeftWidth: 4, borderRadius: 8,
     backgroundColor: Colors.primarySoft,
     paddingVertical: 12, paddingHorizontal: 14, marginBottom: 2,
   },
-  introText: { fontSize: 14, fontWeight: '400', lineHeight: 22, color: Colors.textSecondary },
+  introText: { fontSize: 16, lineHeight: 24, color: Colors.textPrimary },
   sectionBlock: {
     borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, overflow: 'hidden',
   },
   sectionBlockPilot: {
     borderRadius: Radius.lg,
-    borderColor: '#D0E0D2',
-    backgroundColor: '#FCFEFC',
+    borderColor: '#e3ebe1',
+    backgroundColor: '#fbf8ef',
   },
   salahPilotSectionPreview: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#D8E7DA',
-    backgroundColor: '#F3FAF5',
+    borderTopColor: '#e3ebe1',
+    backgroundColor: '#fbf8ef',
     paddingHorizontal: 12,
     paddingVertical: 8,
     gap: 5,
   },
-  salahPilotSectionMeta: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#6A8073',
-  },
+  salahPilotSectionMeta: { fontSize: 14.5, lineHeight: 20, color: Colors.textSecondary },
   salahPilotPreviewRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   salahPilotPreviewBullet: {
-    fontSize: 12,
-    lineHeight: 14,
-  },
-  salahPilotPreviewText: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#476154',
-  },
-  sectionHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: Colors.surfaceAlt,
-    paddingHorizontal: 14, paddingVertical: 12,
-  },
-  sectionBullet: { width: 8, height: 8, borderRadius: 4 },
-  sectionTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: Colors.textPrimary, letterSpacing: 0.1 },
-  stepsContainer: { paddingHorizontal: 14, paddingVertical: 4, gap: 2 },
-  stepRow: {
-    flexDirection: 'row', gap: 12, alignItems: 'flex-start',
-    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.border,
-  },
-  stepRowLast: { borderBottomWidth: 0 },
-  stepNum: {
-    width: 26, height: 26, borderRadius: 13,
-    alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1,
-  },
-  stepNumText: { fontSize: 12, fontWeight: '800', color: '#fff' },
-  stepTitle: { fontSize: 14, fontWeight: '700', color: Colors.textPrimary, lineHeight: 20, letterSpacing: 0.1 },
-  stepDetailWrap: { gap: 8 },
-  warningDetailWrap: {
-    borderWidth: 1,
-    borderRadius: Radius.sm,
-    padding: 10,
-  },
-  detailChunk: { gap: 6 },
-  stepDetail: { fontSize: 13, fontWeight: '400', lineHeight: 20, color: Colors.textSecondary },
-  arabicInline: {
-    fontFamily: 'IndopakNastaleeq',
-    fontSize: 23,
-    lineHeight: 36,
-    color: '#131B2B',
-  },
-  // ── Devotional block (unified for both structured verse + plain arabic panel) ──
-  devotionalBlock: {
-    borderWidth: 1,
-    borderColor: '#D8DEE7',
-    borderRadius: Radius.lg,
-    backgroundColor: '#FFFFFF',
-    overflow: 'hidden',
-  },
-  devotionalLabelWrap: {
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E3E7ED',
-  },
-  devotionalLabel: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    color: '#8B95A3',
-  },
-  arabicZone: {
-    paddingHorizontal: 18,
-    paddingVertical: 22,
-    gap: 10,
-    backgroundColor: '#FFFFFF',
-  },
-  arabicZoneText: {
-    fontFamily: 'IndopakNastaleeq',
-    writingDirection: 'rtl',
-    textAlign: 'center',
-    fontSize: 30,
-    lineHeight: 46,
-    color: '#0E1726',
-  },
-  translitZone: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E3E7ED',
-    backgroundColor: '#F3F5F9',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    gap: 4,
-  },
-  translitZoneText: {
-    fontSize: 13,
-    lineHeight: 21,
-    color: '#546578',
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
-  meaningZone: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E3E7ED',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    gap: 4,
-  },
-  meaningLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    color: '#8B95A3',
-    marginBottom: 2,
-  },
-  meaningText: {
     fontSize: 13.5,
-    lineHeight: 21,
-    color: '#2F3B34',
-    textAlign: 'left',
-  },
-  // ── Guidance callout (Note:/Tip:/Important:/…) ──
-  guidanceCallout: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    backgroundColor: '#F1F5FA',
-    borderWidth: 1,
-    borderColor: '#D9E3EE',
-    borderLeftWidth: 3,
-    borderLeftColor: '#6A8AAE',
-    borderRadius: Radius.sm,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  guidanceIconWrap: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    marginTop: 1,
-  },
-  guidanceLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
-    color: '#4A6A8A',
-  },
-  guidanceBody: {
-    fontSize: 13,
     lineHeight: 19,
-    color: '#243240',
   },
+  salahPilotPreviewText: { flex: 1, fontSize: 15, lineHeight: 21, color: Colors.textPrimary },
+  stepsContainer: { paddingHorizontal: 14, paddingVertical: 4, gap: 2 },
+  // ── Devotional block (unified for both structured verse + plain arabic panel) ──
+  // ── Guidance callout (Note:/Tip:/Important:/…) ──
   // ── Legacy styles kept for backward compatibility ──
-  arabicPanel: {
-    backgroundColor: '#ECEFF3',
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: '#D2D8E2',
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    gap: 6,
-  },
-  arabicLineWrap: { gap: 4 },
-  arabicPanelText: {
-    fontFamily: 'IndopakNastaleeq',
-    writingDirection: 'rtl',
-    textAlign: 'center',
-    fontSize: 28,
-    lineHeight: 38,
-    color: '#121A2A',
-  },
-  transliterationText: {
-    fontSize: 12,
-    lineHeight: 20,
-    color: '#4E617D',
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
-  verseStack: {
-    borderWidth: 1,
-    borderColor: '#D2D8E2',
-    borderRadius: Radius.lg,
-    backgroundColor: '#ECEFF3',
-    overflow: 'hidden',
-  },
-  versePairRow: {
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    gap: 5,
-  },
-  versePairRowBorder: {
-    borderTopWidth: 1,
-    borderTopColor: '#D2D8E2',
-  },
-  verseTranslationText: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: '#2F3B34',
-    textAlign: 'left',
-  },
-  noteBand: {
-    borderLeftWidth: 3, borderRadius: 6,
-    backgroundColor: Colors.primarySoft, paddingVertical: 8, paddingHorizontal: 10, marginTop: 6,
-  },
-  noteText: { fontSize: 12, fontWeight: '500', lineHeight: 18 },
   stepMediaList: { gap: 10, marginTop: 6 },
   stepMediaCard: {
     borderWidth: 1,
@@ -1392,13 +1018,13 @@ const howToStyles = StyleSheet.create({
   },
   stepMediaCardPilot: {
     borderRadius: Radius.lg,
-    borderColor: '#CADDCD',
-    backgroundColor: '#F7FBF8',
+    borderColor: '#e3ebe1',
+    backgroundColor: '#fbf8ef',
   },
   stepMediaImage: {
     width: '100%',
     aspectRatio: 16 / 9,
-    backgroundColor: '#E6ECE8',
+    backgroundColor: '#e3ebe1',
   },
   stepMediaImageWrap: {
     position: 'relative',
@@ -1412,22 +1038,17 @@ const howToStyles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(12, 22, 36, 0.78)',
+    backgroundColor: 'rgba(18,32,27,0.78)',
   },
   stepMediaMeta: {
     paddingHorizontal: 10,
     paddingVertical: 8,
     gap: 2,
   },
-  stepMediaCaption: {
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 17,
-    color: Colors.textPrimary,
-  },
+  stepMediaCaption: { fontSize: 15, fontWeight: '500', lineHeight: 21, color: Colors.textPrimary },
   stepMediaHint: {
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
     color: Colors.textSubtle,
     fontStyle: 'italic',
   },
@@ -1436,7 +1057,7 @@ const howToStyles = StyleSheet.create({
   },
   viewerBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(4, 8, 18, 0.96)',
+    backgroundColor: 'rgba(0,0,0,0.96)',
     paddingTop: 48,
     paddingBottom: 26,
     paddingHorizontal: 12,
@@ -1452,14 +1073,14 @@ const howToStyles = StyleSheet.create({
     minHeight: 46,
   },
   viewerTitle: {
-    color: '#F6FAFF',
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 21,
   },
   viewerSource: {
-    color: '#93A8C5',
-    fontSize: 11,
+    color: '#9ad3bb',
+    fontSize: 13,
     marginTop: 2,
   },
   viewerCloseBtn: {
@@ -1484,12 +1105,12 @@ const howToStyles = StyleSheet.create({
   },
   viewerImageFrame: {
     borderRadius: Radius.md,
-    backgroundColor: '#0F1A2D',
+    backgroundColor: '#12201b',
     overflow: 'hidden',
   },
   viewerHint: {
-    color: '#BFD0E8',
-    fontSize: 12,
+    color: '#dcd8ca',
+    fontSize: 13.5,
     textAlign: 'center',
   },
   viewerControls: {
@@ -1510,8 +1131,8 @@ const howToStyles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.22)',
   },
   viewerControlBtnPrimary: {
-    backgroundColor: 'rgba(106,174,255,0.34)',
-    borderColor: 'rgba(106,174,255,0.65)',
+    backgroundColor: 'rgba(154,211,187,0.34)',
+    borderColor: 'rgba(154,211,187,0.65)',
   },
   notesBlock: {
     backgroundColor: Colors.surfaceAlt, borderRadius: Radius.md,
@@ -1520,19 +1141,19 @@ const howToStyles = StyleSheet.create({
   notesBlockPilot: {
     borderRadius: Radius.lg,
     paddingVertical: 10,
-    borderColor: '#CFE0D2',
-    backgroundColor: '#F6FBF7',
+    borderColor: '#e3ebe1',
+    backgroundColor: '#fbf8ef',
   },
   notesHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-  notesTitle: { fontSize: 12, fontWeight: '700', color: Colors.textSubtle, letterSpacing: 0.6, textTransform: 'uppercase' },
+  notesTitle: { fontSize: 13.5, fontWeight: '600', color: Colors.textSubtle, },
   noteItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   noteDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0 },
-  noteItemText: { fontSize: 13, fontWeight: '400', lineHeight: 19, color: Colors.textSecondary, flex: 1 },
-  noteTransliterationText: { fontSize: 11, lineHeight: 16, fontStyle: 'italic', color: Colors.textSubtle },
+  noteItemText: { fontSize: 14.5, fontWeight: '400', lineHeight: 21, color: Colors.textSecondary, flex: 1 },
+  noteTransliterationText: { fontSize: 13, lineHeight: 18, fontStyle: 'italic', color: Colors.textSubtle },
   disclaimer: {
     flexDirection: 'row', gap: 8, alignItems: 'flex-start',
     backgroundColor: Colors.surface, borderRadius: Radius.md,
     borderWidth: 1, borderColor: Colors.border, padding: 12, marginTop: 4,
   },
-  disclaimerText: { flex: 1, fontSize: 11, fontWeight: '400', lineHeight: 17, color: Colors.textSubtle },
+  disclaimerText: { flex: 1, fontSize: 13, fontWeight: '400', lineHeight: 18, color: Colors.textSubtle },
 });

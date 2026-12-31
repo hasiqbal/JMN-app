@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 
 import { Colors } from '@/constants/theme';
 import type { NightPaletteType } from './types';
@@ -38,11 +39,11 @@ export function UrduBlock({ text, scale, night }: Props) {
     const restored = restoreCollapsedUrduLineBreaks(glyphs);
     return addSoftWrapOpportunities(restored);
   }, [text]);
-  const fontSize = Math.round(17 * scale);
-  const lineHeight = Math.round(31 * scale);
+  const fontSize = Math.round(18 * scale);
+  const lineHeight = Math.round(40 * scale);
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.label, night && { color: night.textMuted }]}>اردو</Text>
+      <Text style={[styles.label, night && { color: night.textSub }]}>اردو</Text>
       <Text
         style={[
           styles.text,
@@ -65,10 +66,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   label: {
-    fontSize: 11,
-    letterSpacing: 0.4,
-    fontWeight: '600',
-    color: Colors.textSubtle,
+    fontSize: 15,
+    lineHeight: 32,
+    color: Colors.textSecondary,
     fontFamily: 'UrduNastaliq',
   },
   text: {

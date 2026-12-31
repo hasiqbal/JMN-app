@@ -5,16 +5,16 @@ import { StyleSheet } from 'react-native';
 
 // ── Night palette (inline — mirrors NIGHT_PALETTE from constants/nightPalette.ts) ────
 const NIGHT = {
-  bg:         '#06090F',   // Deep space navy
-  surface:    '#0C1220',   // Card surface
-  surfaceAlt: '#111C32',   // Elevated surface
-  border:     '#1B2E4A',   // Refined border
-  text:       '#EEF3FC',   // Bright moonlight white
-  textSub:    '#93B4D8',   // Clear blue-grey
-  textMuted:  '#5A7A9E',   // Readable muted
-  accent:     '#6AAEFF',   // Bright sky blue
-  primary:    '#4FE948',   // Primary green
-  chip:       '#0A1A35',   // Chip bg
+  bg:         '#000000',   // Deep space navy
+  surface:    '#0d1613',   // Card surface
+  surfaceAlt: '#1a2b25',   // Elevated surface
+  border:     '#17413a',   // Refined border
+  text:       '#f5f3ec',   // Bright moonlight white
+  textSub:    '#9ad3bb',   // Clear blue-grey
+  textMuted:  '#1f6852',   // Readable muted
+  accent:     '#9ad3bb',   // Bright sky blue
+  primary:    '#9ad3bb',   // Primary green
+  chip:       '#1a2b25',   // Chip bg
 };
 
 
@@ -34,7 +34,7 @@ const ysPdfSt = StyleSheet.create({
   pageCard: {
     borderRadius: 3,
     overflow: 'hidden',
-    boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.20)',
+    boxShadow: '0px 4px 10px rgba(0,0,0,0.20)',
     elevation: 6,
     position: 'relative',
   },
@@ -59,7 +59,7 @@ const ysPdfSt = StyleSheet.create({
   transBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     paddingHorizontal: 11, paddingVertical: 7,
-    borderRadius: 999, borderWidth: 1.5, borderColor: '#0D6E4A',
+    borderRadius: 999, borderWidth: 1.5, borderColor: '#1f6852',
   },
   transBtnText: { fontSize: 12, fontWeight: '700' },
   // Translation panel

@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
   Modal,
@@ -12,16 +10,23 @@ import {
   Linking,
   useWindowDimensions,
 } from 'react-native';
+import CalendarDays from 'lucide-react-native/dist/esm/icons/calendar-days';
+import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
+import Clock from 'lucide-react-native/dist/esm/icons/clock';
+import ExternalLink from 'lucide-react-native/dist/esm/icons/external-link';
+import UserRound from 'lucide-react-native/dist/esm/icons/user-round';
+import X from 'lucide-react-native/dist/esm/icons/x';
+import { Chip, Segments } from '@/components/ui/Choice';
+import { HeaderButton, ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Text } from '@/components/ui/Text';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import RenderHtml from 'react-native-render-html';
-import { Colors, Spacing, Radius, Typography } from '@/constants/theme';
+import { Colors, Fonts, Night, Radius, Typography } from '@/constants/theme';
 import {
   MOCK_EVENTS,
   MasjidEvent,
-  getEventCategoryColor,
   getEventCategoryLabel,
 } from '@/services/eventsService';
 import {
@@ -35,56 +40,27 @@ type LanguageMode = 'en' | 'ur';
 
 const EVENTS_LANGUAGE_STORAGE_KEY = '@events_language_mode_v1';
 
-const LANGUAGE_LABELS: Record<LanguageMode, string> = {
-  en: 'English',
-  ur: 'اردو',
-};
+const LANGUAGES = [
+  { value: 'en', label: 'English' },
+  { value: 'ur', label: 'اردو', urdu: true },
+] as const;
 
-const ANNOUNCEMENT_TYPE_OPTIONS = [
-  'Urgent',
-  'Jalsa',
-  'Public Safety',
-  'Class',
-  'Special',
-  'Ramadan',
-  'Eid',
-  'Jumuah',
-  'Lecture',
-  'Workshop',
-  'Community',
-  'Youth',
-  'Funeral',
-  'Nikah',
-];
+const HTML_FONTS = [Fonts.regular, Fonts.semibold, 'UrduNastaliq', 'UrduNastaliqBold'];
 
-const NIGHT = {
-  bg:         '#0A0F1E',
-  surface:    '#121929',
-  surfaceAlt: '#192338',
-  border:     '#1E2D47',
-  text:       '#EEF3FC',
-  textSub:    '#93B4D8',
-  textMuted:  '#5A7A9E',
-  accent:     '#6AAEFF',
-  primary:    '#4FE948',
-  warning:    '#E8BB64',
-  danger:     '#FF8A8A',
-};
+/** A post this old, unless pinned, sits under "Earlier notices" so it isn't taken for news. */
+const EARLIER_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
 
-const CATEGORY_COLORS: Record<string, string> = {
-  General:   '#4FE948',
-  Prayer:    '#3949AB',
-  Event:     '#B8860B',
-  Closure:   '#C62828',
-  Reminder:  '#6A1B9A',
-  "Jumu'ah": '#E65100',
-  Urgent:    '#D32F2F',
-  Jalsa:     '#1E88E5',
-  Class:     '#2E7D32',
-};
+function isEarlier(announcement: AnnouncementRow): boolean {
+  const published = Date.parse(announcement.published_at || '');
+  return !announcement.pinned && Number.isFinite(published) && Date.now() - published > EARLIER_AFTER_MS;
+}
 
-function getCategoryColor(cat: string) {
-  return CATEGORY_COLORS[cat] ?? Colors.primary;
+/** The portal's posts mark bold words with single asterisks. */
+function boldParts(value: string): { text: string; bold: boolean }[] {
+  return value.split(/(\*[^*\n]+\*)/).filter(Boolean).map((part) => {
+    const bold = part.length > 2 && part.startsWith('*') && part.endsWith('*');
+    return { text: bold ? part.slice(1, -1) : part, bold };
+  });
 }
 
 function asTrimmed(value: string | null | undefined): string {
@@ -125,20 +101,14 @@ function splitAnnouncementTimeEntries(value: string | null | undefined): string[
 }
 
 function formatSimpleTimeForDisplay(value: string): string {
-  const plain = value.match(/^(\d{1,2}):(\d{2})$/);
-  if (plain) {
-    const hour24 = Number(plain[1]);
-    const minute = plain[2];
-    const suffix = hour24 >= 12 ? 'PM' : 'AM';
-    const hour12 = hour24 % 12 || 12;
-    return `${hour12}:${minute} ${suffix}`;
-  }
+  const plain = value.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (plain) return `${plain[1].padStart(2, '0')}:${plain[2]}`;
 
   const range = value.match(/^(.*?)\s*[-\u2013]\s*(.*?)$/);
   if (range) {
     const start = formatSimpleTimeForDisplay(range[1].trim());
     const end = formatSimpleTimeForDisplay(range[2].trim());
-    return `${start} - ${end}`;
+    return `${start} – ${end}`;
   }
 
   return value;
@@ -146,7 +116,8 @@ function formatSimpleTimeForDisplay(value: string): string {
 
 function getAnnouncementType(announcement: AnnouncementRow): string {
   const value = asTrimmed(announcement.type ?? announcement.category);
-  return value || 'General';
+  // The portal calls it "Jumuah"; the app says "Jummah" everywhere.
+  return value === 'Jumuah' ? 'Jummah' : value || 'General';
 }
 
 function isEventTaggedAnnouncement(announcement: AnnouncementRow): boolean {
@@ -178,8 +149,8 @@ function getAnnouncementBodyHtml(announcement: AnnouncementRow, languageMode: La
     : asTrimmed(announcement.body_html ?? announcement.body);
 
   if (!source) return null;
-  if (containsHtml(source)) return source;
-  return `<p>${escapeHtml(source).replace(/\n/g, '<br />')}</p>`;
+  const html = containsHtml(source) ? source : `<p>${escapeHtml(source).replace(/\n/g, '<br />')}</p>`;
+  return html.replace(/\*([^*<>\n]+)\*/g, '<strong>$1</strong>');
 }
 
 function formatAnnouncementDate(announcement: AnnouncementRow): string {
@@ -187,7 +158,7 @@ function formatAnnouncementDate(announcement: AnnouncementRow): string {
   if (!Number.isFinite(published)) return 'Unknown date';
   return new Date(published).toLocaleDateString('en-GB', {
     day: 'numeric',
-    month: 'short',
+    month: 'long',
     year: 'numeric',
   });
 }
@@ -296,13 +267,9 @@ export default function EventsScreen() {
   }, [loadAnnouncements]);
 
   const typeOptions = useMemo(() => {
-    const optionSet = new Set<string>(['All', ...ANNOUNCEMENT_TYPE_OPTIONS]);
-    for (const event of MOCK_EVENTS) {
-      optionSet.add(getEventCategoryLabel(event.category));
-    }
-    for (const ann of announcements) {
-      optionSet.add(getAnnouncementType(ann));
-    }
+    const optionSet = new Set<string>(['All']);
+    for (const event of MOCK_EVENTS) optionSet.add(getEventCategoryLabel(event.category));
+    for (const ann of announcements) optionSet.add(getAnnouncementType(ann));
     return Array.from(optionSet);
   }, [announcements]);
 
@@ -311,12 +278,16 @@ export default function EventsScreen() {
     return announcements.filter((ann) => getAnnouncementType(ann) === selectedType);
   }, [announcements, selectedType]);
 
-  const filteredEventAnnouncements = useMemo(() => {
-    return filteredAnnouncements.filter((ann) => isEventTaggedAnnouncement(ann));
-  }, [filteredAnnouncements]);
-
-  const filteredAnnouncementPosts = useMemo(() => {
-    return filteredAnnouncements.filter((ann) => !isEventTaggedAnnouncement(ann));
+  const sections = useMemo(() => {
+    const current = filteredAnnouncements.filter((ann) => !isEarlier(ann));
+    const pinned = current.filter((ann) => ann.pinned);
+    const rest = current.filter((ann) => !ann.pinned);
+    return [
+      { title: 'Pinned', rows: pinned },
+      { title: 'Events', rows: rest.filter(isEventTaggedAnnouncement) },
+      { title: 'Announcements', rows: rest.filter((ann) => !isEventTaggedAnnouncement(ann)) },
+      { title: 'Earlier notices', rows: filteredAnnouncements.filter(isEarlier) },
+    ].filter((section) => section.rows.length > 0);
   }, [filteredAnnouncements]);
 
   const filteredEvents = useMemo(() => {
@@ -324,578 +295,205 @@ export default function EventsScreen() {
     return MOCK_EVENTS.filter((event) => getEventCategoryLabel(event.category) === selectedType);
   }, [selectedType]);
 
-  const N = nightMode ? NIGHT : null;
+  const night = nightMode;
   const bannerMessage = annError ?? annNotice;
-  const isErrorBanner = Boolean(annError);
-  const isOffline = Boolean(annMeta?.fromCache);
+  const updated = lastFetched
+    ? `${annMeta?.fromCache ? 'Saved copy from' : 'Updated'} ${new Date(lastFetched).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+    : undefined;
+  const empty = filteredAnnouncements.length === 0 && filteredEvents.length === 0;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }, N && { backgroundColor: N.bg }]}> 
-      <View style={[styles.header, N && { backgroundColor: N.surface, borderBottomColor: N.border }]}> 
-        <View style={styles.headerLeft}>
-          <Image
-            source={require('@/assets/images/masjid-logo.png')}
-            style={styles.headerLogo}
-            contentFit="contain"
-          />
-          <View style={styles.headerTitleWrap}>
-            <Text style={[styles.headerMasjidName, N && { color: '#4FE948' }]}>Events & Announcements</Text>
-            {announcements.length > 0 ? (
-              <View style={[styles.tabBadge, N && { backgroundColor: N.accent }]}> 
-                <Text style={styles.tabBadgeText}>{announcements.length}</Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-        <View style={styles.tabMetaWrap}>
-          <Text style={[styles.tabMetaText, N && { color: N.textMuted }]}> 
-            Updated {lastFetched ? new Date(lastFetched).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '--:--'}
-          </Text>
-          {isOffline ? (
-            <View style={[styles.offlinePill, N && { backgroundColor: N.surfaceAlt, borderColor: N.warning + '66' }]}> 
-              <MaterialIcons name="cloud-off" size={11} color={N ? N.warning : '#8A6A2D'} />
-              <Text style={[styles.offlinePillText, N && { color: N.warning }]}>Offline cache</Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
-
+    <View style={[styles.screen, night && styles.screenNight, { paddingTop: insets.top }]}>
+      <ScreenHeader title="Events and announcements" night={night} />
       <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, N && { backgroundColor: N.bg }]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing || loadingAnn}
-            onRefresh={onPullRefresh}
-            tintColor={N ? N.primary : Colors.primary}
-          />
-        }
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl onRefresh={onPullRefresh} refreshing={refreshing} tintColor={Colors.gold} />}
       >
-        <View style={[styles.controlsWrap, N && { backgroundColor: N.surface, borderColor: N.border }]}>
-          <View style={styles.controlsLanguageChipRow}>
-            {(['en', 'ur'] as LanguageMode[]).map((mode) => {
-              const active = languageMode === mode;
-              return (
-                <TouchableOpacity
-                  key={mode}
-                  onPress={() => setLanguageMode(mode)}
-                  style={[
-                    styles.controlsLanguageBtn,
-                    mode === 'ur' && styles.controlsLanguageBtnUrdu,
-                    N && !active && { backgroundColor: N.surfaceAlt, borderColor: N.border },
-                    active && [styles.controlsLanguageBtnActive, N && { backgroundColor: N.accent + '22', borderColor: N.accent }],
-                  ]}
-                  activeOpacity={0.85}
-                >
-                  <Text
-                    style={[
-                      styles.controlsLanguageBtnText,
-                      mode === 'ur' && styles.controlsLanguageBtnTextUrdu,
-                      N && { color: N.textSub },
-                      active && [styles.controlsLanguageBtnTextActive, N && { color: N.accent }],
-                    ]}
-                  >
-                    {LANGUAGE_LABELS[mode]}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+        <Segments
+          night={night}
+          onChange={setLanguageMode}
+          options={LANGUAGES}
+          value={languageMode}
+        />
 
-          <View style={[styles.controlsDivider, N && { backgroundColor: N.border }]} />
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.typeScroll}
-            contentContainerStyle={styles.typeScrollContent}
-          >
-            {typeOptions.map((type) => {
-              const active = selectedType === type;
-              return (
-                <TouchableOpacity
-                  key={type}
-                  style={[
-                    styles.typeChip,
-                    N && { borderColor: N.border, backgroundColor: N.surfaceAlt },
-                    active && [styles.typeChipActive, N && { borderColor: N.accent, backgroundColor: N.accent + '22' }],
-                  ]}
-                  onPress={() => setSelectedType(type)}
-                  activeOpacity={0.82}
-                >
-                  <Text style={[
-                    styles.typeChipText,
-                    N && { color: N.textSub },
-                    active && [styles.typeChipTextActive, N && { color: N.accent }],
-                  ]}>
-                    {type}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+        {typeOptions.length > 2 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.types} contentContainerStyle={styles.typesRow}>
+            {typeOptions.map((type) => <Chip key={type} label={type} night={night} onPress={() => setSelectedType(type)} selected={selectedType === type} />)}
           </ScrollView>
-        </View>
+        ) : null}
 
         {bannerMessage ? (
-          <View
-            style={[
-              styles.banner,
-              isErrorBanner ? styles.bannerError : styles.bannerInfo,
-              N && (isErrorBanner
-                ? { borderColor: N.danger + '66', backgroundColor: '#2A1216' }
-                : { borderColor: N.warning + '66', backgroundColor: '#241E12' }),
-            ]}
-          >
-            <Text style={[styles.bannerText, N && { color: N.textSub }]}>{bannerMessage}</Text>
-            <TouchableOpacity
-              style={[styles.bannerRetry, N && { borderColor: N.accent }]}
-              onPress={() => loadAnnouncements(true)}
-              activeOpacity={0.85}
-            >
-              <MaterialIcons name="refresh" size={13} color={N ? N.accent : Colors.primary} />
-              <Text style={[styles.bannerRetryText, N && { color: N.accent }]}>Retry</Text>
-            </TouchableOpacity>
+          <View style={[styles.banner, night && styles.cardNight, annError && (night ? styles.bannerErrorNight : styles.bannerError)]}>
+            <Text style={[styles.bannerText, night && styles.textNight]}>{bannerMessage}</Text>
+            <Pressable accessibilityRole="button" onPress={() => loadAnnouncements(true)} style={({ pressed }) => [styles.retry, night && styles.cardNight, pressed && styles.pressed]}>
+              <Text style={[styles.retryText, night && styles.accentNight]}>Try again</Text>
+            </Pressable>
           </View>
         ) : null}
 
-        {loadingAnn && filteredAnnouncements.length === 0 && filteredEvents.length === 0 ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator color={N ? N.primary : Colors.primary} />
-            <Text style={[styles.loadingText, N && { color: N.textMuted }]}>Loading updates...</Text>
+        {empty && loadingAnn ? (
+          <View style={styles.message}>
+            <ActivityIndicator color={night ? Night.accent : Colors.primary} />
+            <Text style={[styles.messageText, night && styles.subNight]}>Loading the latest news…</Text>
           </View>
-        ) : filteredAnnouncements.length === 0 && filteredEvents.length === 0 ? (
-          <View style={styles.emptyWrap}>
-            <MaterialIcons name="campaign" size={48} color={N ? N.textMuted : Colors.textSubtle} style={{ opacity: 0.4 }} />
-            <Text style={[styles.emptyTitle, N && { color: N.textSub }]}>No Events or Announcements</Text>
-            <Text style={[styles.emptyBody, N && { color: N.textMuted }]}> 
-              Check back soon. Pull down to refresh.
-            </Text>
+        ) : empty ? (
+          <View style={styles.message}>
+            <Text style={[styles.heading, night && styles.textNight]}>Nothing to show yet</Text>
+            <Text style={[styles.messageText, night && styles.subNight]}>Events and announcements from the masjid will appear here. Pull down to refresh.</Text>
           </View>
         ) : (
           <>
-            {filteredEventAnnouncements.length > 0 ? (
-              <>
-                <Text style={[styles.sectionCount, N && { color: N.textMuted }]}>
-                  {filteredEventAnnouncements.length} portal event post{filteredEventAnnouncements.length !== 1 ? 's' : ''}
-                </Text>
-                {filteredEventAnnouncements.map((ann) => (
-                  <LiveAnnouncementCard
-                    key={ann.id}
-                    announcement={ann}
-                    nightMode={nightMode}
-                    languageMode={languageMode}
-                    onPress={() => setSelectedAnnouncement(ann)}
-                  />
+            {sections.map((section) => (
+              <View key={section.title} style={styles.section}>
+                <Text accessibilityRole="header" style={[styles.heading, night && styles.textNight]}>{section.title}</Text>
+                {section.rows.map((ann) => (
+                  <LiveAnnouncementCard key={ann.id} announcement={ann} languageMode={languageMode} night={night} onPress={() => setSelectedAnnouncement(ann)} />
                 ))}
-              </>
-            ) : null}
-
-            {filteredAnnouncementPosts.length > 0 ? (
-              <>
-                <View style={styles.liveRow}>
-                  <View style={[styles.liveDot, N && { backgroundColor: N.primary }]} />
-                  <Text style={[styles.liveLabel, N && { color: N.textMuted }]}> 
-                    {filteredAnnouncementPosts.length} announcement{filteredAnnouncementPosts.length !== 1 ? 's' : ''} · live
-                  </Text>
-                </View>
-                {filteredAnnouncementPosts.map((ann) => (
-                  <LiveAnnouncementCard
-                    key={ann.id}
-                    announcement={ann}
-                    nightMode={nightMode}
-                    languageMode={languageMode}
-                    onPress={() => setSelectedAnnouncement(ann)}
-                  />
-                ))}
-              </>
-            ) : null}
-
+              </View>
+            ))}
             {filteredEvents.length > 0 ? (
-              <>
-                <Text style={[styles.sectionCount, N && { color: N.textMuted }]}>{filteredEvents.length} upcoming events</Text>
-                {filteredEvents.map((event) => (
-                  <EventCard key={event.id} event={event} nightMode={nightMode} />
-                ))}
-              </>
+              <View style={styles.section}>
+                <Text accessibilityRole="header" style={[styles.heading, night && styles.textNight]}>Upcoming events</Text>
+                {filteredEvents.map((event) => <EventCard key={event.id} event={event} night={night} />)}
+              </View>
             ) : null}
+            {updated ? <Text style={[styles.updated, night && styles.subNight]}>{updated}</Text> : null}
           </>
         )}
-        <View style={{ height: Spacing.xl }} />
       </ScrollView>
 
       <AnnouncementDetailModal
-        visible={!!selectedAnnouncement}
         announcement={selectedAnnouncement}
-        nightMode={nightMode}
         languageMode={languageMode}
+        night={night}
         onChangeLanguage={setLanguageMode}
         onClose={() => setSelectedAnnouncement(null)}
         onOpenLink={handleOpenExternalLink}
+        visible={!!selectedAnnouncement}
       />
     </View>
   );
 }
 
-function EventCard({ event, nightMode }: { event: MasjidEvent; nightMode: boolean }) {
-  const N = nightMode ? NIGHT : null;
-  const catColor = getEventCategoryColor(event.category);
+function Fact({ icon: Icon, night, children, urdu }: { icon: typeof Clock; night: boolean; children: React.ReactNode; urdu?: boolean }) {
   return (
-    <View style={[styles.eventCard, N && { backgroundColor: N.surface, borderColor: N.border }]}> 
-      <View style={[styles.catBar, { backgroundColor: catColor }]} />
-      <View style={styles.eventBody}>
-        <View style={styles.eventTop}>
-          <View style={[styles.catBadge, { backgroundColor: catColor + (N ? '30' : '20') }]}> 
-            <Text style={[styles.catBadgeText, { color: catColor }]}> 
-              {getEventCategoryLabel(event.category)}
-            </Text>
-          </View>
-        </View>
-        <Text style={[styles.eventTitle, N && { color: N.text }]}>{event.title}</Text>
-        {event.speaker ? (
-          <View style={styles.speakerRow}>
-            <MaterialIcons name="person" size={14} color={N ? N.textMuted : Colors.textSubtle} />
-            <Text style={[styles.speaker, N && { color: N.textMuted }]}>{event.speaker}</Text>
-          </View>
-        ) : null}
-        <Text style={[styles.eventDesc, N && { color: N.textSub }]}>{event.description}</Text>
-        <View style={styles.eventMeta}>
-          <View style={styles.metaItem}>
-            <MaterialIcons name="event" size={14} color={N ? N.primary : Colors.primary} />
-            <Text style={[styles.metaText, N && { color: N.primary }]}>{event.date}</Text>
-          </View>
-          <View style={styles.metaItem}>
-            <MaterialIcons name="access-time" size={14} color={N ? N.primary : Colors.primary} />
-            <Text style={[styles.metaText, N && { color: N.primary }]}>{event.time}</Text>
-          </View>
-        </View>
+    <View style={styles.fact}>
+      <Icon color={night ? Night.gold : Colors.gold} size={18} strokeWidth={1.75} />
+      <Text style={[styles.factText, night && styles.textNight, urdu && styles.urdu]}>{children}</Text>
+    </View>
+  );
+}
+
+function EventCard({ event, night }: { event: MasjidEvent; night: boolean }) {
+  return (
+    <View style={[styles.card, night && styles.cardNight]}>
+      <View style={styles.cardBody}>
+        <Text style={[styles.kind, night && styles.goldNight]}>{getEventCategoryLabel(event.category)}</Text>
+        <Text style={[styles.title, night && styles.textNight]}>{event.title}</Text>
+        <Text style={[styles.preview, night && styles.subNight]}>{event.description}</Text>
+        {event.speaker ? <Fact icon={UserRound} night={night}>{event.speaker}</Fact> : null}
+        <Fact icon={CalendarDays} night={night}>{`${event.date}, ${event.time}`}</Fact>
       </View>
     </View>
   );
 }
 
-function LiveAnnouncementCard({
-  announcement,
-  nightMode,
-  languageMode,
-  onPress,
-}: {
-  announcement: AnnouncementRow;
-  nightMode: boolean;
-  languageMode: LanguageMode;
-  onPress: () => void;
+function LiveAnnouncementCard({ announcement, night, languageMode, onPress }: {
+  announcement: AnnouncementRow; night: boolean; languageMode: LanguageMode; onPress: () => void;
 }) {
-  const N = nightMode ? NIGHT : null;
-
-  const typeLabel = getAnnouncementType(announcement);
-  const catColor = getCategoryColor(typeLabel);
-  const isPinned = announcement.pinned;
-
-  const title = getAnnouncementTitle(announcement, languageMode);
-  const plainBody = getAnnouncementPlain(announcement, languageMode);
-  const publishedDate = formatAnnouncementDate(announcement);
-
-  const guestSource = languageMode === 'ur'
-    ? (announcement.urdu_lead_names ?? announcement.lead_names)
-    : announcement.lead_names;
-  const guests = splitGuestNames(guestSource);
-  const guestsDisplay = guests.join(', ');
-  const timeEntries = splitAnnouncementTimeEntries(announcement.start_time).map(formatSimpleTimeForDisplay);
-  const timeSummary = timeEntries.length === 0
-    ? null
-    : timeEntries.length === 1
-      ? timeEntries[0]
-      : `${timeEntries[0]} +${timeEntries.length - 1} more`;
+  const urdu = languageMode === 'ur';
+  const guests = splitGuestNames(urdu ? (announcement.urdu_lead_names ?? announcement.lead_names) : announcement.lead_names).join(', ');
+  const times = splitAnnouncementTimeEntries(announcement.start_time).map(formatSimpleTimeForDisplay);
+  const kind = getAnnouncementType(announcement);
+  const body = getAnnouncementPlain(announcement, languageMode);
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.9}
-      onPress={onPress}
-      style={[
-        styles.annCard,
-        N && { backgroundColor: N.surface, borderColor: N.border },
-      ]}
-    >
-      <View style={[styles.annAccentBar, { backgroundColor: catColor }]} />
-
-      {announcement.image_url ? (
-        <Image
-          source={{ uri: announcement.image_url }}
-          style={styles.annImage}
-          contentFit="cover"
-          transition={160}
-        />
-      ) : null}
-
-      <View style={styles.annCardInner}>
-        <View style={styles.annCardHeader}>
-          <View style={{ flex: 1, gap: 8 }}>
-            <View style={styles.annBadgeRow}>
-              <View style={[styles.annTagPill, { backgroundColor: catColor + '1F' }]}> 
-                <Text style={[styles.annTagPillText, { color: catColor }]}>{typeLabel}</Text>
-              </View>
-
-              <View style={styles.annTagPill}>
-                <Text style={styles.annTagPillText}>{announcement.tag ? 'Event' : 'Announcement'}</Text>
-              </View>
-
-              {isPinned ? (
-                <View style={styles.annTagPill}>
-                  <Text style={[styles.annTagPillText, { color: catColor }]}>Pinned</Text>
-                </View>
-              ) : null}
-            </View>
-
-            <Text style={[styles.annTitle, N && { color: N.text }, languageMode === 'ur' && styles.urduText]}>{title}</Text>
-
-            {guestsDisplay ? (
-              <View style={styles.annSpeakerRow}>
-                <MaterialIcons name="person" size={15} color={N ? N.textMuted : '#8B9491'} />
-                <Text
-                  style={[
-                    styles.annSpeakerText,
-                    N && { color: N.textMuted },
-                    languageMode === 'ur' && styles.urduText,
-                  ]}
-                  numberOfLines={2}
-                >
-                  {guestsDisplay}
-                </Text>
-              </View>
-            ) : null}
-
-            <Text
-              style={[
-                styles.annBody,
-                N && { color: N.textSub },
-                languageMode === 'ur' && styles.urduText,
-              ]}
-              numberOfLines={2}
-            >
-              {plainBody}
-            </Text>
-
-            <View style={styles.annFooter}>
-              <View style={styles.annFooterMeta}>
-                <MaterialIcons name="calendar-today" size={14} color={N ? N.textMuted : '#8B9491'} />
-                <Text style={[styles.annDate, N && { color: N.primary }]}>{publishedDate}</Text>
-              </View>
-
-              {timeSummary ? (
-                <View style={styles.annFooterMeta}>
-                  <MaterialIcons name="access-time" size={15} color={N ? N.primary : Colors.primary} />
-                  <Text style={[styles.annTime, N && { color: N.primary }]}>{timeSummary}</Text>
-                </View>
-              ) : null}
-
-              <MaterialIcons name="open-in-new" size={16} color={N ? N.accent : Colors.primary} style={styles.annOpenIcon} />
-            </View>
-          </View>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.card, night && styles.cardNight, announcement.pinned && styles.pinned, pressed && styles.pressed]}>
+      {announcement.image_url ? <Image contentFit="cover" source={{ uri: announcement.image_url }} style={styles.cardImage} transition={160} /> : null}
+      <View style={styles.cardBody}>
+        <Text style={[styles.kind, night && styles.goldNight, kind === 'Urgent' && (night ? styles.urgentNight : styles.urgent)]}>{kind}</Text>
+        <Text style={[styles.title, night && styles.textNight, urdu && styles.urduTitle]}>{getAnnouncementTitle(announcement, languageMode)}</Text>
+        {body ? (
+          <Text numberOfLines={3} style={[styles.preview, night && styles.subNight, urdu && styles.urdu]}>
+            {boldParts(body).map((part, index) => <Text key={index} style={part.bold && !urdu ? styles.bold : undefined}>{part.text}</Text>)}
+          </Text>
+        ) : null}
+        {guests ? <Fact icon={UserRound} night={night} urdu={urdu}>{guests}</Fact> : null}
+        {times.length > 0 ? <Fact icon={Clock} night={night}>{times.join(', ')}</Fact> : null}
+        <View style={styles.cardFoot}>
+          <Text style={[styles.posted, night && styles.subNight]}>{`Posted ${formatAnnouncementDate(announcement)}`}</Text>
+          <ChevronRight color={night ? Night.accent : Colors.forest} size={20} strokeWidth={1.75} />
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
-function AnnouncementDetailModal({
-  visible,
-  announcement,
-  nightMode,
-  languageMode,
-  onChangeLanguage,
-  onClose,
-  onOpenLink,
-}: {
-  visible: boolean;
-  announcement: AnnouncementRow | null;
-  nightMode: boolean;
-  languageMode: LanguageMode;
-  onChangeLanguage: (mode: LanguageMode) => void;
-  onClose: () => void;
-  onOpenLink: (url: string | null | undefined) => void;
+function AnnouncementDetailModal({ visible, announcement, night, languageMode, onChangeLanguage, onClose, onOpenLink }: {
+  visible: boolean; announcement: AnnouncementRow | null; night: boolean; languageMode: LanguageMode;
+  onChangeLanguage: (mode: LanguageMode) => void; onClose: () => void; onOpenLink: (url: string | null | undefined) => void;
 }) {
-  const N = nightMode ? NIGHT : null;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [bodyExpanded, setBodyExpanded] = useState(false);
-  const MODAL_PREVIEW_LINES = 4;
-
-  useEffect(() => {
-    if (visible) {
-      setBodyExpanded(false);
-    }
-  }, [announcement?.id, languageMode, visible]);
-
   if (!announcement) return null;
 
-  const title = getAnnouncementTitle(announcement, languageMode);
-  const bodyPlain = getAnnouncementPlain(announcement, languageMode);
+  const urdu = languageMode === 'ur';
   const bodyHtml = getAnnouncementBodyHtml(announcement, languageMode);
-  const shouldShowBodyToggle = !bodyHtml && bodyPlain.length > 280;
-  const typeLabel = getAnnouncementType(announcement);
-  const dateLabel = formatAnnouncementDate(announcement);
-
-  const primaryGuests = splitGuestNames(announcement.lead_names);
-  const urduGuests = splitGuestNames(announcement.urdu_lead_names);
-  const timeEntries = splitAnnouncementTimeEntries(announcement.start_time).map(formatSimpleTimeForDisplay);
-  const modalBottomInset = Math.max(Spacing.md, insets.bottom + 10);
+  const times = splitAnnouncementTimeEntries(announcement.start_time).map(formatSimpleTimeForDisplay);
+  const guests = splitGuestNames(urdu ? (announcement.urdu_lead_names ?? announcement.lead_names) : announcement.lead_names);
+  const inUrdu = Boolean(urdu && bodyHtml);
+  const strong = { fontFamily: inUrdu ? 'UrduNastaliqBold' : Fonts.semibold, fontWeight: 'normal' as const };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.modalBackdrop}>
-        <Pressable style={styles.modalDismissZone} onPress={onClose} />
-        <View style={[
-          styles.modalSheet,
-          { paddingBottom: modalBottomInset },
-          N && { backgroundColor: N.surface, borderColor: N.border },
-        ]}> 
-          <View style={styles.modalHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.modalTitle, N && { color: N.text }, languageMode === 'ur' && styles.urduText]} numberOfLines={2}>{title}</Text>
-              <Text style={[styles.modalDate, N && { color: N.textMuted }]}>{dateLabel}</Text>
+    <Modal animationType="slide" onRequestClose={onClose} statusBarTranslucent transparent visible={visible}>
+      <View style={styles.backdrop}>
+        <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={onClose} style={{ height: insets.top + 36 }} />
+        <View style={[styles.sheet, night && styles.screenNight]}>
+          <View style={[styles.sheetHead, night && styles.lineNight]}>
+            <View style={styles.fill}>
+              <Text style={[styles.kind, night && styles.goldNight]}>{getAnnouncementType(announcement)}</Text>
+              <Text accessibilityRole="header" style={[styles.sheetTitle, night && styles.textNight, urdu && styles.urduTitle]}>{getAnnouncementTitle(announcement, languageMode)}</Text>
+              <Text style={[styles.posted, night && styles.subNight]}>{`Posted ${formatAnnouncementDate(announcement)}`}</Text>
             </View>
-            <TouchableOpacity style={styles.modalCloseBtn} onPress={onClose} activeOpacity={0.85}>
-              <MaterialIcons name="close" size={20} color={N ? N.text : '#334155'} />
-            </TouchableOpacity>
+            <HeaderButton label="Close" night={night} onPress={onClose}><X color={night ? Night.text : Colors.forest} size={22} strokeWidth={1.75} /></HeaderButton>
           </View>
-
-          <View style={[styles.modalControlsStrip, N && { borderColor: N.border, backgroundColor: N.surfaceAlt }]}>
-            <View style={[styles.modalLanguageRow, N && { borderColor: N.border, backgroundColor: N.surface }]}> 
-              {(['en', 'ur'] as LanguageMode[]).map((mode) => {
-                const active = mode === languageMode;
-                return (
-                  <TouchableOpacity
-                    key={mode}
-                    onPress={() => onChangeLanguage(mode)}
-                    style={[
-                      styles.modalLanguageBtn,
-                      mode === 'ur' && styles.languageBtnUrdu,
-                      active && [styles.modalLanguageBtnActive, N && { borderColor: N.accent, backgroundColor: N.accent + '22' }],
-                    ]}
-                    activeOpacity={0.85}
-                  >
-                    <Text
-                      style={[
-                        styles.modalLanguageBtnText,
-                        mode === 'ur' && styles.languageBtnTextUrdu,
-                        N && { color: N.textSub },
-                        active && [styles.modalLanguageBtnTextActive, N && { color: N.accent }],
-                      ]}
-                    >
-                      {LANGUAGE_LABELS[mode]}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <View style={styles.modalBadgeRowCompact}>
-              <View style={[styles.modalBadge, N && { backgroundColor: N.surface, borderColor: N.border }]}> 
-                <Text style={[styles.modalBadgeText, N && { color: N.textSub }]}>{typeLabel}</Text>
-              </View>
-              <View style={[styles.modalBadge, N && { backgroundColor: N.surface, borderColor: N.border }]}> 
-                <Text style={[styles.modalBadgeText, N && { color: N.textSub }]}>{announcement.tag ? 'Event' : 'Announcement'}</Text>
-              </View>
-            </View>
-          </View>
-
-          <ScrollView
-            style={styles.modalScroll}
-            contentContainerStyle={[styles.modalScrollContent, { paddingBottom: modalBottomInset + 12 }]}
-            keyboardShouldPersistTaps="handled"
-            nestedScrollEnabled
-            showsVerticalScrollIndicator
-            scrollIndicatorInsets={{ bottom: modalBottomInset }}
-          >
-            {announcement.image_url ? (
-              <Image
-                source={{ uri: announcement.image_url }}
-                style={styles.modalImage}
-                contentFit="cover"
-                transition={180}
+          <ScrollView contentContainerStyle={[styles.sheetBody, { paddingBottom: insets.bottom + 28 }]}>
+            {announcement.image_url ? <Image contentFit="contain" source={{ uri: announcement.image_url }} style={styles.sheetImage} transition={180} /> : null}
+            {asTrimmed(announcement.urdu_body) || asTrimmed(announcement.urdu_title) ? (
+              <Segments night={night} onChange={onChangeLanguage} options={LANGUAGES} value={languageMode} />
+            ) : null}
+            {times.length > 0 ? <Fact icon={Clock} night={night}>{times.join('\n')}</Fact> : null}
+            {guests.length > 0 ? <Fact icon={UserRound} night={night} urdu={urdu}>{guests.join(guests.length >= 3 ? '\n' : ', ')}</Fact> : null}
+            {bodyHtml ? (
+              <RenderHtml
+                baseStyle={{
+                  color: night ? Night.text : Colors.textPrimary, fontFamily: Fonts.regular, fontSize: 16.5, lineHeight: 26,
+                  ...(inUrdu ? { writingDirection: 'rtl' as const, textAlign: 'right' as const, fontFamily: 'UrduNastaliq', fontSize: 19, lineHeight: 42 } : {}),
+                }}
+                contentWidth={Math.max(240, width - 32)}
+                ignoredStyles={['color', 'backgroundColor', 'fontFamily', 'fontSize', 'lineHeight']}
+                defaultTextProps={{ maxFontSizeMultiplier: 1.6 }}
+                source={{ html: bodyHtml }}
+                systemFonts={HTML_FONTS}
+                tagsStyles={{
+                  p: { marginTop: 0, marginBottom: 12 },
+                  li: { marginBottom: 6 },
+                  ul: { marginTop: 0, marginBottom: 12, paddingLeft: 18 },
+                  ol: { marginTop: 0, marginBottom: 12, paddingLeft: 18 },
+                  a: { color: night ? Night.accent : Colors.primary },
+                  strong, b: strong,
+                  em: { fontStyle: 'italic' },
+                  h1: { marginTop: 0, marginBottom: 8, fontSize: 21, lineHeight: 29, ...strong },
+                  h2: { marginTop: 0, marginBottom: 8, fontSize: 19, lineHeight: 27, ...strong },
+                  h3: { marginTop: 0, marginBottom: 6, fontSize: 17.5, lineHeight: 25, ...strong },
+                }}
               />
-            ) : null}
-
-            <View style={[styles.modalBodyWrap, N && { borderColor: N.border, backgroundColor: N.surfaceAlt }]}> 
-              {bodyHtml ? (
-                <RenderHtml
-                  contentWidth={Math.max(240, width - 72)}
-                  source={{ html: bodyHtml }}
-                  baseStyle={{
-                    color: N ? N.textSub : Colors.textSecondary,
-                    fontSize: 15,
-                    lineHeight: 24,
-                    ...(languageMode === 'ur' ? { writingDirection: 'rtl' as const, textAlign: 'right' as const, fontFamily: 'UrduNastaliq' } : {}),
-                  }}
-                  tagsStyles={{
-                    p: { marginTop: 0, marginBottom: 8 },
-                    li: { marginBottom: 4 },
-                    ul: { marginTop: 0, marginBottom: 8, paddingLeft: 18 },
-                    ol: { marginTop: 0, marginBottom: 8, paddingLeft: 18 },
-                    strong: { fontWeight: '700' },
-                    em: { fontStyle: 'italic' },
-                    h1: { marginTop: 0, marginBottom: 8, fontSize: 18, fontWeight: '700' },
-                    h2: { marginTop: 0, marginBottom: 7, fontSize: 17, fontWeight: '700' },
-                    h3: { marginTop: 0, marginBottom: 6, fontSize: 16, fontWeight: '700' },
-                  }}
-                />
-              ) : (
-                <Text
-                  style={[styles.modalBodyText, N && { color: N.textSub }, languageMode === 'ur' && styles.urduText]}
-                  numberOfLines={bodyExpanded ? undefined : MODAL_PREVIEW_LINES}
-                >
-                  {bodyPlain}
-                </Text>
-              )}
-
-              {shouldShowBodyToggle ? (
-                <TouchableOpacity
-                  onPress={() => setBodyExpanded((prev) => !prev)}
-                  activeOpacity={0.8}
-                  style={styles.modalReadToggleBtn}
-                >
-                  <Text style={[styles.modalReadToggleText, N && { color: N.accent }]}>
-                    {bodyExpanded ? 'Show less' : 'Read more'}
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            {timeEntries.length > 0 ? (
-              <View style={[styles.modalMetaBlock, N && { borderColor: N.border }]}> 
-                <Text style={[styles.modalMetaLabel, N && { color: N.textMuted }]}>{languageMode === 'ur' ? 'اوقات' : 'Start Time'}</Text>
-                <Text style={[styles.modalMetaValue, N && { color: N.text }, languageMode === 'ur' && styles.urduText]}>
-                  {timeEntries.join('\n')}
-                </Text>
-              </View>
-            ) : null}
-
-            {primaryGuests.length > 0 ? (
-              <View style={[styles.modalMetaBlock, N && { borderColor: N.border }]}> 
-                <Text style={[styles.modalMetaLabel, N && { color: N.textMuted }]}>Speakers</Text>
-                <Text style={[styles.modalMetaValue, N && { color: N.text }]}>
-                  {primaryGuests.join(primaryGuests.length >= 3 ? '\n' : ', ')}
-                </Text>
-              </View>
-            ) : null}
-
-            {languageMode === 'ur' && urduGuests.length > 0 ? (
-              <View style={[styles.modalMetaBlock, N && { borderColor: N.border }]}> 
-                <Text style={[styles.modalMetaLabel, N && { color: N.textMuted }]}>مقررین</Text>
-                <Text style={[styles.modalMetaValue, N && { color: N.text }, styles.urduText]}>
-                  {urduGuests.join(urduGuests.length >= 3 ? '\n' : ', ')}
-                </Text>
-              </View>
-            ) : null}
-
+            ) : urdu ? <Text style={[styles.messageText, night && styles.subNight]}>This notice is only available in English.</Text> : null}
             {announcement.link_url ? (
-              <TouchableOpacity
-                style={[styles.modalLinkBtn, N && { borderColor: N.accent, backgroundColor: N.accent + '22' }]}
-                onPress={() => onOpenLink(announcement.link_url)}
-                activeOpacity={0.85}
-              >
-                <MaterialIcons name="open-in-new" size={16} color={N ? N.accent : Colors.primary} />
-                <Text style={[styles.modalLinkBtnText, N && { color: N.accent }]}>Open external link</Text>
-              </TouchableOpacity>
+              <Pressable accessibilityRole="link" onPress={() => onOpenLink(announcement.link_url)} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+                <Text style={styles.linkText}>Open link</Text>
+                <ExternalLink color="#ffffff" size={19} strokeWidth={1.75} />
+              </Pressable>
             ) : null}
           </ScrollView>
         </View>
@@ -905,445 +503,52 @@ function AnnouncementDetailModal({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  header: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    backgroundColor: Colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  headerTitleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  headerLogo: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    backgroundColor: '#fff',
-  },
-  headerMasjidName: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.primary,
-    letterSpacing: 0.2,
-  },
-  offlinePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: '#D9B87A',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    backgroundColor: '#FFF6E8',
-  },
-  offlinePillText: { fontSize: 10, fontWeight: '700', color: '#8A6A2D' },
-  tabRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 2,
-    gap: 8,
-  },
-  tabButtonsWrap: { flexDirection: 'row', gap: Spacing.md },
-  unifiedTabWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  unifiedTabTitle: { ...Typography.titleSmall, color: Colors.primary },
-  tabBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: 4,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  tabBtnActive: { borderBottomColor: Colors.primary },
-  tabText: { ...Typography.titleSmall, color: Colors.textSubtle },
-  tabTextActive: { color: Colors.primary },
-  tabBadge: {
-    backgroundColor: Colors.primary,
-    borderRadius: 10,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    minWidth: 18,
-    alignItems: 'center',
-  },
-  tabBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff' },
-  tabMetaWrap: { alignItems: 'flex-end', gap: 4 },
-  tabMetaText: { ...Typography.bodySmall, color: Colors.textSubtle, fontSize: 11 },
-  content: { paddingHorizontal: Spacing.md, paddingTop: 6, paddingBottom: Spacing.md },
-  sectionCount: { ...Typography.bodySmall, color: Colors.textSubtle, marginBottom: Spacing.sm },
-
-  controlsWrap: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  controlsDivider: {
-    width: 1,
-    height: 18,
-    backgroundColor: Colors.border,
-    borderRadius: 1,
-  },
-  controlsLanguageChipRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  controlsLanguageBtn: {
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surfaceAlt,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  controlsLanguageBtnUrdu: {
-    paddingHorizontal: 11,
-  },
-  controlsLanguageBtnActive: {
-    borderColor: '#A9C2E8',
-    backgroundColor: '#EDF4FF',
-  },
-  controlsLanguageBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.textSubtle,
-  },
-  controlsLanguageBtnTextUrdu: {
-    fontFamily: 'UrduNastaliq',
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  controlsLanguageBtnTextActive: {
-    color: Colors.primary,
-    fontWeight: '800',
-  },
-  languageBtn: {
-    borderRadius: Radius.full,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  languageBtnUrdu: {
-    minWidth: 102,
-  },
-  languageBtnActive: { backgroundColor: '#EDF4FF', borderColor: '#A9C2E8' },
-  languageBtnText: { fontSize: 12, fontWeight: '700', color: Colors.textSubtle },
-  languageBtnTextUrdu: { fontFamily: 'UrduNastaliq', fontSize: 15, lineHeight: 22 },
-  languageBtnTextActive: { color: Colors.primary, fontWeight: '800' },
-  typeScroll: { flex: 1 },
-  typeScrollContent: { flexDirection: 'row', gap: 5, paddingRight: 2 },
-  typeChip: {
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surfaceAlt,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  typeChipActive: { borderColor: Colors.primary, backgroundColor: '#EDF8ED' },
-  typeChipText: { fontSize: 10, fontWeight: '600', color: Colors.textSecondary },
-  typeChipTextActive: { color: Colors.primary, fontWeight: '800' },
-
-  banner: {
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    marginBottom: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  bannerInfo: { borderColor: '#D9B87A', backgroundColor: '#FFF8EA' },
-  bannerError: { borderColor: '#E7A2A2', backgroundColor: '#FFF0F0' },
-  bannerText: { flex: 1, fontSize: 12, color: Colors.textSecondary },
-  bannerRetry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    borderRadius: Radius.full,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  bannerRetryText: { fontSize: 12, fontWeight: '700', color: Colors.primary },
-
-  loadingWrap: { alignItems: 'center', gap: 10, paddingVertical: 48 },
-  loadingText: { fontSize: 13, color: Colors.textSubtle },
-  emptyWrap: { alignItems: 'center', gap: 8, paddingVertical: 56, paddingHorizontal: 24 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: Colors.textSubtle },
-  emptyBody: { fontSize: 13, color: Colors.textSubtle, textAlign: 'center', lineHeight: 20 },
-  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing.sm },
-  liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: Colors.primary,
-  },
-  liveLabel: { fontSize: 11, color: Colors.textSubtle, fontWeight: '500' },
-
-  eventCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    flexDirection: 'row',
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    marginBottom: Spacing.sm,
-  },
-  catBar: { width: 4 },
-  eventBody: { flex: 1, padding: Spacing.md },
-  eventTop: { flexDirection: 'row', marginBottom: 6 },
-  catBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.full },
-  catBadgeText: { ...Typography.labelMedium, fontSize: 11 },
-  eventTitle: { ...Typography.titleSmall, color: Colors.textPrimary, marginBottom: 2 },
-  speakerRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 4 },
-  speaker: { ...Typography.bodySmall, color: Colors.textSubtle },
-  eventDesc: { ...Typography.bodyMedium, color: Colors.textSecondary, lineHeight: 22, marginBottom: Spacing.sm },
-  eventMeta: { flexDirection: 'row', gap: Spacing.md },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { ...Typography.bodySmall, color: Colors.primary },
-
-  annCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    marginBottom: Spacing.sm,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  annAccentBar: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 6,
-    zIndex: 2,
-  },
-  annCardInner: {
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 10,
-    gap: 6,
-  },
-  annImage: {
-    width: '100%',
-    height: 132,
-    backgroundColor: '#F2F3F5',
-    marginBottom: 2,
-  },
-  annCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: Spacing.sm,
-  },
-  annBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  annTagPill: {
-    backgroundColor: Colors.surfaceAlt,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
-  },
-  annTagPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.textSubtle,
-  },
-  annTitle: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-    letterSpacing: 0.1,
-  },
-  annSpeakerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: -2,
-  },
-  annSpeakerText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: Colors.textSubtle,
-    flex: 1,
-  },
-  annBody: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: Colors.textSecondary,
-    marginTop: 1,
-  },
-  annFooter: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  annFooterMeta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  annDate: { fontSize: 11, fontWeight: '600', color: Colors.primary },
-  annTime: { fontSize: 11, fontWeight: '700', color: Colors.primary },
-  annOpenIcon: { marginLeft: 'auto' },
-
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(10,18,28,0.42)',
-    justifyContent: 'flex-end',
-  },
-  modalDismissZone: { flex: 1 },
-  modalSheet: {
-    height: '90%',
-    minHeight: 0,
-    backgroundColor: Colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.md,
-    gap: 10,
-  },
-  modalHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  modalTitle: { ...Typography.titleLarge, color: Colors.textPrimary },
-  modalDate: { ...Typography.bodySmall, color: Colors.textSubtle, marginTop: 2 },
-  modalCloseBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#EEF2F6',
-  },
-  modalControlsStrip: {
-    borderWidth: 1,
-    borderColor: '#E6EAF0',
-    backgroundColor: '#FBFCFD',
-    borderRadius: Radius.md,
-    padding: 8,
-    gap: 8,
-  },
-  modalLanguageRow: {
-    flexDirection: 'row',
-    alignSelf: 'flex-start',
-    gap: 4,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surfaceAlt,
-    padding: 3,
-  },
-  modalLanguageBtn: {
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    borderRadius: Radius.full,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-    backgroundColor: 'transparent',
-  },
-  modalLanguageBtnActive: {
-    borderColor: '#A9C2E8',
-    backgroundColor: '#EDF4FF',
-  },
-  modalLanguageBtnText: { fontSize: 13, fontWeight: '700', color: Colors.textSubtle },
-  modalLanguageBtnTextActive: { color: Colors.primary, fontWeight: '800' },
-  modalScroll: { flex: 1, minHeight: 0 },
-  modalScrollContent: { flexGrow: 1, gap: 8, paddingBottom: 20 },
-  modalImage: {
-    width: '100%',
-    height: 190,
-    borderRadius: Radius.md,
-    backgroundColor: '#F2F3F5',
-  },
-  modalBadgeRowCompact: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  modalBadge: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.full,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  modalBadgeText: { fontSize: 12, fontWeight: '700', color: Colors.textSecondary },
-  modalBodyWrap: {
-    borderWidth: 1,
-    borderColor: '#E6EAF0',
-    backgroundColor: '#FBFCFD',
-    borderRadius: Radius.md,
-    padding: 10,
-  },
-  modalBodyText: { fontSize: 15, lineHeight: 24, color: Colors.textSecondary },
-  modalReadToggleBtn: {
-    marginTop: 8,
-    alignSelf: 'flex-start',
-    paddingVertical: 2,
-  },
-  modalReadToggleText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: Colors.primary,
-  },
-  modalMetaBlock: {
-    borderWidth: 1,
-    borderColor: '#E6EAF0',
-    borderRadius: Radius.sm,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 4,
-  },
-  modalMetaLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.textSubtle,
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  modalMetaValue: {
-    fontSize: 14,
-    color: Colors.textPrimary,
-    lineHeight: 21,
-  },
-  modalLinkBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    backgroundColor: '#F0F8F0',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  modalLinkBtnText: { fontSize: 13, fontWeight: '800', color: Colors.primary },
-  urduText: { writingDirection: 'rtl', textAlign: 'right', fontFamily: 'UrduNastaliq', fontSize: 17, lineHeight: 34, fontWeight: '400' },
+  fill: { flex: 1 },
+  pressed: { opacity: 0.65 },
+  screen: { flex: 1, backgroundColor: Colors.background },
+  screenNight: { backgroundColor: Night.bg },
+  content: { gap: 14, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 32 },
+  textNight: { color: Night.text },
+  subNight: { color: Night.textSub },
+  goldNight: { color: Night.gold },
+  accentNight: { color: Night.accent },
+  lineNight: { borderBottomColor: Night.border },
+  types: { marginHorizontal: -16 },
+  typesRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
+  section: { gap: 10, marginTop: 6 },
+  heading: { ...Typography.titleLarge, color: Colors.forest },
+  banner: { gap: 10, padding: 14, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: Colors.surface },
+  bannerError: { borderColor: '#dd9288', backgroundColor: Colors.errorSoft },
+  bannerErrorNight: { borderColor: '#7d463e' },
+  bannerText: { color: Colors.textPrimary, fontSize: 15.5, lineHeight: 22 },
+  retry: { minHeight: 44, justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: Colors.surface },
+  retryText: { fontFamily: Fonts.semibold, color: Colors.forest, fontSize: 15.5, lineHeight: 21, textAlign: 'center' },
+  message: { alignItems: 'stretch', gap: 10, paddingVertical: 48 },
+  messageText: { color: Colors.textSecondary, fontSize: 16, lineHeight: 23, textAlign: 'center' },
+  updated: { color: Colors.textSecondary, fontSize: 14, lineHeight: 19, textAlign: 'center', marginTop: 6 },
+  card: { borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, overflow: 'hidden' },
+  cardNight: { backgroundColor: Night.surfaceAlt, borderColor: Night.borderStrong },
+  pinned: { borderColor: Colors.gold },
+  cardImage: { width: '100%', aspectRatio: 16 / 9, backgroundColor: Colors.band },
+  cardBody: { gap: 5, padding: 16, paddingBottom: 12 },
+  kind: { fontFamily: Fonts.semibold, color: Colors.goldInk, fontSize: 14, lineHeight: 19 },
+  urgent: { color: Colors.error },
+  urgentNight: { color: '#eba79e' },
+  title: { fontFamily: Fonts.semibold, color: Colors.textPrimary, fontSize: 18.5, lineHeight: 26 },
+  preview: { color: Colors.textSecondary, fontSize: 15.5, lineHeight: 23 },
+  bold: { fontFamily: Fonts.semibold },
+  urduTitle: { fontFamily: 'UrduNastaliqBold', fontSize: 21, lineHeight: 46, writingDirection: 'rtl', textAlign: 'right' },
+  urdu: { fontFamily: 'UrduNastaliq', fontSize: 17, lineHeight: 38, writingDirection: 'rtl', textAlign: 'right' },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 },
+  factText: { flex: 1, fontFamily: Fonts.medium, color: Colors.textPrimary, fontSize: 15.5, lineHeight: 22, fontVariant: ['lining-nums', 'tabular-nums'] },
+  cardFoot: { minHeight: 28, flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  posted: { flex: 1, color: Colors.textSecondary, fontSize: 14.5, lineHeight: 20 },
+  backdrop: { flex: 1, backgroundColor: '#0c1f1a99' },
+  sheet: { flex: 1, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: Colors.background, overflow: 'hidden' },
+  sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 16, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  sheetTitle: { fontFamily: Fonts.heading, color: Colors.forest, fontSize: 24, lineHeight: 33 },
+  sheetBody: { gap: 14, padding: 16 },
+  sheetImage: { width: '100%', aspectRatio: 4 / 3, borderRadius: Radius.lg, backgroundColor: Colors.band },
+  link: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: Radius.md, backgroundColor: Colors.primary },
+  linkText: { fontFamily: Fonts.semibold, color: '#ffffff', fontSize: 16, lineHeight: 22 },
 });

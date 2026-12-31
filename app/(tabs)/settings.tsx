@@ -1,10 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Circle from 'lucide-react-native/dist/esm/icons/circle';
+import CircleCheck from 'lucide-react-native/dist/esm/icons/circle-check';
+import Play from 'lucide-react-native/dist/esm/icons/play';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Switch } from '@/components/ui/Switch';
+import { Text } from '@/components/ui/Text';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { MaterialIcons } from '@expo/vector-icons';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Night, Radius, Typography } from '@/constants/theme';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import {
   ADHAAN_OPTIONS,
@@ -77,37 +82,40 @@ type SwitchRowProps = {
   value: boolean;
   onValueChange: (value: boolean) => void;
   disabled?: boolean;
-  accentColor: string;
-  borderColor: string;
-  textColor: string;
-  hintColor: string;
+  night: boolean;
 };
 
-function SwitchRow({
-  label,
-  hint,
-  value,
-  onValueChange,
-  disabled = false,
-  accentColor,
-  borderColor,
-  textColor,
-  hintColor,
-}: SwitchRowProps) {
+function SwitchRow({ label, hint, value, onValueChange, disabled = false, night }: SwitchRowProps) {
   return (
-    <View style={[styles.switchRow, { borderBottomColor: borderColor }]}> 
-      <View style={styles.switchTextWrap}>
-        <Text style={[styles.switchLabel, { color: textColor }]}>{label}</Text>
-        <Text style={[styles.switchHint, { color: hintColor }]}>{hint}</Text>
+    <View style={[styles.row, night && styles.rowNight]}>
+      <View style={styles.fill}>
+        <Text style={[styles.label, night && styles.textNight]}>{label}</Text>
+        <Text style={[styles.hint, night && styles.hintNight]}>{hint}</Text>
       </View>
-      <Switch
-        value={value}
-        disabled={disabled}
-        onValueChange={onValueChange}
-        trackColor={{ false: borderColor, true: `${accentColor}80` }}
-        thumbColor={value ? accentColor : hintColor}
-        ios_backgroundColor={borderColor}
-      />
+      <Switch accessibilityLabel={label} disabled={disabled} night={night} onValueChange={onValueChange} value={value} />
+    </View>
+  );
+}
+
+function Section({ title, night, children }: { title: string; night: boolean; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={[styles.heading, night && styles.textNight]}>{title}</Text>
+      <View style={[styles.card, night && styles.cardNight]}>{children}</View>
+    </View>
+  );
+}
+
+/** One choice in a list where only one can be on. */
+function Choice({ label, selected, onPress, night, children }: { label: string; selected: boolean; onPress: () => void; night: boolean; children?: React.ReactNode }) {
+  const Icon = selected ? CircleCheck : Circle;
+  return (
+    <View style={[styles.choice, night && styles.rowNight]}>
+      <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress} style={({ pressed }) => [styles.pick, pressed && styles.pressed]}>
+        <Icon color={selected ? (night ? Night.accent : Colors.primary) : night ? Night.textMuted : Colors.textSubtle} size={23} strokeWidth={1.75} />
+        <Text style={[styles.label, styles.fill, night && styles.textNight]}>{label}</Text>
+      </Pressable>
+      {children}
     </View>
   );
 }
@@ -138,30 +146,6 @@ export default function SettingsScreen() {
     void setDonationReminderChoice(choice);
   }, []);
   const donationQuietUntil = donationReminder ? quietUntil(donationReminder, HOMEPAGE.popupTiming.quietDaysAfterDonation) : null;
-
-  const palette = useMemo(
-    () =>
-      darkMode
-        ? {
-            bg: '#0A0F1E',
-            card: '#121929',
-            border: '#1E2D47',
-            text: '#EEF3FC',
-            sub: '#93B4D8',
-            accent: '#69A8FF',
-            chip: '#1A2640',
-          }
-        : {
-            bg: Colors.background,
-            card: Colors.surface,
-            border: Colors.border,
-            text: Colors.textPrimary,
-            sub: Colors.textSecondary,
-            accent: Colors.primary,
-            chip: '#EDF5FF',
-          },
-    [darkMode],
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -278,8 +262,8 @@ export default function SettingsScreen() {
 
         if (!result.synced && result.reason !== 'throttled' && result.reason !== 'permission-not-granted') {
           showBanner(
-            'YouTube live push saved locally',
-            'Your device setting was updated. Backend sync will retry on the next refresh.',
+            'Saved on this phone',
+            'We could not reach the masjid server. The app will try again shortly.',
             7000,
             'warning',
           );
@@ -308,8 +292,8 @@ export default function SettingsScreen() {
 
       if (!result.synced && result.reason !== 'throttled') {
         showBanner(
-          'YouTube live push saved locally',
-          'Push permission is enabled, but backend sync will retry on the next refresh.',
+          'Saved on this phone',
+          'We could not reach the masjid server. The app will try again shortly.',
           7000,
           'warning',
         );
@@ -505,362 +489,110 @@ export default function SettingsScreen() {
     showBanner,
   ]);
 
+  const night = darkMode;
   return (
-    <View style={[styles.container, { backgroundColor: palette.bg, paddingTop: insets.top + 8 }]}> 
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(22, insets.bottom + 14) },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: palette.text }]}>Settings</Text>
-          <Text style={[styles.subtitle, { color: palette.sub }]}>Manage appearance and live alerts.</Text>
-        </View>
+    <View style={[styles.screen, night && styles.screenNight, { paddingTop: insets.top }]}>
+      <ScreenHeader title="Settings" night={night} />
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(28, insets.bottom + 16) }]}>
+        <Section title="Appearance" night={night}>
+          <SwitchRow label="Night mode" hint="Dark colours that are easier on the eyes at night." night={night} value={darkMode} onValueChange={setDarkMode} />
+        </Section>
 
-        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}> 
-          <View style={styles.cardHeader}>
-            <MaterialIcons name="palette" size={18} color={palette.accent} />
-            <Text style={[styles.cardTitle, { color: palette.text }]}>Appearance</Text>
+        <Section title="Adhaan sound" night={night}>
+          <View accessibilityRole="radiogroup">
+            {ADHAAN_OPTIONS.map((option) => (
+              <Choice key={option.id} label={option.label} night={night} onPress={() => { void onSelectAdhaanOption(option.id); }} selected={option.id === selectedAdhaanOptionId}>
+                <Pressable
+                  accessibilityLabel={`Listen to ${option.label}`}
+                  accessibilityRole="button"
+                  onPress={() => { void onPreviewAdhaanOption(option.id); }}
+                  style={({ pressed }) => [styles.listen, night && styles.listenNight, pressed && styles.pressed]}
+                >
+                  <Play color={night ? Night.accent : Colors.forest} size={17} strokeWidth={1.9} />
+                  <Text style={[styles.listenText, night && styles.accentNight]}>Listen</Text>
+                </Pressable>
+              </Choice>
+            ))}
           </View>
+        </Section>
 
-          <SwitchRow
-            label="Day / Night mode"
-            hint="This controls the Home and app shell theme."
-            value={darkMode}
-            onValueChange={setDarkMode}
-            accentColor={palette.accent}
-            borderColor={palette.border}
-            textColor={palette.text}
-            hintColor={palette.sub}
-          />
-        </View>
+        <Section title="Prayer notifications" night={night}>
+          <SwitchRow label="Mute adhaan and iqamah sounds" hint="Silences them everywhere, even when the app is open." night={night} value={prayerAudioMuted} onValueChange={onTogglePrayerAudioMuted} />
+          <SwitchRow label="Vibrate with the adhaan" hint="Turn off for adhaan sound without vibration." night={night} value={adhaanVibrationEnabled} onValueChange={onToggleAdhaanVibration} />
+          <SwitchRow label="Sound at iqamah time" hint="When off, your phone only vibrates at iqamah." night={night} value={iqamahExactSoundEnabled} onValueChange={onToggleIqamahExactSoundEnabled} disabled={prayerAudioMuted} />
+          <Text style={[styles.label, styles.question, night && styles.textNight]}>When the app is closed</Text>
+          <View accessibilityRole="radiogroup">
+            <Choice label="Sound and vibration" night={night} onPress={() => { void onSelectBackgroundPrayerNotificationMode('sound'); }} selected={backgroundPrayerNotificationMode === 'sound'} />
+            <Choice label="Vibration only" night={night} onPress={() => { void onSelectBackgroundPrayerNotificationMode('vibration-only'); }} selected={backgroundPrayerNotificationMode === 'vibration-only'} />
+          </View>
+        </Section>
+
+        <Section title="Live from the masjid" night={night}>
+          <SwitchRow label="JMN Radio goes live" hint="Get a notification when the radio starts." night={night} value={liveNotifyEnabled} onValueChange={onToggleLiveNotify} />
+          <SwitchRow label="YouTube goes live" hint="Get a notification when a live stream starts." night={night} value={youtubeLiveNotifyEnabled} onValueChange={onToggleYouTubeLiveNotify} />
+        </Section>
 
         {HOMEPAGE.popupTiming.enabled && donationReminder ? (
-          <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-            <View style={styles.cardHeader}>
-              <MaterialIcons name="volunteer-activism" size={18} color={palette.accent} />
-              <Text style={[styles.cardTitle, { color: palette.text }]}>Donations</Text>
-            </View>
-
+          <Section title="Donations" night={night}>
             <SwitchRow
               label="Donation reminders"
               hint="A short reminder to support the masjid when you open the app. Never close to Jamaat."
-              value={donationReminder.enabled}
+              night={night}
               onValueChange={(enabled) => changeDonationReminder({ enabled })}
-              accentColor={palette.accent}
-              borderColor={palette.border}
-              textColor={palette.text}
-              hintColor={palette.sub}
+              value={donationReminder.enabled}
             />
-
             {donationReminder.enabled ? (
-              <View style={[styles.optionRow, { borderColor: palette.border }]}>
-                <Text style={[styles.optionLabel, { color: palette.text }]}>How often</Text>
-                <View accessibilityRole="radiogroup" style={[styles.optionActions, { flexWrap: 'wrap' }]}>
-                  {REMINDER_CHOICES.map((choice) => {
-                    const selected = donationReminder.frequency === choice.value;
-                    return (
-                      <TouchableOpacity
-                        key={choice.value}
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: selected }}
-                        activeOpacity={0.85}
-                        style={[
-                          styles.smallButton,
-                          {
-                            borderColor: selected ? palette.accent : palette.border,
-                            backgroundColor: selected ? `${palette.accent}20` : palette.chip,
-                          },
-                        ]}
-                        onPress={() => changeDonationReminder({ frequency: choice.value })}
-                      >
-                        <MaterialIcons name={selected ? 'check-circle' : 'radio-button-unchecked'} size={16} color={selected ? palette.accent : palette.text} />
-                        <Text style={[styles.smallButtonText, { color: palette.text }]}>{choice.label}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+              <>
+                <Text style={[styles.label, styles.question, night && styles.textNight]}>How often</Text>
+                <View accessibilityRole="radiogroup">
+                  {REMINDER_CHOICES.map((choice) => (
+                    <Choice key={choice.value} label={choice.label} night={night} onPress={() => changeDonationReminder({ frequency: choice.value })} selected={donationReminder.frequency === choice.value} />
+                  ))}
                 </View>
                 {donationQuietUntil && donationQuietUntil > new Date() ? (
-                  <Text style={[styles.switchHint, { color: palette.sub }]}>
+                  <Text style={[styles.hint, styles.quiet, night && styles.hintNight]}>
                     Paused until {donationQuietUntil.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} after your donation. JazakAllahu Khayran.
                   </Text>
                 ) : null}
-              </View>
+              </>
             ) : null}
-          </View>
+          </Section>
         ) : null}
 
-        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}> 
-          <View style={styles.cardHeader}>
-            <MaterialIcons name="notifications-active" size={18} color={palette.accent} />
-            <Text style={[styles.cardTitle, { color: palette.text }]}>Notifications</Text>
-          </View>
-
-          <Text style={[styles.switchHint, { color: palette.sub }]}>Choose one of 3 adhaan options and preview before selecting.</Text>
-          <Text style={[styles.switchHint, { color: palette.sub }]}>Current background mode: {backgroundPrayerNotificationMode === 'vibration-only' ? '2. Vibration only' : '1. Sound + vibration'}</Text>
-
-          <View style={styles.optionList}>
-            {ADHAAN_OPTIONS.map((option) => {
-              const selected = option.id === selectedAdhaanOptionId;
-              return (
-                <View key={option.id} style={[styles.optionRow, { borderColor: palette.border }]}> 
-                  <Text style={[styles.optionLabel, { color: palette.text }]}>{option.label}</Text>
-                  <View style={styles.optionActions}>
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      style={[styles.smallButton, { borderColor: palette.border, backgroundColor: palette.chip }]}
-                      onPress={() => {
-                        void onPreviewAdhaanOption(option.id);
-                      }}
-                    >
-                      <MaterialIcons name="play-arrow" size={16} color={palette.text} />
-                      <Text style={[styles.smallButtonText, { color: palette.text }]}>Preview</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      style={[
-                        styles.smallButton,
-                        {
-                          borderColor: selected ? palette.accent : palette.border,
-                          backgroundColor: selected ? `${palette.accent}20` : palette.chip,
-                        },
-                      ]}
-                      onPress={() => {
-                        void onSelectAdhaanOption(option.id);
-                      }}
-                    >
-                      <MaterialIcons name={selected ? 'check-circle' : 'radio-button-unchecked'} size={16} color={selected ? palette.accent : palette.text} />
-                      <Text style={[styles.smallButtonText, { color: palette.text }]}>{selected ? 'Selected' : 'Use'}</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-
-          <SwitchRow
-            label="Mute all adhaan and iqamah sounds"
-            hint="Applies everywhere: foreground and background."
-            value={prayerAudioMuted}
-            onValueChange={onTogglePrayerAudioMuted}
-            accentColor={palette.accent}
-            borderColor={palette.border}
-            textColor={palette.text}
-            hintColor={palette.sub}
-          />
-
-          <SwitchRow
-            label="Vibrate adhaan notifications"
-            hint="Turn off to keep adhaan sound without phone vibration."
-            value={adhaanVibrationEnabled}
-            onValueChange={onToggleAdhaanVibration}
-            accentColor={palette.accent}
-            borderColor={palette.border}
-            textColor={palette.text}
-            hintColor={palette.sub}
-          />
-
-          <View style={[styles.optionRow, { borderColor: palette.border }]}> 
-            <View style={styles.switchTextWrap}>
-              <Text style={[styles.switchLabel, { color: palette.text }]}>Background prayer notification mode</Text>
-              <Text style={[styles.switchHint, { color: palette.sub }]}>1. Sound + vibration  2. Vibration only</Text>
-            </View>
-            <View style={styles.optionActions}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={[
-                  styles.smallButton,
-                  {
-                    borderColor: backgroundPrayerNotificationMode === 'sound' ? palette.accent : palette.border,
-                    backgroundColor: backgroundPrayerNotificationMode === 'sound' ? `${palette.accent}20` : palette.chip,
-                  },
-                ]}
-                onPress={() => {
-                  void onSelectBackgroundPrayerNotificationMode('sound');
-                }}
-              >
-                <Text style={[styles.smallButtonText, { color: palette.text }]}>1. Sound + vibe</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={[
-                  styles.smallButton,
-                  {
-                    borderColor: backgroundPrayerNotificationMode === 'vibration-only' ? palette.accent : palette.border,
-                    backgroundColor: backgroundPrayerNotificationMode === 'vibration-only' ? `${palette.accent}20` : palette.chip,
-                  },
-                ]}
-                onPress={() => {
-                  void onSelectBackgroundPrayerNotificationMode('vibration-only');
-                }}
-              >
-                <Text style={[styles.smallButtonText, { color: palette.text }]}>2. Vibration only</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <SwitchRow
-            label="Exact iqamah: play sound"
-            hint="If off, exact iqamah notification uses vibration only."
-            value={iqamahExactSoundEnabled}
-            onValueChange={onToggleIqamahExactSoundEnabled}
-            disabled={prayerAudioMuted}
-            accentColor={palette.accent}
-            borderColor={palette.border}
-            textColor={palette.text}
-            hintColor={palette.sub}
-          />
-
-          <SwitchRow
-            label="Notify when radio goes live"
-            hint="Get a local notification when JMN Radio goes live on this device."
-            value={liveNotifyEnabled}
-            onValueChange={onToggleLiveNotify}
-            accentColor={palette.accent}
-            borderColor={palette.border}
-            textColor={palette.text}
-            hintColor={palette.sub}
-          />
-
-          <SwitchRow
-            label="Notify when YouTube goes live"
-            hint="Receive a phone push notification when JMN starts a YouTube live stream."
-            value={youtubeLiveNotifyEnabled}
-            onValueChange={onToggleYouTubeLiveNotify}
-            accentColor={palette.accent}
-            borderColor={palette.border}
-            textColor={palette.text}
-            hintColor={palette.sub}
-          />
-
-          {__DEV__ && (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              style={[styles.actionButton, { borderColor: palette.border, backgroundColor: palette.chip }]}
-              onPress={() => {
-                void runBackgroundAdhaanTest();
-              }}
-            >
-              <MaterialIcons name="alarm" size={16} color={palette.text} />
-              <Text style={[styles.actionButtonText, { color: palette.text }]}>Run 10s background adhaan test</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        {__DEV__ ? (
+          <Pressable accessibilityRole="button" onPress={() => { void runBackgroundAdhaanTest(); }} style={[styles.test, night && styles.cardNight]}>
+            <Text style={[styles.hint, night && styles.hintNight]}>Test the adhaan in 10 seconds (test builds only)</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: Spacing.md,
-    gap: 12,
-  },
-  header: {
-    marginBottom: 2,
-    gap: 4,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: 0.2,
-  },
-  subtitle: {
-    fontSize: 13,
-    fontWeight: '500',
-    lineHeight: 18,
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 10,
-    gap: 6,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingBottom: 2,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    borderBottomWidth: 1,
-    paddingVertical: 10,
-  },
-  switchTextWrap: {
-    flex: 1,
-    gap: 2,
-    paddingRight: 10,
-  },
-  switchLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 18,
-  },
-  switchHint: {
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  actionButton: {
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    minHeight: 42,
-    marginTop: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  actionButtonText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  optionList: {
-    gap: 8,
-    marginTop: 8,
-  },
-  optionRow: {
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  optionLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  optionActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  smallButton: {
-    borderWidth: 1,
-    borderRadius: Radius.sm,
-    minHeight: 34,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  smallButtonText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
+  fill: { flex: 1 },
+  pressed: { opacity: 0.6 },
+  screen: { flex: 1, backgroundColor: Colors.background },
+  screenNight: { backgroundColor: Night.bg },
+  content: { gap: 24, paddingHorizontal: 16, paddingTop: 18 },
+  textNight: { color: Night.text },
+  hintNight: { color: Night.textSub },
+  accentNight: { color: Night.accent },
+  section: { gap: 10 },
+  heading: { ...Typography.titleLarge, color: Colors.forest },
+  // The hairline above the first row is tucked under the card's edge.
+  card: { borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, overflow: 'hidden' },
+  cardNight: { backgroundColor: Night.surfaceAlt, borderColor: Night.borderStrong },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: Colors.border, marginTop: -1 },
+  rowNight: { borderTopColor: Night.borderStrong },
+  label: { fontFamily: Fonts.medium, color: Colors.textPrimary, fontSize: 16.5, lineHeight: 23 },
+  hint: { color: Colors.textSecondary, fontSize: 14.5, lineHeight: 20 },
+  quiet: { paddingHorizontal: 16, paddingBottom: 14 },
+  question: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
+  choice: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12, borderTopWidth: 1, borderTopColor: Colors.border, marginTop: -1 },
+  pick: { flex: 1, minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16 },
+  listen: { minHeight: 44, width: 104, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: '#ffffff' },
+  listenNight: { backgroundColor: Night.surface, borderColor: Night.borderStrong },
+  listenText: { fontFamily: Fonts.semibold, color: Colors.forest, fontSize: 15, lineHeight: 20 },
+  test: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
 });

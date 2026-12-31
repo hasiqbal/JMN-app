@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Radius } from '@/constants/theme';
 import type { GuideBlock } from '@/howtoguides/types';
 import { pickPalette } from './palette';
@@ -51,22 +52,21 @@ export function GuideStepCard({
   const P = pickPalette(nightMode);
   const isWarning = /^warning[:\s]/i.test(title);
   const hasArabicTitle = hasArabic(title);
-  const warningColor = nightMode ? '#FF7B7B' : '#D32F2F';
+  const warningColor = nightMode ? '#dd9288' : '#a33a2c';
   const effectiveAccent = isWarning ? warningColor : accentColor;
 
   return (
     <View
       style={[
         styles.row,
-        learningMode === 'salah-pilot' && styles.rowPilot,
         { borderBottomColor: P.border },
         isLast && styles.rowLast,
       ]}
     >
-      <View style={[styles.stepNum, learningMode === 'salah-pilot' && styles.stepNumPilot, { backgroundColor: effectiveAccent }]}>
-        <Text style={styles.stepNumText}>{step}</Text>
+      <View style={styles.headingRow}>
+      <View style={[styles.stepNum, { backgroundColor: effectiveAccent }]}>
+        <Text maxFontSizeMultiplier={1.2} style={[styles.stepNumText, nightMode && { color: '#0d1613' }]}>{step}</Text>
       </View>
-      <View style={[styles.contentCol, learningMode === 'salah-pilot' && styles.contentColPilot]}>
         {hasArabicTitle ? (
           <InlineArabicText
             text={title}
@@ -74,7 +74,6 @@ export function GuideStepCard({
             style={[
               styles.title,
               styles.titleArabic,
-              learningMode === 'salah-pilot' && styles.titlePilot,
               { color: isWarning ? effectiveAccent : P.text },
             ]}
           />
@@ -82,13 +81,13 @@ export function GuideStepCard({
           <Text
             style={[
               styles.title,
-              learningMode === 'salah-pilot' && styles.titlePilot,
               { color: isWarning ? effectiveAccent : P.text },
             ]}
           >
             {title}
           </Text>
         )}
+      </View>
         <View
           style={[
             styles.detailWrap,
@@ -96,8 +95,8 @@ export function GuideStepCard({
               borderWidth: 1,
               borderRadius: Radius.sm,
               padding: 10,
-              backgroundColor: nightMode ? 'rgba(255,123,123,0.12)' : '#FDECEC',
-              borderColor: nightMode ? 'rgba(255,123,123,0.38)' : '#F3B8B8',
+              backgroundColor: nightMode ? 'rgba(221,146,136,0.12)' : '#f6e4de',
+              borderColor: nightMode ? 'rgba(221,146,136,0.38)' : '#dd9288',
             },
           ]}
         >
@@ -114,7 +113,7 @@ export function GuideStepCard({
               styles.noteBand,
               {
                 borderLeftColor: effectiveAccent + '80',
-                backgroundColor: nightMode ? effectiveAccent + '12' : '#EFF5F0',
+                backgroundColor: P.bg,
               },
             ]}
           >
@@ -122,65 +121,41 @@ export function GuideStepCard({
           </View>
         ) : null}
         {children}
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  rowPilot: {
-    gap: 10,
-    paddingVertical: 10,
-  },
+  row: { gap: 10, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  headingRow: { flexDirection: 'row', gap: 12 },
   rowLast: { borderBottomWidth: 0 },
   stepNum: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
     marginTop: 1,
   },
-  stepNumPilot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-  },
   stepNumText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  contentCol: {
-    flex: 1,
-    gap: 8,
-  },
-  contentColPilot: {
-    gap: 7,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#ffffff',
   },
   title: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
-    letterSpacing: 0.1,
-  },
-  titlePilot: {
-    fontSize: 15,
-    lineHeight: 21,
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '600',
+    lineHeight: 24,
   },
   titleArabic: {
     fontFamily: 'UrduNastaliq',
     fontWeight: '400',
     writingDirection: 'rtl',
     textAlign: 'right',
-    lineHeight: 24,
+    fontSize: 18,
+    lineHeight: 40,
     letterSpacing: 0,
   },
   detailWrap: {
@@ -194,9 +169,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   noteText: {
-    fontSize: 12,
+    fontSize: 14.5,
     fontWeight: '500',
-    lineHeight: 18,
+    lineHeight: 21,
   },
 });
 

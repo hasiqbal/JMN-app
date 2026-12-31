@@ -60,7 +60,7 @@ function Time({ today, tomorrow, color, width, nextIsTomorrow, faded, large }: {
     <View style={{ width }}>
       <Text {...limit} style={[styles.time, tabular, { color }, faded && styles.timeQuiet]}>{today || '—'}</Text>
       {tomorrow ? (
-        <Text {...limit} style={[styles.tomorrow, tabular, nextIsTomorrow && styles.tomorrowNext, nextIsTomorrow && (large || width < 86) && { fontSize: 13 }]}>{`+24h ${tomorrow}`}</Text>
+        <Text {...limit} style={[styles.tomorrow, tabular, nextIsTomorrow && styles.tomorrowNext, width < 86 && { fontSize: 12.5 }, nextIsTomorrow && large && { fontSize: 13 }]}>{`+24h ${tomorrow}`}</Text>
       ) : null}
     </View>
   );
@@ -151,7 +151,7 @@ function Extras({ extras, tomorrow, sizes }: { extras: HomeExtra[]; tomorrow?: H
               <Text {...limit} style={[styles.extraName, extra.current && styles.extraNow]}>{extra.label}</Text>
             </View>
             <Text {...limit} style={[styles.extraTime, tabular, extra.current && styles.extraNow]}>{extra.time}</Text>
-            {later ? <Text {...limit} style={[styles.extraTomorrow, tabular]}>{`+24h ${later.time}`}</Text> : null}
+            {later ? <Text {...limit} style={[styles.extraTomorrow, tabular, sizes.column < 86 && { fontSize: 12.5 }]}>{`+24h ${later.time}`}</Text> : null}
           </View>
         );
       })}

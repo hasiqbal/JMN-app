@@ -1,19 +1,19 @@
 import React, { useState, useCallback } from 'react';
 import { AdhkarSelection, PRAYER_TIMES, PrayerTimeId } from '@/types/duasTypes';
 import {
+  BackHandler,
   View,
-  Text,
   ScrollView,
   RefreshControl,
   StyleSheet,
   TouchableOpacity,
   Pressable,
-  ImageBackground,
   useWindowDimensions,
 } from 'react-native';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Text } from '@/components/ui/Text';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { LinearGradient } from 'expo-linear-gradient';
 import { useFonts } from 'expo-font';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -32,27 +32,19 @@ import {
   KNOWN_JUMUAH_GROUPS,
   resolveGroupSelection,
 } from '@/constants/duasGroups';
-import { Colors, Spacing, Radius, Typography } from '@/constants/theme';
+import { Colors, Fonts, Spacing, Radius } from '@/constants/theme';
 import { useNightMode } from '@/hooks/useNightMode';
 import { fetchAdhkarForPrayerTime, fetchAdhkarGroupsForPrayerTime, AdhkarGroupMeta, AdhkarRow, resolveAdhkarUrduTranslation, translateTextToUrdu } from '@/services/contentService';
 import { PrayerTimeChipBar } from '@/components/adhkar/PrayerTimeChipBar';
 import { DbAdhkarScreen } from '@/components/adhkar/DbAdhkarScreen';
-import { NIGHT_PALETTE as NIGHT } from '@/components/quran_screen/shared';
+import { NIGHT_PALETTE as NIGHT } from '@/constants/nightPalette';
 import { getPrayerTimesForDate, PrayerTimesData } from '@/services/prayerService';
 import RenderHtml from 'react-native-render-html';
 
-const DUAS_ACCENT_GREEN = '#3FAE5A';
-const DUAS_ACCENT_GREEN_SOFT = '#E7F4EA';
-const FLOW_ACCENT = '#3FAE5A';
-const FLOW_ACCENT_DARK = '#2C7A41';
-const ADHKAR_SURFACE_OVERLAY = 'rgba(245, 247, 245, 0.82)';
-const ADHKAR_CONTEXT_OVERLAY = 'rgba(63, 174, 90, 0.03)';
-const ADHKAR_HERO_GRADIENT: [string, string, string] = ['rgba(255,255,255,0.22)', 'rgba(230,244,234,0.74)', 'rgba(245,247,245,0.96)'];
-const ADHKAR_CARD_TITLE = '#1F2A24';
-const ADHKAR_META_TEXT = '#7A887F';
-const ADHKAR_DESCRIPTION_TEXT = '#4F5D56';
-const ADHKAR_ICON_BG = '#F0F7F3';
-const ADHKAR_ARROW = '#A0A8A2';
+const DUAS_ACCENT_GREEN = '#1f6852';
+const DUAS_ACCENT_GREEN_SOFT = '#f5f3ec';
+const FLOW_ACCENT = '#1f6852';
+const FLOW_ACCENT_DARK = '#1f6852';
 const QURAN_GROUP_THUMB = require('../../assets/images/Group icons/quran2.jpg');
 const HIZB_BAHR_GROUP_THUMB = require('../../assets/images/Group icons/Imam-Shadhili.jpg');
 const WIRD_LATIF_GROUP_THUMB = require('../../assets/images/Group icons/alawi2.jpg');
@@ -70,6 +62,17 @@ const ADHKAR_SELECTION_TO_SURAH_CHAPTER: Record<string, number> = {
   'luqman-mushaf': 31,
   'imran-mushaf': 3,
   'imran-last-rukoo': 3,
+};
+
+const SELECTION_TITLES: Partial<Record<string, string>> = {
+  'wird-al-latif': 'Wird al-Latif',
+  'wird-abu-bakr': 'Wird Abu Bakr bin Salim',
+  'yaseen-dua': 'Dua after Surah Yaseen',
+  'waqiah-dua': 'Dua after Surah Waqiah',
+  'hizb-bahr': 'Hizb ul Bahr',
+  'morning-adhkar': 'Morning Adhkar',
+  '__all-dhuhr__': 'After Dhuhr',
+  '__all-jumuah__': 'After Jummah',
 };
 
 function resolveSurahChapter(selection: AdhkarSelection): number | null {
@@ -91,13 +94,10 @@ function isLastRukooImranGroup(groupName?: string | null): boolean {
 }
 
 function AdhkarLoadIssueNotice({ nightMode }: { nightMode: boolean }) {
-  const N = nightMode ? NIGHT : null;
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 20, paddingHorizontal: 16 }}>
-      <Text style={{ fontSize: 12, textAlign: 'center', color: N ? N.textMuted : Colors.textSubtle }}>
-        Adhkar content is temporarily unavailable. Pull down to refresh.
-      </Text>
-    </View>
+    <Text style={[fajrSelStyles.notice, nightMode && { color: NIGHT.textSub }]}>
+      We could not load these just now. Pull down to try again.
+    </Text>
   );
 }
 
@@ -663,70 +663,27 @@ export default function DuasScreen() {
     return renderPrayerTimePicker();
   };
 
-  const pageBg = N ? N.bg : Colors.background;
-  const heroGradientColors: [string, string, string] = N
-    ? ['rgba(5,10,16,0.72)', 'rgba(8,14,22,0.78)', 'rgba(10,16,26,0.90)']
-    : ADHKAR_HERO_GRADIENT;
+  const inside = fajrSelection !== null || viewingGroup !== null;
+  const leaveInside = fajrSelection !== null ? closeSurahFlow : () => setViewingGroup(null);
+  const leaveRef = React.useRef(leaveInside);
+  leaveRef.current = leaveInside;
+
+  // The phone's back button leaves the open group first, then the screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (!inside) return undefined;
+      const back = BackHandler.addEventListener('hardwareBackPress', () => { leaveRef.current(); return true; });
+      return () => back.remove();
+    }, [inside])
+  );
+
+  const title = fajrSelection !== null
+    ? SELECTION_TITLES[fajrSelection] ?? viewingGroup?.groupName ?? 'Adhkaar & Duas'
+    : viewingGroup?.groupName ?? 'Adhkaar & Duas';
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }, { backgroundColor: pageBg }]}>
-      {!N ? <View style={[styles.contextOverlay, { pointerEvents: 'none' }]} /> : null}
-      <ImageBackground
-        source={require('@/assets/images/masjid-building.jpg')}
-        style={[
-          styles.heroHeader,
-          { paddingTop: 0 },
-          N && { borderBottomColor: N.border },
-        ]}
-        imageStyle={{ opacity: N ? 0.14 : 0.18 }}
-      >
-        <View
-          style={[
-            styles.heroSoftenOverlay,
-            { pointerEvents: 'none' },
-            N && { backgroundColor: 'rgba(6,10,16,0.35)' },
-          ]}
-        />
-        <LinearGradient
-          colors={heroGradientColors}
-          style={StyleSheet.absoluteFillObject}
-        />
-        {/* Nav row */}
-        <View style={styles.heroNav}>
-          <View style={styles.headerTitleRow}>
-            <TouchableOpacity onPress={resetToMain} activeOpacity={0.8}>
-              <Image
-                source={require('@/assets/images/masjid-logo.png')}
-                style={[styles.headerLogo, N && { borderColor: N.border }]}
-                contentFit="contain"
-                tintColor={undefined}
-              />
-            </TouchableOpacity>
-            <Text style={[styles.heroTitle, N && { color: N.text }]}>Adhkaar &amp; Duas</Text>
-          </View>
-        </View>
-
-
-      </ImageBackground>
-
-      {/* Back-to-main bar — visible whenever not on the root chip-bar view */}
-      {(fajrSelection !== null || viewingGroup !== null) ? (
-        <TouchableOpacity
-          onPress={fajrSelection !== null ? closeSurahFlow : () => setViewingGroup(null)}
-          activeOpacity={0.8}
-          style={[
-            mainBackStyles.bar,
-            fajrSelection !== null && !N && { backgroundColor: DUAS_ACCENT_GREEN + '10', borderBottomColor: DUAS_ACCENT_GREEN + '30' },
-            N && { backgroundColor: N.surface, borderBottomColor: N.border },
-          ]}
-        >
-          <MaterialIcons name="arrow-back" size={18} color={N ? N.accent : DUAS_ACCENT_GREEN} />
-          <Text style={[mainBackStyles.label, { color: N ? N.accent : DUAS_ACCENT_GREEN }]}> 
-            Back to Adhkar
-          </Text>
-        </TouchableOpacity>
-      ) : null}
-
+    <View style={[styles.container, { paddingTop: insets.top, backgroundColor: N ? N.bg : Colors.background }]}>
+      <ScreenHeader night={nightMode} onBack={inside ? leaveInside : undefined} title={title} />
       {renderActiveContent()}
     </View>
   );
@@ -763,9 +720,9 @@ function BeforeFajrScreen({ nightMode, onSelect, onSelectGroup }: { nightMode: b
   return <PrayerTimeSelectionScreen
     prayerTime="before-fajr" nightMode={nightMode} onSelect={onSelect} onSelectGroup={onSelectGroup}
     routeMap={BEFORE_FAJR_GROUP_TO_SELECTION}
-    icon="nights-stay" nightIcon="nights-stay" nightColor="#A5B4FC" accent="#3949AB"
+    icon="nights-stay" nightIcon="nights-stay" nightColor="#f3e7c4" accent="#1f6852"
     title="Before Fajr Adhkar" subtitle="Choose what to recite before Fajr and during Tahajjud"
-    colors={['#3949AB', DUAS_ACCENT_GREEN, '#6A1B9A', '#1565C0', '#E65100', '#B8860B', '#00695C']}
+    colors={['#1f6852', DUAS_ACCENT_GREEN, '#437064', '#1f6852', '#a8782a', '#a57c28', '#17413a']}
   />;
 }
 
@@ -789,9 +746,7 @@ function DhuhrSelectionScreen({ nightMode, onSelect, onSelectGroup }: { nightMod
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[fajrSelStyles.container, N && { backgroundColor: N.bg }]}>
       {/* Dynamic DB groups — purely from portal */}
       {loading ? (
-        <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-          <Text style={{ fontSize: 12, color: N ? N.textMuted : Colors.textSubtle }}>Loading adhkar…</Text>
-        </View>
+        <Text style={[fajrSelStyles.notice, N && { color: N.textSub }]}>Loading…</Text>
       ) : groups.length === 0 ? (
         <AdhkarLoadIssueNotice nightMode={nightMode} />
       ) : groups.map((grp) => {
@@ -848,9 +803,7 @@ function JumuahSelectionScreen({ nightMode, onSelect, onSelectGroup }: { nightMo
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[fajrSelStyles.container, N && { backgroundColor: N.bg }]}>
       {loading ? (
-        <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-          <Text style={{ fontSize: 12, color: N ? N.textMuted : Colors.textSubtle }}>Loading adhkar…</Text>
-        </View>
+        <Text style={[fajrSelStyles.notice, N && { color: N.textSub }]}>Loading…</Text>
       ) : groups.length === 0 ? (
         <AdhkarLoadIssueNotice nightMode={nightMode} />
       ) : groups.map((grp) => {
@@ -955,9 +908,7 @@ function AsrSelectionScreen({ nightMode, onSelect, onSelectGroup }: { nightMode:
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[fajrSelStyles.container, N && { backgroundColor: N.bg }]}>
       {loading ? (
-        <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-          <Text style={{ fontSize: 12, color: N ? N.textMuted : Colors.textSubtle }}>Loading adhkar…</Text>
-        </View>
+        <Text style={[fajrSelStyles.notice, N && { color: N.textSub }]}>Loading…</Text>
       ) : groups.map((grp) => {
         const meta     = KNOWN_ASR_GROUPS[grp.group_name];
         const icon     = meta?.icon     ?? 'auto-awesome';
@@ -1013,9 +964,9 @@ function AfterMaghribScreen({ nightMode, onSelect, onSelectGroup }: { nightMode:
   return <PrayerTimeSelectionScreen
     prayerTime="after-maghrib" nightMode={nightMode} onSelect={onSelect} onSelectGroup={onSelectGroup}
     routeMap={MAGHRIB_GROUP_TO_SELECTION}
-    icon="bedtime" nightIcon="bedtime" nightColor="#C084FC" accent="#6A1B9A"
+    icon="bedtime" nightIcon="bedtime" nightColor="#a9b9b0" accent="#437064"
     title="After Maghrib Adhkar" subtitle="Choose what to recite after Maghrib prayer"
-    colors={['#6A1B9A', '#AD1457', '#1565C0', DUAS_ACCENT_GREEN, '#E65100', '#3949AB', '#B8860B']}
+    colors={['#437064', '#4f8f78', '#1f6852', DUAS_ACCENT_GREEN, '#a8782a', '#1f6852', '#a57c28']}
   />;
 }
 
@@ -1024,9 +975,9 @@ function AfterIshaScreen({ nightMode, onSelect, onSelectGroup }: { nightMode: bo
   return <PrayerTimeSelectionScreen
     prayerTime="after-isha" nightMode={nightMode} onSelect={onSelect} onSelectGroup={onSelectGroup}
     routeMap={ISHA_GROUP_TO_SELECTION}
-    icon="nightlight" nightIcon="nightlight" nightColor="#93C5FD" accent="#1565C0"
+    icon="nightlight" nightIcon="nightlight" nightColor="#9ad3bb" accent="#1f6852"
     title="After Isha Adhkar" subtitle="Choose what to recite after Isha prayer"
-    colors={['#1565C0', '#3949AB', '#6A1B9A', DUAS_ACCENT_GREEN, '#00695C', '#AD1457', '#B8860B']}
+    colors={['#1f6852', '#1f6852', '#437064', DUAS_ACCENT_GREEN, '#17413a', '#4f8f78', '#a57c28']}
   />;
 }
 
@@ -1053,92 +1004,69 @@ function AdhkarGroupCard({
   const { width } = useWindowDimensions();
   const detailIsHtml = !!detail && /<\/?[a-z][\s\S]*>/i.test(detail);
 
+  const N = nightPalette;
+
   return (
-    <Pressable
-      style={({ pressed }) => [
-        fajrSelStyles.card,
-        pressed && fajrSelStyles.cardPressed,
-        nightPalette && { backgroundColor: nightPalette.surface, borderColor: nightPalette.border, shadowColor: '#000' },
-      ]}
-      onPress={onPress}
-    >
-      {({ pressed }) => (
-        <>
-          <View style={fajrSelStyles.iconBox}>
-            {thumbnailSource ? (
-              <Image source={thumbnailSource} contentFit="cover" style={fajrSelStyles.iconThumb} />
-            ) : (
-              <MaterialIcons name={icon as any} size={24} color={DUAS_ACCENT_GREEN} />
-            )}
+    <View style={[fajrSelStyles.card, N && { backgroundColor: N.surface, borderColor: N.border }]}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [fajrSelStyles.cardRow, pressed && fajrSelStyles.cardPressed]}
+      >
+        {thumbnailSource ? (
+          <Image source={thumbnailSource} contentFit="cover" style={fajrSelStyles.iconThumb} />
+        ) : (
+          <View style={[fajrSelStyles.iconThumb, fajrSelStyles.iconBox, N && { backgroundColor: N.surfaceAlt }]}>
+            <MaterialIcons name={icon as any} size={26} color={N ? N.accent : Colors.primary} />
           </View>
-          <View style={fajrSelStyles.cardBody}>
-            <View style={fajrSelStyles.titleRow}>
-              <Text style={[fajrSelStyles.cardTitle, nightPalette && { color: nightPalette.text }]}>{title}</Text>
-              {badge ? (
-                <View style={fajrSelStyles.badge}>
-                  <Text style={fajrSelStyles.badgeText}>{badge}</Text>
-                </View>
-              ) : null}
-            </View>
-            {subtitle ? <Text style={[fajrSelStyles.subtitle, nightPalette && { color: nightPalette.textSub }]}>{subtitle}</Text> : null}
-            {detail ? (
-              <>
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  style={[
-                    fajrSelStyles.detailToggleBtn,
-                    nightPalette && { backgroundColor: nightPalette.surfaceAlt, borderColor: nightPalette.border },
-                  ]}
-                  onPress={(event) => {
-                    event.stopPropagation();
-                    setShowDetail((prev) => !prev);
-                  }}
-                >
-                  <Text style={[fajrSelStyles.detailToggleText, nightPalette && { color: nightPalette.accent }]}>
-                    {showDetail ? 'Hide details' : 'View details'}
-                  </Text>
-                  <MaterialIcons
-                    name={showDetail ? 'expand-less' : 'expand-more'}
-                    size={16}
-                    color={nightPalette ? nightPalette.accent : DUAS_ACCENT_GREEN}
-                  />
-                </TouchableOpacity>
-                {showDetail ? (
-                  detailIsHtml ? (
-                    <View style={{ marginTop: 12 }}>
-                      <RenderHtml
-                        contentWidth={Math.max(220, width - 96)}
-                        source={{ html: detail ?? '' }}
-                        baseStyle={{
-                          color: nightPalette ? nightPalette.text : ADHKAR_DESCRIPTION_TEXT,
-                          fontSize: 13,
-                          lineHeight: 18.2,
-                        }}
-                        tagsStyles={{
-                          p: { marginTop: 0, marginBottom: 8 },
-                          li: { marginBottom: 4 },
-                          ul: { marginTop: 0, marginBottom: 8, paddingLeft: 18 },
-                          ol: { marginTop: 0, marginBottom: 8, paddingLeft: 18 },
-                          strong: { fontWeight: '700' },
-                          em: { fontStyle: 'italic' },
-                        }}
-                      />
-                    </View>
-                  ) : (
-                    <Text style={[fajrSelStyles.detail, nightPalette && { color: nightPalette.text }]}>{detail}</Text>
-                  )
-                ) : null}
-              </>
-            ) : null}
-          </View>
-          <View style={[fajrSelStyles.chevronWrap, pressed && fajrSelStyles.chevronWrapPressed]}>
-            <MaterialIcons name="chevron-right" size={20} color={nightPalette ? nightPalette.textMuted : ADHKAR_ARROW} />
-          </View>
-        </>
-      )}
-    </Pressable>
+        )}
+        <View style={fajrSelStyles.cardBody}>
+          <Text style={[fajrSelStyles.cardTitle, N && { color: N.text }]}>{title}</Text>
+          {subtitle ? <Text style={[fajrSelStyles.subtitle, N && { color: N.textSub }]}>{subtitle}</Text> : null}
+          {badge && !title.toLowerCase().includes(badge.toLowerCase()) ? (
+            <Text style={[fajrSelStyles.badgeText, N && { color: N.gold }]}>{badge}</Text>
+          ) : null}
+        </View>
+        <MaterialIcons name="chevron-right" size={26} color={N ? N.textSub : Colors.primary} />
+      </Pressable>
+      {detail ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showDetail }}
+          onPress={() => setShowDetail((prev) => !prev)}
+          style={[fajrSelStyles.detailToggleBtn, N && { borderTopColor: N.border }]}
+        >
+          <Text style={[fajrSelStyles.detailToggleText, N && { color: N.accent }]}>{showDetail ? 'Hide details' : 'View details'}</Text>
+          <MaterialIcons name={showDetail ? 'expand-less' : 'expand-more'} size={22} color={N ? N.accent : Colors.primary} />
+        </Pressable>
+      ) : null}
+      {detail && showDetail ? (
+        <View style={fajrSelStyles.detailWrap}>
+          {detailIsHtml ? (
+            <RenderHtml
+              contentWidth={Math.max(220, width - 64)}
+              source={{ html: detail }}
+              systemFonts={HTML_FONTS}
+              baseStyle={{ fontFamily: Fonts.regular, color: N ? N.text : Colors.textPrimary, fontSize: 16, lineHeight: 25 }}
+              tagsStyles={{
+                p: { marginTop: 0, marginBottom: 10 },
+                li: { marginBottom: 4 },
+                ul: { marginTop: 0, marginBottom: 8, paddingLeft: 18 },
+                ol: { marginTop: 0, marginBottom: 8, paddingLeft: 18 },
+                strong: { fontFamily: Fonts.semibold, fontWeight: 'normal' },
+                em: { fontStyle: 'italic' },
+              }}
+            />
+          ) : (
+            <Text style={[fajrSelStyles.detail, N && { color: N.text }]}>{detail}</Text>
+          )}
+        </View>
+      ) : null}
+    </View>
   );
 }
+
+const HTML_FONTS = [Fonts.regular, Fonts.semibold, 'UrduNastaliq', 'MarwanIndoPak'];
 
 // ── Generic Prayer Time Selection Screen (shared between Maghrib & Isha) ───────
 function PrayerTimeSelectionScreen({
@@ -1172,9 +1100,7 @@ function PrayerTimeSelectionScreen({
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[fajrSelStyles.container, N && { backgroundColor: N.bg }]}>
       {loading ? (
-        <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-          <Text style={{ fontSize: 12, color: N ? N.textMuted : Colors.textSubtle }}>Loading adhkar…</Text>
-        </View>
+        <Text style={[fajrSelStyles.notice, N && { color: N.textSub }]}>Loading…</Text>
       ) : visibleGroups.length === 0 ? (
         <AdhkarLoadIssueNotice nightMode={nightMode} />
       ) : visibleGroups.map((grp, idx) => {
@@ -1234,9 +1160,7 @@ function FajrSelectionScreen({ nightMode, onSelect, onSelectGroup }: { nightMode
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[fajrSelStyles.container, N && { backgroundColor: N.bg }]}>
       {/* ── Dynamic: one card per DB group (includes Surah Yaseen from DB) ── */}
       {loading ? (
-        <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-          <Text style={{ fontSize: 12, color: N ? N.textMuted : Colors.textSubtle }}>Loading adhkar…</Text>
-        </View>
+        <Text style={[fajrSelStyles.notice, N && { color: N.textSub }]}>Loading…</Text>
       ) : groups.length === 0 ? (
         <AdhkarLoadIssueNotice nightMode={nightMode} />
       ) : groups.map((grp, idx) => {
@@ -1291,82 +1215,24 @@ function FajrSelectionScreen({ nightMode, onSelect, onSelectGroup }: { nightMode
 }
 
 const fajrSelStyles = StyleSheet.create({
-  container: { paddingHorizontal: Spacing.md, paddingTop: 14, paddingBottom: Spacing.md, gap: Spacing.sm },
-  card: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 12,
-    backgroundColor: '#FFFFFF', borderRadius: 15,
-    borderWidth: 1, borderColor: 'rgba(31, 42, 36, 0.06)',
-    padding: 16,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.045, shadowRadius: 14, elevation: 4,
-  },
-  cardPressed: {
-    transform: [{ scale: 0.98 }],
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  iconBox: {
-    width: 50, height: 50, borderRadius: 15,
-    backgroundColor: ADHKAR_ICON_BG,
-    alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-    opacity: 0.9,
-  },
-  iconThumb: {
-    width: 50,
-    height: 50,
-    borderRadius: 15,
-  },
-  cardBody: { flex: 1, gap: 0, paddingTop: 1, justifyContent: 'center' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  cardTitle: { fontSize: 18, fontWeight: '700', color: ADHKAR_CARD_TITLE, flexShrink: 1, lineHeight: 24 },
-  arabicTitle: { fontSize: 18, fontWeight: '700' } as any,
-  badge: {
-    paddingHorizontal: 10, paddingVertical: 4,
-    borderRadius: Radius.full, borderWidth: 0,
-    backgroundColor: DUAS_ACCENT_GREEN_SOFT,
-  },
-  badgeText: { fontSize: 10, fontWeight: '700', color: DUAS_ACCENT_GREEN },
-  subtitle: { fontSize: 12, fontWeight: '600', color: ADHKAR_META_TEXT, marginTop: 4, lineHeight: 16 },
+  container: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16, gap: 12 },
+  notice: { paddingVertical: 28, color: Colors.textSecondary, fontSize: 16, lineHeight: 24, textAlign: 'center' },
+  card: { borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, overflow: 'hidden' },
+  cardRow: { minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12 },
+  cardPressed: { opacity: 0.65 },
+  iconThumb: { width: 64, height: 64, borderRadius: Radius.md },
+  iconBox: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.band },
+  cardBody: { flex: 1, gap: 2 },
+  cardTitle: { fontFamily: Fonts.semibold, color: Colors.textPrimary, fontSize: 17.5, lineHeight: 25 },
+  badgeText: { fontFamily: Fonts.medium, color: Colors.goldInk, fontSize: 14, lineHeight: 20 },
+  subtitle: { color: Colors.textSecondary, fontSize: 15, lineHeight: 21 },
   detailToggleBtn: {
-    marginTop: 10,
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: DUAS_ACCENT_GREEN_SOFT,
-    backgroundColor: DUAS_ACCENT_GREEN_SOFT,
+    minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 4, marginHorizontal: 14,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.borderStrong,
   },
-  detailToggleText: { fontSize: 12, fontWeight: '700', color: DUAS_ACCENT_GREEN },
-  detail: { fontSize: 13, fontWeight: '400', lineHeight: 18.2, color: ADHKAR_DESCRIPTION_TEXT, marginTop: 12 },
-  chevronWrap: { alignSelf: 'flex-start', marginLeft: 0, marginRight: -2, paddingTop: 3, opacity: 0.78, transform: [{ translateX: 0 }] },
-  chevronWrapPressed: { transform: [{ translateX: 3 }] },
-  tip: {
-    flexDirection: 'row', gap: 6, alignItems: 'flex-start',
-    backgroundColor: Colors.surface, borderRadius: Radius.md,
-    borderWidth: 1, borderColor: Colors.border, padding: 10, marginTop: 4,
-  },
-  tipText: { flex: 1, fontSize: 11, fontWeight: '400', lineHeight: 16, color: Colors.textSubtle },
-  flowStartBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: DUAS_ACCENT_GREEN, borderRadius: Radius.lg,
-    borderWidth: 1.5, borderColor: DUAS_ACCENT_GREEN,
-    paddingHorizontal: Spacing.md, paddingVertical: 14,
-    shadowColor: DUAS_ACCENT_GREEN, shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35, shadowRadius: 8, elevation: 5,
-  },
-  flowStartLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
-  flowPlayIcon: {
-    width: 44, height: 44, borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  flowStartTitle: { fontSize: 16, fontWeight: '800', color: '#fff', letterSpacing: 0.1 },
-  flowStartSub: { fontSize: 11, fontWeight: '500', color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  detailToggleText: { flex: 1, fontFamily: Fonts.medium, color: Colors.primary, fontSize: 15, lineHeight: 21 },
+  detailWrap: { paddingHorizontal: 14, paddingBottom: 14 },
+  detail: { color: Colors.textPrimary, fontSize: 16, lineHeight: 25 },
 });
 
 // ── Surah Yaseen — Authentic Mushaf page layout with pinch-to-zoom ──────
@@ -1377,7 +1243,7 @@ const WIRD_SURAHS = [
     number: 112,
     title: 'Surah Al-Ikhlas',
     arabicTitle: 'سُورَةُ الإِخْلَاص',
-    color: '#6A1B9A',
+    color: '#437064',
     arabic:
       'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ\n' +
       'قُلْ هُوَ ٱللَّهُ أَحَدٌ ﴿١﴾ ٱللَّهُ ٱلصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌ ﴿٤﴾',
@@ -1392,7 +1258,7 @@ const WIRD_SURAHS = [
     number: 113,
     title: 'Surah Al-Falaq',
     arabicTitle: 'سُورَةُ الْفَلَق',
-    color: '#1565C0',
+    color: '#1f6852',
     arabic:
       'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ\n' +
       'قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ ﴿١﴾ مِن شَرِّ مَا خَلَقَ ﴿٢﴾ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ﴿٣﴾ وَمِن شَرِّ ٱلنَّفَّـٰثَـٰتِ فِى ٱلْعُقَدِ ﴿٤﴾ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ ﴿٥﴾',
@@ -1407,7 +1273,7 @@ const WIRD_SURAHS = [
     number: 114,
     title: 'Surah An-Nas',
     arabicTitle: 'سُورَةُ النَّاس',
-    color: '#00695C',
+    color: '#17413a',
     arabic:
       'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ\n' +
       'قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ ﴿١﴾ مَلِكِ ٱلنَّاسِ ﴿٢﴾ إِلَـٰهِ ٱلنَّاسِ ﴿٣﴾ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ﴿٤﴾ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ ﴿٥﴾ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ ﴿٦﴾',
@@ -1422,7 +1288,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Seeking Refuge from Shaytan',
     arabicTitle: 'الاسْتِعَاذَة',
-    color: '#1565C0',
+    color: '#1f6852',
     arabic:
       'رَبِّ أَعُوذُ بِكَ مِنْ هَمَزَاتِ الشَّيَاطِينِ ﴿٩٧﴾ وَأَعُوذُ بِكَ رَبِّ أَن يَحْضُرُونِ ﴿٩٨﴾',
     transliteration:
@@ -1436,7 +1302,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Affirmation of Allah\'s Sovereignty',
     arabicTitle: 'تَعَالَى اللَّهُ الْمَلِكُ الْحَقُّ',
-    color: '#00695C',
+    color: '#17413a',
     arabic:
       'أَفَحَسِبْتُمْ أَنَّمَا خَلَقْنَاكُمْ عَبَثًا وَأَنَّكُمْ إِلَيْنَا لَا تُرْجَعُونَ ﴿١١٥﴾ فَتَعَالَى اللَّهُ الْمَلِكُ الْحَقُّ ۖ لَا إِلَٰهَ إِلَّا هُوَ رَبُّ الْعَرْشِ الْكَرِيمِ ﴿١١٦﴾ وَمَن يَدْعُ مَعَ اللَّهِ إِلَٰهًا آخَرَ لَا بُرْهَانَ لَهُ بِهِ فَإِنَّمَا حِسَابُهُ عِندَ رَبِّهِ ۚ إِنَّهُ لَا يُفْلِحُ الْكَافِرُونَ ﴿١١٧﴾ وَقُل رَّبِّ اغْفِرْ وَارْحَمْ وَأَنتَ خَيْرُ الرَّاحِمِينَ ﴿١١٨﴾',
     transliteration:
@@ -1450,7 +1316,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Evening & Morning Glorification',
     arabicTitle: 'تَسْبِيحُ اللَّيْلِ وَالنَّهَار',
-    color: '#E65100',
+    color: '#a8782a',
     arabic:
       'فَسُبْحَانَ اللَّهِ حِينَ تُمْسُونَ وَحِينَ تُصْبِحُونَ ﴿١٧﴾ وَلَهُ الْحَمْدُ فِي السَّمَاوَاتِ وَالْأَرْضِ وَعَشِيًّا وَحِينَ تُظْهِرُونَ ﴿١٨﴾ يُخْرِجُ الْحَيَّ مِنَ الْمَيِّتِ وَيُخْرِجُ الْمَيِّتَ مِنَ الْحَيِّ وَيُحْيِي الْأَرْضَ بَعْدَ مَوْتِهَا ۚ وَكَذَٰلِكَ تُخْرَجُونَ ﴿١٩﴾',
     transliteration:
@@ -1464,7 +1330,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Refuge from Shaytan — Expanded',
     arabicTitle: 'أَعُوذُ بِاللَّهِ السَّمِيع',
-    color: '#B8860B',
+    color: '#a57c28',
     arabic:
       'أَعُوذُ بِاللَّهِ السَّمِيعِ الْعَلِيمِ مِنَ الشَّيْطَانِ الرَّجِيمِ',
     transliteration:
@@ -1478,7 +1344,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Last Verses of Al-Hashr',
     arabicTitle: 'خَوَاتِيمُ سُورَةِ الْحَشْر',
-    color: '#3949AB',
+    color: '#1f6852',
     arabic:
       'لَوْ أَنزَلْنَا هَٰذَا الْقُرْآنَ عَلَىٰ جَبَلٍ لَّرَأَيْتَهُ خَاشِعًا مُّتَصَدِّعًا مِّنْ خَشْيَةِ اللَّهِ ۚ وَتِلْكَ الْأَمْثَالُ نَضْرِبُهَا لِلنَّاسِ لَعَلَّهُمْ يَتَفَكَّرُونَ ﴿٢١﴾ هُوَ اللَّهُ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ ۖ عَالِمُ الْغَيْبِ وَالشَّهَادَةِ ۖ هُوَ الرَّحْمَٰنُ الرَّحِيمُ ﴿٢٢﴾ هُوَ اللَّهُ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْمَلِكُ الْقُدُّوسُ السَّلَامُ الْمُؤْمِنُ الْمُهَيْمِنُ الْعَزِيزُ الْجَبَّارُ الْمُتَكَبِّرُ ۚ سُبْحَانَ اللَّهِ عَمَّا يُشْرِكُونَ ﴿٢٣﴾ هُوَ اللَّهُ الْخَالِقُ الْبَارِئُ الْمُصَوِّرُ ۖ لَهُ الْأَسْمَاءُ الْحُسْنَىٰ ۚ يُسَبِّحُ لَهُ مَا فِي السَّمَاوَاتِ وَالْأَرْضِ ۖ وَهُوَ الْعَزِيزُ الْحَكِيمُ ﴿٢٤﴾',
     transliteration:
@@ -1506,7 +1372,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Perfect Words of Allah',
     arabicTitle: 'كَلِمَاتُ اللَّهِ التَّامَّات',
-    color: '#6A1B9A',
+    color: '#437064',
     arabic:
       'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِن شَرِّ مَا خَلَقَ',
     transliteration:
@@ -1520,7 +1386,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Bismillah Protection',
     arabicTitle: 'بِسْمِ اللَّهِ الحِفْظ',
-    color: '#00695C',
+    color: '#17413a',
     count: '×3',
     arabic:
       'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
@@ -1550,7 +1416,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Witness of the Throne Bearers',
     arabicTitle: 'اللَّهُمَّ إِنِّي أُشْهِدُكَ',
-    color: '#3949AB',
+    color: '#1f6852',
     count: '×4',
     arabic:
       'اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ سَيِّدَنَا مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ',
@@ -1565,7 +1431,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Praise Commensurate with His Bounties',
     arabicTitle: 'حَمْدًا يُوَافِي نِعَمَهُ',
-    color: '#E65100',
+    color: '#a8782a',
     count: '×3',
     arabic:
       'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ حَمْدًا يُوَافِي نِعَمَهُ وَيُكَافِئُ مَزِيدَهُ',
@@ -1580,7 +1446,7 @@ const WIRD_SURAHS = [
     number: null,
     title: "Declaration of Faith — Urwat al-Wuthqa",
     arabicTitle: 'آمَنْتُ بِاللَّهِ الْعَظِيمِ',
-    color: '#6A1B9A',
+    color: '#437064',
     count: '×3',
     arabic:
       'آمَنْتُ بِاللَّهِ الْعَظِيمِ وَكَفَرْتُ بِالْجِبْتِ وَالطَّاغُوتِ وَاسْتَمْسَكْتُ بِالْعُرْوَةِ الْوُثْقَى لَا انْفِصَامَ لَهَا وَاللَّهُ سَمِيعٌ عَلِيمٌ',
@@ -1595,7 +1461,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Contentment with Allah, Islam and the Prophet',
     arabicTitle: 'رَضِيتُ بِاللَّهِ رَبًّا',
-    color: '#1565C0',
+    color: '#1f6852',
     count: '×3',
     arabic:
       'رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِسَيِّدِنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَآلِهِ وَسَلَّمَ نَبِيًّا وَرَسُولًا',
@@ -1610,7 +1476,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Allah is Sufficient — Tawakkul',
     arabicTitle: 'حَسْبِيَ اللَّهُ',
-    color: '#B8860B',
+    color: '#a57c28',
     count: '×7',
     arabic:
       'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
@@ -1640,7 +1506,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Seeking Sudden Good',
     arabicTitle: 'فُجَاءَةُ الْخَيْر',
-    color: '#00695C',
+    color: '#17413a',
     count: '×1',
     arabic:
       'اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فُجَاءَةِ الْخَيْرِ وَأَعُوذُ بِكَ مِنْ فُجَاءَةِ الشَّرِّ',
@@ -1655,7 +1521,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Sayyid al-Istighfar',
     arabicTitle: 'سَيِّدُ الاسْتِغْفَار',
-    color: '#3949AB',
+    color: '#1f6852',
     count: '×1',
     arabic:
       'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
@@ -1670,7 +1536,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Tawakkul — Trust in Allah',
     arabicTitle: 'أَنْتَ رَبُّ الْعَرْشِ الْعَظِيم',
-    color: '#6A1B9A',
+    color: '#437064',
     count: '×1',
     arabic:
       'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ عَلَيْكَ تَوَكَّلْتُ وَأَنْتَ رَبُّ الْعَرْشِ الْعَظِيمِ',
@@ -1685,7 +1551,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Ma Sha Allah — No Might Except with Allah',
     arabicTitle: 'مَا شَاءَ اللَّهُ كَانَ',
-    color: '#E65100',
+    color: '#a8782a',
     count: '×1',
     arabic:
       'مَا شَاءَ اللَّهُ كَانَ وَمَا لَمْ يَشَأْ لَمْ يَكُنْ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ أَعْلَمُ أَنَّ اللَّهَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ وَأَنَّ اللَّهَ قَدْ أَحَاطَ بِكُلِّ شَيْءٍ عِلْمًا',
@@ -1700,7 +1566,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Refuge from the Evil of the Self',
     arabicTitle: 'شَرِّ نَفْسِي',
-    color: '#1565C0',
+    color: '#1f6852',
     count: '×1',
     arabic:
       'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ كُلِّ دَابَّةٍ أَنْتَ آخِذٌ بِنَاصِيَتِهَا، إِنَّ رَبِّي عَلَى صِرَاطٍ مُسْتَقِيمٍ',
@@ -1715,7 +1581,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Ya Hayyu Ya Qayyum — Relief and Ease',
     arabicTitle: 'يَاحَيُّ يَاقَيُّوم',
-    color: '#B8860B',
+    color: '#a57c28',
     count: '×1',
     arabic:
       'يَاحَيُّ يَاقَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، وَمِنْ عَذَابِكَ أَسْتَجِيرُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ',
@@ -1745,7 +1611,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Wellbeing in Both Worlds',
     arabicTitle: 'الْعَافِيَةُ فِي الدُّنْيَا وَالْآخِرَة',
-    color: '#3949AB',
+    color: '#1f6852',
     count: '×1',
     arabic:
       'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ',
@@ -1760,7 +1626,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Forgiveness & Everlasting Safety',
     arabicTitle: 'الْعَفْوُ وَالْعَافِيَةُ وَالْمُعَافَاة',
-    color: '#6A1B9A',
+    color: '#437064',
     count: '×1',
     arabic:
       'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ وَالْمُعَافَاةَ الدَّائِمَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي',
@@ -1775,7 +1641,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Cover My Shame & Ease My Fears',
     arabicTitle: 'اسْتُرْ عَوْرَاتِي',
-    color: '#E65100',
+    color: '#a8782a',
     count: '×1',
     arabic:
       'اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي',
@@ -1790,7 +1656,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Protection from All Directions',
     arabicTitle: 'احْفَظْنِي مِنْ بَيْنِ يَدَيَّ',
-    color: '#1565C0',
+    color: '#1f6852',
     count: '×1',
     arabic:
       'اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ وَمِنْ خَلْفِي وَعَنْ يَمِينِي وَعَنْ شِمَالِي وَمِنْ فَوْقِي وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي',
@@ -1805,7 +1671,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Allah Guides, Provides & Gives Life',
     arabicTitle: 'أَنْتَ خَلَقْتَنِي',
-    color: '#B8860B',
+    color: '#a57c28',
     count: '×1',
     arabic:
       'اللَّهُمَّ أَنْتَ خَلَقْتَنِي وَأَنْتَ تَهْدِينِي، وَأَنْتَ تُطْعِمُنِي، وَأَنْتَ تَسْقِينِي، وَأَنْتَ تُمِيتُنِي، وَأَنْتَ تُحْيِينِي',
@@ -1835,7 +1701,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'By You We Rise & By You We Set',
     arabicTitle: 'بِكَ أَصْبَحْنَا',
-    color: '#3949AB',
+    color: '#1f6852',
     count: '×1',
     arabic:
       'اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا وَبِكَ نَمُوتُ، وَعَلَيْكَ تَوَكَّلْنَا وَإِلَيْكَ النُّشُورُ وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
@@ -1850,7 +1716,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Good of This Day',
     arabicTitle: 'خَيْرُ هَذَا الْيَوم',
-    color: '#6A1B9A',
+    color: '#437064',
     count: '×1',
     arabic:
       'اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَذَا الْيَوْمِ فَتْحَهُ وَنَصْرَهُ وَنُورَهُ وَبَرَكَتَهُ وَهُدَاهُ',
@@ -1865,7 +1731,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Good of This Day & Refuge from its Evil',
     arabicTitle: 'خَيْرَ هَذَا الْيَوْمِ وَشَرِّه',
-    color: '#E65100',
+    color: '#a8782a',
     count: '×1',
     arabic:
       'اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَذَا الْيَوْمِ، وَخَيْرَ مَا فِيهِ، وَخَيْرَ مَا قَبْلَهُ، وَخَيْرَ مَا بَعْدَهُ وَأَعُوذُ بِكَ مِنْ شَرِّ هَذَا الْيَوْمِ، وَشَرِّ مَا فِيهِ، وَشَرِّ مَا أَقْبَلَهُ، وَشَرِّ مَا بَعْدَهُ',
@@ -1880,7 +1746,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'All Blessings Are from You Alone',
     arabicTitle: 'مَا أَصْبَحَ بِي مِنْ نِعْمَة',
-    color: '#00695C',
+    color: '#17413a',
     count: '×1',
     arabic:
       'اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَاشَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ عَلَى ذَلِكَ',
@@ -1910,7 +1776,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'SubhanAllah al-Azim — Equal to His Creation',
     arabicTitle: 'سُبْحَانَ اللَّهِ الْعَظِيمِ وَبِحَمْدِه',
-    color: '#3949AB',
+    color: '#1f6852',
     count: '×3',
     arabic:
       'سُبْحَانَ اللَّهِ الْعَظِيمِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ، وَرِضَاءَ نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ',
@@ -1925,7 +1791,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'Tasbih Equal to All Creation',
     arabicTitle: 'سُبْحَانَ اللَّهِ عَدَدَ مَا خَلَق',
-    color: '#6A1B9A',
+    color: '#437064',
     count: '×1',
     arabic:
       'سُبْحَانَ اللَّهِ عَدَدَ مَا خَلَقَ فِي السَّمَاءِ، سُبْحَانَ اللَّهِ عَدَدَ مَا خَلَقَ فِي الْأَرْضِ، سُبْحَانَ اللَّهِ عَدَدَ مَا بَيْنَ ذَلِكَ، سُبْحَانَ اللَّهِ عَدَدَ مَا هُوَ خَالِقٌ' +
@@ -1943,7 +1809,7 @@ const WIRD_SURAHS = [
     number: null,
     title: 'La Hawla — Equal to All Creation',
     arabicTitle: 'لَا حَوْلَ وَلَا قُوَّة — عَدَدَ الْخَلْق',
-    color: '#B8860B',
+    color: '#a57c28',
     count: '×1',
     arabic:
       'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ عَدَدَ مَا خَلَقَ فِي السَّمَاءِ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ عَدَدَ مَا خَلَقَ فِي الْأَرْضِ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ عَدَدَ مَا بَيْنَ ذَلِكَ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ عَدَدَ مَا هُوَ خَالِقٌ',
@@ -2181,7 +2047,7 @@ export function WirdAlLatifScreen({ nightMode, onBack }: { nightMode: boolean; o
         })}
 
         <View style={[wirdStyles.completionNote, N && { backgroundColor: N.surface, borderColor: N.border }]}>
-          <MaterialIcons name="check-circle-outline" size={16} color="#43A047" />
+          <MaterialIcons name="check-circle-outline" size={16} color="#1f6852" />
           <Text style={[wirdStyles.completionText, N && { color: N.textSub }]}>
             {rows.length} adhkar · managed via Cloud → Data → adhkar table.
           </Text>
@@ -2196,8 +2062,8 @@ export function WirdAlLatifScreen({ nightMode, onBack }: { nightMode: boolean; o
 const wirdStyles = StyleSheet.create({
   infoBand: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 8,
-    backgroundColor: '#6A1B9A12', borderRadius: Radius.md,
-    borderWidth: 1, borderColor: '#6A1B9A25',
+    backgroundColor: '#43706412', borderRadius: Radius.md,
+    borderWidth: 1, borderColor: '#43706425',
     padding: 10, marginBottom: 2,
   },
   infoText: {
@@ -2501,192 +2367,11 @@ const flowStyles = StyleSheet.create({
   doneBtnText: { fontSize: 15, fontWeight: '800', color: '#fff', letterSpacing: 0.2 },
 });
 
-const mainBackStyles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingHorizontal: Spacing.md, paddingVertical: 10,
-    backgroundColor: Colors.surface,
-    borderBottomWidth: 1, borderBottomColor: Colors.border,
-  },
-  label: { fontSize: 13, fontWeight: '700' },
-});
+
 
 // ─────────────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  contextOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: ADHKAR_CONTEXT_OVERLAY,
-  },
-  heroHeader: {
-    overflow: 'hidden',
-    paddingBottom: 0,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  heroSoftenOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: ADHKAR_SURFACE_OVERLAY,
-  },
-  heroNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 6,
-  },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  headerLogo: {
-    width: 38,
-    height: 38,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: 'rgba(63,174,90,0.16)',
-    backgroundColor: '#fff',
-  },
-  heroMasjidName: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.primary,
-    letterSpacing: 0.2,
-  },
-  heroTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  fajrTagRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: Spacing.md,
-    paddingBottom: 2,
-    opacity: 0.9,
-  },
-  fajrTagText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: 'rgba(255,230,140,0.95)',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  heroAyahRow: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: 10,
-    alignItems: 'center',
-    gap: 4,
-  },
-  heroAyahArabic: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#FFE88A',
-    textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,0.6)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 5,
-  },
-  heroAyahTrans: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: 'rgba(255,255,255,0.85)',
-    textAlign: 'center',
-    fontStyle: 'italic',
-    textShadowColor: 'rgba(0,0,0,0.4)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
-  },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tabSwitcher: {
-    flexDirection: 'row',
-    backgroundColor: Colors.surfaceAlt,
-    borderRadius: Radius.full,
-    padding: 3,
-  },
-  tabBtn: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 6,
-    borderRadius: Radius.full,
-  },
-  tabBtnActive: { backgroundColor: DUAS_ACCENT_GREEN },
-  tabBtnText: { ...Typography.labelMedium, color: Colors.textSecondary, fontSize: 11 },
-  tabBtnTextActive: { color: Colors.textInverse },
-  categoryBar: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    gap: Spacing.sm,
-    flexDirection: 'row',
-  },
-  catChip: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 8,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  catChipActive: { backgroundColor: DUAS_ACCENT_GREEN, borderColor: DUAS_ACCENT_GREEN },
-  catChipText: { ...Typography.labelMedium, color: Colors.textSecondary },
-  catChipTextActive: { color: Colors.textInverse },
-  content: { padding: Spacing.md, gap: Spacing.sm },
-  duaCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  duaHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  duaTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
-  duaTitle: { ...Typography.titleSmall, color: Colors.textPrimary, flex: 1 },
-  categoryBadge: { ...Typography.bodySmall, color: DUAS_ACCENT_GREEN, marginTop: 4 },
-  duaExpanded: { marginTop: Spacing.md, gap: Spacing.sm },
-  duaArabic: {
-    ...Typography.arabic,
-    fontFamily: 'MarwanIndoPak',
-    color: Colors.textPrimary,
-    textAlign: 'right',
-    lineHeight: 52,
-    backgroundColor: DUAS_ACCENT_GREEN_SOFT,
-    paddingHorizontal: 14, paddingVertical: 12,
-    borderRadius: Radius.sm,
-  },
-  divider: { height: 1, backgroundColor: Colors.border },
-  duaTranslit: { ...Typography.bodyMedium, color: Colors.textSecondary, fontStyle: 'italic', lineHeight: 21 },
-  duaTrans: { ...Typography.bodyMedium, color: Colors.textPrimary, lineHeight: 23 },
-  refRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  duaRef: { ...Typography.bodySmall, color: Colors.textSubtle, flex: 1, lineHeight: 16 },
-  ratibIndex: {
-    width: 22, height: 22, borderRadius: 11,
-    backgroundColor: DUAS_ACCENT_GREEN_SOFT,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  ratibIndexText: { fontSize: 11, fontWeight: '800', color: DUAS_ACCENT_GREEN },
-  countBadge: {
-    backgroundColor: DUAS_ACCENT_GREEN, borderRadius: Radius.full,
-    paddingHorizontal: 7, paddingVertical: 2,
-  },
-  countBadgeText: { fontSize: 11, fontWeight: '800', color: '#fff' },
-  sectionLabel: { ...Typography.titleSmall, color: Colors.textPrimary, marginBottom: Spacing.sm },
-  surahRow: {
-    backgroundColor: Colors.surface, borderRadius: Radius.md,
-    padding: Spacing.md, flexDirection: 'row', alignItems: 'center',
-    gap: Spacing.sm, borderWidth: 1, borderColor: Colors.border, marginBottom: Spacing.sm,
-  },
-  surahNumber: {
-    width: 40, height: 40, borderRadius: Radius.full,
-    backgroundColor: DUAS_ACCENT_GREEN_SOFT, alignItems: 'center', justifyContent: 'center',
-  },
-  surahNumberText: { ...Typography.labelLarge, color: DUAS_ACCENT_GREEN },
-  surahInfo: { flex: 1 },
-  surahName: { ...Typography.titleSmall, color: Colors.textPrimary },
-  surahMeta: { ...Typography.bodySmall, color: Colors.textSubtle, marginTop: 2 },
-  surahArabic: { ...Typography.arabic, color: Colors.accent, fontSize: 18 },
 });
 

@@ -1,30 +1,30 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  ImageBackground,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextStyle,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Photo } from '@/components/ui/Photo';
+import { LinearGradient } from 'expo-linear-gradient';
+import Moon from 'lucide-react-native/dist/esm/icons/moon';
+import RefreshCw from 'lucide-react-native/dist/esm/icons/refresh-cw';
+import Sun from 'lucide-react-native/dist/esm/icons/sun';
+import { Segments } from '@/components/ui/Choice';
+import { HeaderButton, ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Text } from '@/components/ui/Text';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Night, Radius, Spacing } from '@/constants/theme';
 import { NIGHT_PALETTE } from '@/constants/nightPalette';
 import { useQaseedahNightMode } from '@/hooks/useQaseedahNightMode';
-import { NightModeToggle } from '@/components/adhkar/NightModeToggle';
 import { AdhkarRow, fetchQaseedahNaatEntries } from '@/services/contentService';
-
-// Professional serif font for devotional prose. Uses Georgia on iOS/web,
-// and Android's bundled "serif" family as a close visual fallback.
-const SERIF_FONT = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia' }) as string;
 
 // Lightweight rich-text renderer. Supports markdown-ish tokens authored from
 // the portal: **bold**, __underline__, and ==highlight==. Tokens may be
@@ -271,80 +271,32 @@ export default function QaseedahNaatScreen() {
   }, [filteredRows]);
 
   return (
-    <View style={[styles.screen, N && { backgroundColor: N.bg }]}> 
-      <ImageBackground source={GATES_BG} style={styles.bgWrap} imageStyle={styles.bgImage}>
-        <View
+    <View style={[styles.screen, { paddingTop: insets.top }, N && { backgroundColor: N.bg }]}>
+      <ScreenHeader night={nightMode} title="Qaseedahs and naats">
+        <HeaderButton label={nightMode ? 'Use day colours' : 'Use night colours'} night={nightMode} onPress={toggleManual}>
+          {nightMode ? <Sun color={Night.text} size={21} strokeWidth={1.75} /> : <Moon color={Colors.forest} size={21} strokeWidth={1.75} />}
+        </HeaderButton>
+        <HeaderButton disabled={refreshing} label="Refresh" night={nightMode} onPress={() => { void loadData(true); }}>
+          {refreshing ? <ActivityIndicator color={nightMode ? Night.accent : Colors.primary} size="small" /> : <RefreshCw color={nightMode ? Night.text : Colors.forest} size={20} strokeWidth={1.75} />}
+        </HeaderButton>
+      </ScreenHeader>
+      <Photo source={GATES_BG} style={styles.bgWrap} imageStyle={styles.bgImage}>
+        <LinearGradient
+          colors={N ? ['#0d1613b3', '#0d1613e6'] : ['#12352f8c', '#12352fcc']}
           pointerEvents="none"
-          style={[
-            styles.bgOverlay,
-            N && styles.bgOverlayNight,
-          ]}
+          style={StyleSheet.absoluteFill}
         />
-
-        <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: 30 + Spacing.lg },
-            { paddingTop: Math.max(Spacing.sm, insets.top + 4) },
-          ]}
-        >
-        <View style={[styles.headerCard, styles.headerCardSpiritual, N && { backgroundColor: N.surfaceAlt, borderColor: N.border }]}> 
-          <TouchableOpacity
-            style={[styles.refreshBtnFloating, N && { borderColor: N.border, backgroundColor: N.surface }]}
-            onPress={() => { void loadData(true); }}
-            disabled={refreshing}
-            activeOpacity={0.85}
-            hitSlop={8}
-          >
-            {refreshing ? (
-              <ActivityIndicator size="small" color={N ? N.accent : Colors.primary} />
-            ) : (
-              <MaterialIcons name="refresh" size={15} color={N ? N.accent : Colors.primary} />
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.stripRow}>
-            <Text style={[styles.stripTitle, N && { color: N.text }]}>Qaseedahs & Naats</Text>
-            <View style={styles.nightToggleCompactWrap}>
-              <NightModeToggle nightMode={nightMode} onToggle={toggleManual} size="sm" />
-            </View>
-          </View>
-
-          <View style={styles.filterRowCentered}>
-            {([
-              { id: 'all' as const, label: 'All', count: rows.length, ink: null },
-              { id: 'qaseedah' as const, label: 'Qaseedah', count: qaseedahCount, ink: Colors.qaseedahInk, inkNight: NIGHT_PALETTE.qaseedahInk },
-              { id: 'naat' as const, label: 'Naat', count: naatCount, ink: Colors.naatInk, inkNight: NIGHT_PALETTE.naatInk },
-            ]).map((filter) => {
-              const active = filterMode === filter.id;
-              const inkColor = active
-                ? (N ? N.text : Colors.textPrimary)
-                : (N ? N.textMuted : Colors.textSubtle);
-              return (
-                <TouchableOpacity
-                  key={filter.id}
-                  onPress={() => setFilterMode(filter.id)}
-                  style={[
-                    styles.filterPill,
-                    active && styles.filterPillActive,
-                    N && { borderColor: active ? N.border : N.border },
-                  ]}
-                  activeOpacity={0.85}
-                >
-                  <Text style={[styles.filterPillText, { color: inkColor }, active && styles.filterPillTextActive]}>
-                    {filter.label}
-                  </Text>
-                  <Text style={[styles.filterPillCount, { color: inkColor }]}>
-                    {' · '}
-                  </Text>
-                  <Text style={[styles.filterPillCount, { color: inkColor }, active && styles.filterPillTextActive]}>
-                    {filter.count}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Segments
+            night={nightMode}
+            onChange={setFilterMode}
+            options={[
+              { value: 'all', label: `All ${rows.length}` },
+              { value: 'qaseedah', label: `Qaseedah ${qaseedahCount}` },
+              { value: 'naat', label: `Naat ${naatCount}` },
+            ]}
+            value={filterMode}
+          />
 
         {loading ? (
           <View style={styles.skeletonWrap}>
@@ -384,21 +336,15 @@ export default function QaseedahNaatScreen() {
             style={[
               styles.groupListContainer,
               N
-                ? { backgroundColor: 'rgba(13, 20, 30, 0.90)', borderColor: 'rgba(255,255,255,0.14)' }
-                : { backgroundColor: 'rgba(250, 251, 252, 0.98)', borderColor: 'rgba(36, 50, 61, 0.16)' },
+                ? { backgroundColor: N.surfaceAlt, borderColor: N.border }
+                : { backgroundColor: Colors.surface, borderColor: Colors.border },
             ]}
           >
             {groupedRows.map((section, index) => {
-              const isNaat = section.type === 'naat';
-              const accentColor = N
-                ? (isNaat ? 'rgba(130, 189, 237, 0.70)' : 'rgba(133, 204, 165, 0.70)')
-                : (isNaat ? 'rgba(33, 102, 153, 0.55)' : 'rgba(40, 122, 77, 0.55)');
-              const typeInk = N
-                ? (isNaat ? '#cfe9ff' : '#d2f5de')
-                : (isNaat ? '#1c5d8d' : '#1f6a43');
-              const titleInk = N ? '#f4f7fb' : '#1f3042';
-              const metaInk = N ? '#b7c3d1' : '#5a6a77';
-              const dividerColor = N ? 'rgba(255,255,255,0.10)' : 'rgba(36, 50, 61, 0.14)';
+                            const typeInk = N ? Night.gold : Colors.goldInk;
+              const titleInk = N ? N.text : Colors.textPrimary;
+              const metaInk = N ? Night.textSub : Colors.textSecondary;
+              const dividerColor = N ? Night.borderStrong : Colors.border;
               const countLabel = `${section.rows.length} ${section.rows.length === 1 ? 'entry' : 'entries'}`;
 
               return (
@@ -422,7 +368,6 @@ export default function QaseedahNaatScreen() {
                       });
                     }}
                   >
-                    <View style={[styles.groupRowAccent, { backgroundColor: accentColor }]} />
 
                     <View style={styles.groupTitleWrap}>
                       <View style={styles.groupMetaRow}>
@@ -435,7 +380,7 @@ export default function QaseedahNaatScreen() {
                         </Text>
                       </View>
 
-                      <Text style={[styles.groupTitle, { fontSize: sized(16), color: titleInk }]} numberOfLines={2}>
+                      <Text style={[styles.groupTitle, { fontSize: sized(18), lineHeight: sized(26), color: titleInk }]}>
                         {section.name}
                       </Text>
                     </View>
@@ -455,9 +400,9 @@ export default function QaseedahNaatScreen() {
                         });
                       }}
                     >
-                      <MaterialIcons name="menu-book" size={11} color={typeInk} />
+                      <MaterialIcons name="menu-book" size={17} color={typeInk} />
                       <Text style={[styles.groupInlineLinkText, { color: typeInk }]}>
-                        {section.tafsir ? 'Description & Notes' : 'Description'}
+                        {section.tafsir ? 'Description and notes' : 'Description'}
                       </Text>
                     </TouchableOpacity>
                   ) : null}
@@ -467,7 +412,7 @@ export default function QaseedahNaatScreen() {
           </View>
         )}
         </ScrollView>
-      </ImageBackground>
+      </Photo>
 
       <Modal
         visible={!!detailsFor}
@@ -480,7 +425,7 @@ export default function QaseedahNaatScreen() {
           <View style={[styles.modalCard, N && { backgroundColor: N.surfaceElevated, borderColor: N.border }]}> 
             <View style={styles.modalHeader}>
               <Text style={[styles.modalOrnament, N && { color: N.gold }]}>۞</Text>
-              <Text style={[styles.modalTitle, { fontSize: sized(19) }, N && { color: N.text }]} numberOfLines={2}>
+              <Text style={[styles.modalTitle, { fontSize: sized(21), lineHeight: sized(29) }, N && { color: N.text }]}>
                 {detailsFor?.name ?? ''}
               </Text>
               <Text style={[styles.modalOrnament, N && { color: N.gold }]}>۞</Text>
@@ -496,14 +441,14 @@ export default function QaseedahNaatScreen() {
             >
               {detailsFor?.description ? (
                 <View style={styles.modalSection}>
-                  <Text style={[styles.modalSectionLabel, { fontSize: sized(10) }, N && { color: N.goldInk }]}>Description</Text>
+                  <Text style={[styles.modalSectionLabel, { fontSize: sized(15) }, N && { color: N.goldInk }]}>Description</Text>
                   <RichText
                     value={detailsFor.description}
                     dark={!!N}
                     baseStyle={{
                       ...styles.modalBody,
-                      fontSize: sized(15),
-                      lineHeight: sized(24),
+                      fontSize: sized(16.5),
+                      lineHeight: sized(26),
                       color: N ? N.text : Colors.textPrimary,
                     }}
                   />
@@ -518,14 +463,14 @@ export default function QaseedahNaatScreen() {
 
               {detailsFor?.tafsir ? (
                 <View style={styles.modalSection}>
-                  <Text style={[styles.modalSectionLabel, { fontSize: sized(10) }, N && { color: N.goldInk }]}>Notes</Text>
+                  <Text style={[styles.modalSectionLabel, { fontSize: sized(15) }, N && { color: N.goldInk }]}>Notes</Text>
                   <RichText
                     value={detailsFor.tafsir}
                     dark={!!N}
                     baseStyle={{
                       ...styles.modalBody,
-                      fontSize: sized(15),
-                      lineHeight: sized(24),
+                      fontSize: sized(16.5),
+                      lineHeight: sized(26),
                       color: N ? N.text : Colors.textPrimary,
                     }}
                   />
@@ -539,7 +484,7 @@ export default function QaseedahNaatScreen() {
               activeOpacity={0.85}
               onPress={() => setDetailsFor(null)}
             >
-              <Text style={[styles.modalCloseText, { fontSize: sized(13) }, N && { color: N.goldInk }]}>Close</Text>
+              <Text style={[styles.modalCloseText, { fontSize: sized(16) }, N && { color: N.goldInk }]}>Close</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -553,228 +498,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  bgWrap: {
-    flex: 1,
-  },
-  bgImage: {
-    opacity: 0.58,
-  },
-  bgOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(8, 24, 20, 0.46)',
-  },
-  bgOverlayNight: {
-    backgroundColor: 'rgba(4, 10, 18, 0.84)',
-  },
-  content: {
-    paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.md,
-    gap: Spacing.sm,
-  },
-  headerCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
-    paddingHorizontal: 10,
-    paddingTop: 7,
-    paddingBottom: 6,
-    gap: 4,
-    position: 'relative',
-  },
-  headerCardSpiritual: {
-    backgroundColor: 'rgba(248, 247, 238, 0.97)',
-    borderColor: 'rgba(61, 120, 90, 0.33)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 3,
-  },
-  refreshBtnFloating: {
-    position: 'absolute',
-    top: 5,
-    right: 5,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: Colors.goldHairline,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 253, 247, 0.95)',
-    zIndex: 2,
-  },
-  stripRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingRight: 28,
-    gap: 8,
-  },
-  stripTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    letterSpacing: 0.2,
-  },
-  ornamentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 24,
-    marginBottom: 2,
-  },
-  ornamentLine: {
-    flex: 1,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.goldHairline,
-  },
-  ornamentGlyph: {
-    fontSize: 13,
-    color: Colors.gold,
-    letterSpacing: 0.5,
-  },
-  heroEyebrow: {
-    fontSize: 10,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 2,
-    color: Colors.goldInk,
-    textAlign: 'center',
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 0,
-    marginTop: 1,
-  },
-  heroTitleCentered: {
-    fontFamily: SERIF_FONT,
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    letterSpacing: 0.2,
-    textAlign: 'center',
-  },
-  heroVerse: {
-    fontFamily: SERIF_FONT,
-    fontSize: 10,
-    lineHeight: 14,
-    fontStyle: 'italic',
-    color: Colors.textPrimary,
-    textAlign: 'center',
-    paddingHorizontal: 4,
-  },
-  dividerRow: {
-    paddingHorizontal: 52,
-    marginTop: 2,
-    marginBottom: 2,
-  },
-  dividerLine: {
-    height: 1,
-    backgroundColor: Colors.goldHairline,
-    opacity: 0.65,
-  },
-  filterRowCentered: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 4,
-  },
-  filterPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(17, 39, 60, 0.18)',
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-  },
-  filterPillActive: {
-    borderColor: 'rgba(17, 39, 60, 0.24)',
-    backgroundColor: 'rgba(244, 247, 250, 0.98)',
-  },
-  filterPillText: {
-    fontSize: 8,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-  },
-  filterPillTextActive: {
-    color: Colors.textPrimary,
-  },
-  filterPillCount: {
-    fontSize: 8,
-    fontWeight: '700',
-  },
-  nightToggleCompactWrap: {
-    marginRight: 1,
-  },
-  countChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 9,
-    backgroundColor: Colors.headerBg,
-  },
-  countChipSpiritual: {
-    borderWidth: 1,
-    borderColor: Colors.goldHairline,
-    backgroundColor: 'rgba(255, 248, 226, 0.92)',
-  },
-  countChipText: {
-    fontSize: 9,
-    fontWeight: '700',
-    color: Colors.textSubtle,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 5,
-  },
-  filterChip: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    backgroundColor: Colors.surface,
-  },
-  filterChipSpiritual: {
-    borderColor: Colors.goldHairline,
-    backgroundColor: 'rgba(250, 245, 230, 0.96)',
-  },
-  filterChipActive: {
-    backgroundColor: Colors.goldSoft,
-    borderColor: Colors.gold,
-  },
-  filterChipText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.textSubtle,
-  },
-  filterChipTextActive: {
-    color: Colors.goldInk,
-  },
-  loadingWrap: {
-    paddingVertical: 24,
-    alignItems: 'center',
-    gap: 8,
-  },
-  loadingText: {
-    fontSize: 13,
-    color: Colors.textSubtle,
-  },
+  bgWrap: { flex: 1, overflow: 'hidden' },
+  // The file has black bars above and below the picture; this crops past them.
+  bgImage: { transform: [{ scale: 1.36 }] },
+  content: { gap: 14, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 32 },
   skeletonWrap: {
     gap: Spacing.md,
   },
   skeletonCard: {
     borderWidth: 1,
-    borderColor: 'rgba(68, 121, 91, 0.22)',
+    borderColor: 'rgba(31,104,82,0.22)',
     borderRadius: Radius.lg,
-    backgroundColor: 'rgba(249, 250, 252, 0.97)',
+    backgroundColor: 'rgba(255,255,255,0.97)',
     padding: Spacing.md,
     opacity: 0.65,
     gap: 10,
@@ -799,32 +534,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     padding: Spacing.md,
   },
-  messageText: {
-    fontSize: 13,
-    color: Colors.textSubtle,
-  },
+  messageText: { fontSize: 16, lineHeight: 23, color: Colors.textSecondary },
   groupListContainer: {
     borderWidth: 1,
-    borderColor: 'rgba(36, 50, 61, 0.16)',
+    borderColor: 'rgba(18,53,47,0.16)',
     borderRadius: Radius.lg,
     overflow: 'hidden',
   },
-  groupListRow: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  groupHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 2,
-    paddingVertical: 3,
-  },
-  groupRowAccent: {
-    width: 3,
-    height: '74%',
-    borderRadius: Radius.full,
-  },
+  groupListRow: { paddingHorizontal: 16, paddingVertical: 6 },
+  groupHeader: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   groupTitleWrap: {
     flex: 1,
     gap: 4,
@@ -835,71 +553,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
   },
-  groupMetaType: {
-    fontSize: 8,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.9,
-    color: Colors.textSubtle,
-  },
+  groupMetaType: { fontFamily: Fonts.semibold, fontSize: 14, lineHeight: 19 },
   groupMetaDot: {
-    fontSize: 10,
-    lineHeight: 10,
+    fontSize: 13,
+    lineHeight: 18,
   },
-  groupMetaCount: {
-    fontSize: 9,
-    color: Colors.textSubtle,
-    fontWeight: '500',
-    letterSpacing: 0.2,
-  },
-  groupInlineLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    alignSelf: 'flex-start',
-    marginTop: 3,
-    marginLeft: 15,
-  },
-  groupInlineLinkText: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 0.1,
-  },
-  groupTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    letterSpacing: 0,
-    lineHeight: 20,
-    flexShrink: 1,
-  },
-  groupDescriptionWrap: {
-    marginTop: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.surfaceAlt,
-  },
-  groupDescription: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: Colors.textSubtle,
-  },
-  detailBlock: {
-    gap: 3,
-  },
-  detailLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    color: Colors.textSubtle,
-  },
+  groupMetaCount: { fontSize: 14, lineHeight: 19 },
+  groupInlineLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: -6 },
+  groupInlineLinkText: { fontFamily: Fonts.semibold, fontSize: 15, lineHeight: 21 },
+  groupTitle: { fontFamily: Fonts.semibold, fontSize: 18, lineHeight: 26 },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 23, 0.55)',
+    backgroundColor: 'rgba(13,22,19,0.55)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.md,
@@ -918,11 +583,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
     paddingBottom: 10,
     paddingHorizontal: Spacing.md,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    elevation: 10,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -937,12 +597,11 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     flexShrink: 1,
-    fontFamily: SERIF_FONT,
+    fontFamily: Fonts.heading,
     fontSize: 19,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.textPrimary,
     textAlign: 'center',
-    letterSpacing: 0.2,
   },
   modalDivider: {
     height: 1,
@@ -959,16 +618,9 @@ const styles = StyleSheet.create({
   modalSection: {
     gap: 6,
   },
-  modalSectionLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 1.4,
-    color: Colors.goldInk,
-    textAlign: 'center',
-  },
+  modalSectionLabel: { fontFamily: Fonts.semibold, color: Colors.goldInk },
   modalBody: {
-    fontFamily: SERIF_FONT,
+    fontFamily: Fonts.regular,
     fontSize: 15,
     lineHeight: 24,
     color: Colors.textPrimary,
@@ -979,14 +631,15 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   modalSeparatorOrnament: {
-    fontSize: 13,
+    fontSize: 14.5,
     color: Colors.gold,
-    letterSpacing: 4,
   },
   modalCloseBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     marginTop: 6,
     alignSelf: 'center',
-    borderRadius: 999,
+    borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.goldHairline,
     backgroundColor: Colors.goldSoft,
@@ -994,33 +647,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   modalCloseText: {
-    fontFamily: SERIF_FONT,
-    fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.semibold,
+    fontSize: 14.5,
+    fontWeight: '600',
     color: Colors.goldInk,
-    letterSpacing: 0.5,
-  },
-  typeBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  typeBadgeQaseedah: {
-    backgroundColor: Colors.qaseedahChip,
-  },
-  typeBadgeNaat: {
-    backgroundColor: Colors.naatChip,
-  },
-  typeBadgeTextQaseedah: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.qaseedahInk,
-    letterSpacing: 0.4,
-  },
-  typeBadgeTextNaat: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.naatInk,
-    letterSpacing: 0.4,
   },
 });

@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 
 import { Colors } from '@/constants/theme';
 import type { NightPaletteType } from './types';
@@ -49,13 +50,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   glyph: {
-    fontSize: 13,
+    fontSize: 14.5,
     color: Colors.gold,
-    fontWeight: '700',
+    fontWeight: '600',
     opacity: 0.86,
   },
   glyphSide: {
-    fontSize: 8,
+    fontSize: 12.5,
     color: Colors.gold,
     opacity: 0.7,
   },

@@ -1,6 +1,6 @@
 import { Asset } from 'expo-asset';
 import Constants from 'expo-constants';
-import { Colors } from '@/constants/theme';
+import { Colors, Night } from '@/constants/theme';
 
 export type StreamId = string;
 
@@ -36,54 +36,54 @@ type Palette = {
 };
 
 export const NIGHT: Palette = {
-  bg: '#08111D',
-  surface: '#0F1C2D',
-  surfaceAlt: '#132741',
-  border: '#1D3655',
-  text: '#EEF4FD',
-  textSub: '#B2C6DF',
-  textMuted: '#7E96B5',
-  accent: '#78B2FF',
-  primary: '#50E97C',
-  hero: ['#132A46', '#0A1528'],
-  heroGlow: 'rgba(120,178,255,0.24)',
+  bg: Night.bg,
+  surface: Night.surface,
+  surfaceAlt: Night.surfaceAlt,
+  border: Night.borderStrong,
+  text: Night.text,
+  textSub: Night.textSub,
+  textMuted: Night.textMuted,
+  accent: Night.accent,
+  primary: Colors.primary,
+  hero: ['#12352f', '#12201b'],
+  heroGlow: 'rgba(154,211,187,0.24)',
 };
 
 export const DAY: Palette = {
-  bg: '#EEF5F0',
-  surface: '#FFFFFF',
-  surfaceAlt: '#E7F0EA',
-  border: '#DAE6DD',
-  text: '#13281E',
-  textSub: '#4F675B',
-  textMuted: '#758A80',
-  accent: '#0E8C5E',
+  bg: Colors.background,
+  surface: Colors.surface,
+  surfaceAlt: Colors.band,
+  border: Colors.border,
+  text: Colors.textPrimary,
+  textSub: Colors.textSecondary,
+  textMuted: Colors.textSubtle,
+  accent: Colors.primary,
   primary: Colors.primary,
-  hero: ['#14553E', '#0A2D22'],
-  heroGlow: 'rgba(66,179,122,0.2)',
+  hero: [Colors.forest, '#1a2b25'],
+  heroGlow: 'rgba(154,211,187,0.2)',
 };
 
 export const PREVIEW_THEME: Record<PreviewVariant, { hero: [string, string]; title: string; subtitle: string; mode: LayoutMode }> = {
   'eid-fitr': {
-    hero: ['#0C4F5F', '#103548'],
+    hero: ['#17413a', '#12352f'],
     title: 'Eid Day Stream Center',
     subtitle: 'Unified live stream and radio control for Eid ul Fitr.',
     mode: 'split',
   },
   'eid-fitr-jumuah': {
-    hero: ['#3D3B8E', '#18224D'],
+    hero: ['#1f6852', '#17413a'],
     title: 'Eid + Jumuah Broadcast',
     subtitle: 'Fast access to live video and station audio on a high traffic day.',
     mode: 'focus',
   },
   'eid-adha': {
-    hero: ['#7A4A17', '#412B12'],
+    hero: ['#85601a', '#463713'],
     title: 'Eid ul Adha Live Hub',
     subtitle: 'Prayer day streaming with lightweight controls and clear hierarchy.',
     mode: 'mosaic',
   },
   'eid-adha-jumuah': {
-    hero: ['#6D1C3D', '#2C1232'],
+    hero: ['#3c5148', '#1a2b25'],
     title: 'Eid ul Adha + Jumuah Live Hub',
     subtitle: 'One-screen stream center for overlapping Eid and Friday programming.',
     mode: 'default',
@@ -293,7 +293,7 @@ export const REWIND_STEP_SEC = 10;
 export const MAX_TIMESHIFT_SEC = 120;
 export const REWIND_SEEK_SETTLE_MS = 90;
 export const SEEK_EPSILON_SEC = 0.35;
-export const BOTTOM_PLAYER_COLLAPSED_HEIGHT = 200;
+export const BOTTOM_PLAYER_COLLAPSED_HEIGHT = 164;
 export const ANDROID_PLAYER_BOOTSTRAP_DELAY_MS = 40;
 export const EXPO_GO_NOTIFICATIONS_FALLBACK =
   Constants.appOwnership === 'expo' &&

@@ -40,5 +40,5 @@ export function StarField() {
 }
 
 const styles = StyleSheet.create({
-  star: { position: 'absolute', backgroundColor: '#C8DFFF' },
+  star: { position: 'absolute', backgroundColor: '#ebe7d9' },
 });

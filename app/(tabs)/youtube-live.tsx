@@ -1,29 +1,21 @@
 import React, { useCallback } from 'react';
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import ExternalLink from 'lucide-react-native/dist/esm/icons/external-link';
+import Tv from 'lucide-react-native/dist/esm/icons/tv';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Text } from '@/components/ui/Text';
 import { APP_CONFIG } from '@/constants/config';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Night, Radius, Typography } from '@/constants/theme';
 import { useJmnLiveStatus } from '@/hooks/useJmnLiveStatus';
 import { useAppTheme } from '@/hooks/useAppTheme';
-
-const NIGHT = {
-  bg: '#06090F',
-  surface: '#10182C',
-  border: '#1B2E4A',
-  text: '#EEF3FC',
-  textSub: '#93B4D8',
-  accent: '#6AAEFF',
-  danger: '#D04646',
-};
 
 export default function YouTubeLiveScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { isLive } = useJmnLiveStatus();
-  const { darkMode } = useAppTheme();
-  const N = darkMode ? NIGHT : null;
+  const { darkMode: night } = useAppTheme();
 
   const openYouTube = useCallback(() => {
     Linking.openURL(APP_CONFIG.youtubeStreamUrl).catch(() => {
@@ -36,153 +28,36 @@ export default function YouTubeLiveScreen() {
   }, [router]);
 
   return (
-    <View
-      style={[
-        styles.screen,
-        { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) },
-        N && { backgroundColor: N.bg },
-      ]}
-    >
-      <View style={styles.topBar}>
-        <TouchableOpacity
-          style={[styles.iconButton, N && { backgroundColor: N.surface, borderColor: N.border }]}
-          onPress={closeScreen}
-          activeOpacity={0.85}
-        >
-          <MaterialIcons name="arrow-back" size={20} color="#FFFFFF" />
-        </TouchableOpacity>
-
-        <View style={[styles.livePill, { backgroundColor: isLive ? (N ? N.danger : '#BC2F2F') : (N ? '#3D4F67' : '#637084') }]}>
-          <Text style={styles.livePillText}>{isLive ? 'LIVE' : 'OFFLINE'}</Text>
-        </View>
-
-        <View style={styles.iconButtonPlaceholder} />
-      </View>
-
+    <View style={[styles.screen, night && styles.screenNight, { paddingTop: insets.top }]}>
+      <ScreenHeader night={night} onBack={closeScreen} title="YouTube live" />
       <View style={styles.content}>
-        <View style={[styles.heroIconWrap, N && { borderColor: N.border }]}>
-          <MaterialIcons name="live-tv" size={44} color="#FFFFFF" />
+        <View style={[styles.picture, night && styles.pictureNight]}>
+          <Tv color={night ? Night.gold : Colors.gold} size={52} strokeWidth={1.4} />
         </View>
-
-        <Text style={[styles.title, N && { color: N.text }]}>JMN YouTube Live</Text>
-        <Text style={[styles.subtitle, N && { color: N.textSub }]}>Watch Jami&apos; Masjid Noorani live streams directly on YouTube.</Text>
-
-        <View style={[styles.noticeCard, N && { backgroundColor: N.surface, borderColor: N.border }]}>
-          <MaterialIcons name="verified-user" size={16} color={N ? N.accent : Colors.primary} />
-          <Text style={[styles.noticeText, N && { color: N.text }]}>In-app YouTube browsing is disabled for channel safety. Use the button below to open the official JMN YouTube live page.</Text>
-        </View>
-
-        <TouchableOpacity style={[styles.ctaButton, N && { borderColor: N.border, backgroundColor: N.danger }]} onPress={openYouTube} activeOpacity={0.88}>
-          <MaterialIcons name="open-in-new" size={18} color="#FFFFFF" />
-          <Text style={styles.ctaButtonText}>Open in YouTube</Text>
-        </TouchableOpacity>
+        <Text accessibilityRole="header" style={[styles.title, night && styles.textNight]}>{isLive ? 'We are live now' : 'No live stream right now'}</Text>
+        <Text style={[styles.note, night && styles.noteNight]}>
+          {isLive ? 'Tap below to watch on our official YouTube page.' : 'Our streams and past videos are on our official YouTube page.'}
+        </Text>
+        <Pressable accessibilityRole="link" onPress={openYouTube} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+          <Text style={styles.buttonText}>{isLive ? 'Watch live on YouTube' : 'Open YouTube'}</Text>
+          <ExternalLink color="#ffffff" size={19} strokeWidth={1.75} />
+        </Pressable>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#05080E',
-    paddingHorizontal: Spacing.md,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.lg,
-  },
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(7,12,19,0.72)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
-  },
-  iconButtonPlaceholder: {
-    width: 38,
-    height: 38,
-  },
-  livePill: {
-    borderRadius: Radius.full,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  livePillText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 14,
-  },
-  heroIconWrap: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(188,47,47,0.92)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
-    marginBottom: 4,
-  },
-  title: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  subtitle: {
-    color: '#DCE3F5',
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    maxWidth: 320,
-  },
-  noticeCard: {
-    marginTop: 6,
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    backgroundColor: 'rgba(8,12,18,0.84)',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    maxWidth: 340,
-  },
-  noticeText: {
-    flex: 1,
-    color: '#EAF0FF',
-    fontSize: 12,
-    lineHeight: 18,
-    fontWeight: '600',
-  },
-  ctaButton: {
-    marginTop: 8,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.24)',
-    backgroundColor: 'rgba(188,47,47,0.92)',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  ctaButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
-  },
+  screen: { flex: 1, backgroundColor: Colors.background },
+  screenNight: { backgroundColor: Night.bg },
+  content: { flex: 1, justifyContent: 'center', gap: 10, paddingHorizontal: 24, paddingBottom: 40 },
+  picture: { alignSelf: 'center', width: 112, height: 88, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, backgroundColor: Colors.goldSoft, marginBottom: 8 },
+  pictureNight: { backgroundColor: Night.surfaceAlt },
+  title: { ...Typography.titleLarge, color: Colors.forest, textAlign: 'center' },
+  textNight: { color: Night.text },
+  note: { color: Colors.textSecondary, fontSize: 16, lineHeight: 23, textAlign: 'center' },
+  noteNight: { color: Night.textSub },
+  button: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 14, borderRadius: Radius.md, backgroundColor: Colors.primary },
+  buttonText: { fontFamily: Fonts.semibold, color: '#ffffff', fontSize: 16, lineHeight: 22 },
+  pressed: { opacity: 0.6 },
 });

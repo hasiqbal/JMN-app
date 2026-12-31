@@ -1,22 +1,24 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  ImageBackground,
   PanResponder,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
+import Maximize from 'lucide-react-native/dist/esm/icons/maximize';
+import { HeaderButton } from '@/components/ui/ScreenHeader';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Photo } from '@/components/ui/Photo';
+import { Text, TextInput } from '@/components/ui/Text';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Night, Radius, Spacing } from '@/constants/theme';
 import { NIGHT_PALETTE } from '@/constants/nightPalette';
 import { useQaseedahNightMode } from '@/hooks/useQaseedahNightMode';
 import {
@@ -515,7 +517,7 @@ export default function QaseedahGroupScreen() {
   const switchNoticeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isLandscape = windowWidth > windowHeight;
-  const focusFabSize = 38;
+  const focusFabSize = 48;
   const focusFabEdgePadding = Spacing.md;
 
   const getFocusFabBounds = React.useCallback(() => {
@@ -1019,27 +1021,48 @@ export default function QaseedahGroupScreen() {
     setPendingEntrySelection(null);
   }, [activeGroupName, activeType, chapters, pendingEntrySelection]);
 
+  const enterFocusMode = () => {
+    setFocusMenuOpen(false);
+    if (!hasOpenedEntry) {
+      setFocusEntryRequiredNotice(true);
+      return;
+    }
+    setFocusMode(true);
+    setFocusControlsVisible(false);
+    setFocusFabMovedByUser(false);
+    setStagedEntrySelection(null);
+    setFocusEntryRequiredNotice(false);
+  };
 
   return (
     <View style={[styles.screen, N && { backgroundColor: N.bg }]}>
-      <ImageBackground
+      <Photo
         source={require('@/assets/images/background/gates.jpg')}
-        style={[styles.bgWrap, { paddingTop: insets.top }]}
+        style={styles.bgWrap}
         imageStyle={styles.bgImage}
       >
-        <View
+        <LinearGradient
+          colors={N ? ['#0d1613b3', '#0d1613e6'] : ['#12352f8c', '#12352fcc']}
           pointerEvents="none"
-          style={[styles.bgOverlay, N && styles.bgOverlayNight]}
+          style={StyleSheet.absoluteFill}
         />
       {!focusMode || focusControlsVisible ? (
         <>
+          <View style={{ height: insets.top, backgroundColor: N ? Night.bg : Colors.background }} />
           <QaseedahHeader
             title={activeGroupName}
             onBack={() => router.replace('/(tabs)/qaseedah-naat')}
             onRefresh={() => { void load(true); }}
             refreshing={refreshing}
-            night={N}
-          />
+            nightMode={nightMode}
+            onNightToggle={toggleManual}
+          >
+            {focusMode ? null : (
+              <HeaderButton label="Read full screen" night={nightMode} onPress={enterFocusMode}>
+                <Maximize color={N ? Night.text : Colors.forest} size={20} strokeWidth={1.75} />
+              </HeaderButton>
+            )}
+          </QaseedahHeader>
 
           <ReadingPreferencesBar
             mode={readingMode}
@@ -1051,21 +1074,26 @@ export default function QaseedahGroupScreen() {
             languageScales={languageScales}
             onLanguageScalesChange={handleLanguageScalesChange}
             nightMode={nightMode}
-            onNightToggle={toggleManual}
             night={N}
           />
         </>
       ) : null}
 
+      {!focusMode && focusEntryRequiredNotice ? (
+        <View style={[styles.focusEntryHint, N && { backgroundColor: Night.surfaceAlt }]}>
+          <Text style={[styles.focusEntryHintText, N && { color: Night.text }]}>Open an entry first, then use full screen.</Text>
+        </View>
+      ) : null}
+
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, focusMode && !focusControlsVisible && { paddingTop: insets.top + Spacing.sm }]}
         stickyHeaderIndices={stickyIndices}
       >
         {loading ? (
           <View style={styles.loadingWrap}>
             <ActivityIndicator size="small" color={N ? N.accent : Colors.primary} />
-            <Text style={[styles.loadingText, N && { color: N.textMuted }]}>Loading chapters...</Text>
+            <Text style={[styles.loadingText, N && { color: N.textMuted }]}>Loading…</Text>
           </View>
         ) : error ? (
           <View style={[styles.messageCard, N && { backgroundColor: N.surfaceAlt, borderColor: N.border }]}>
@@ -1090,10 +1118,10 @@ export default function QaseedahGroupScreen() {
                       chapter.isPoem && [
                         styles.poemHeaderCard,
                         N
-                          ? { backgroundColor: 'rgba(13, 20, 30, 0.92)', borderColor: 'rgba(255,255,255,0.14)' }
-                          : { backgroundColor: 'rgba(250, 251, 252, 0.98)', borderColor: 'rgba(36, 50, 61, 0.16)' },
+                          ? { backgroundColor: Night.surfaceAlt, borderColor: Night.borderStrong }
+                          : { backgroundColor: Colors.surface, borderColor: Colors.border },
                       ],
-                      isOpen && !chapter.isPoem && { backgroundColor: N ? 'rgba(13, 20, 30, 0.97)' : 'rgba(244, 247, 241, 0.97)' },
+                      isOpen && !chapter.isPoem && { backgroundColor: N ? 'rgba(13,22,19,0.97)' : 'rgba(245,243,236,0.97)' },
                     ]}
                   >
                     <ChapterIntro
@@ -1121,7 +1149,7 @@ export default function QaseedahGroupScreen() {
                       onPress={() => collapseChapter(chapter.id)}
                       style={[
                         styles.chapterBody,
-                        { backgroundColor: N ? 'rgba(13, 20, 30, 0.90)' : 'rgba(255, 255, 255, 0.96)', borderColor: N ? 'rgba(255,255,255,0.12)' : 'rgba(36, 50, 61, 0.10)' },
+                        { backgroundColor: N ? 'rgba(13,22,19,0.94)' : 'rgba(251,248,239,0.97)', borderColor: N ? 'rgba(255,255,255,0.12)' : 'rgba(18,53,47,0.10)' },
                       ]}
                     >
                       {(() => {
@@ -1174,7 +1202,7 @@ export default function QaseedahGroupScreen() {
                             onPress={() => collapseChapter(chapter.id)}
                             style={[styles.footerBtn, styles.footerBtnGhost, N && { borderColor: 'rgba(255,255,255,0.25)' }]}
                           >
-                            <MaterialIcons name="expand-less" size={18} color={N ? N.textSub : '#033308'} />
+                            <MaterialIcons name="expand-less" size={18} color={N ? N.textSub : '#1a2b25'} />
                             <Text style={[styles.footerBtnGhostText, N && { color: N.textSub }]}>Close</Text>
                           </TouchableOpacity>
                           {nextChapter ? (
@@ -1239,7 +1267,7 @@ export default function QaseedahGroupScreen() {
                 activeOpacity={0.85}
                 onPress={() => setFocusNavExpanded((prev) => !prev)}
               >
-                <Text style={[styles.focusMenuSectionToggleText, N && { color: N.text }]}>Browse Entries</Text>
+                <Text style={[styles.focusMenuSectionToggleText, N && { color: N.text }]}>Browse entries</Text>
                 <MaterialIcons
                   name={focusNavExpanded ? 'expand-less' : 'expand-more'}
                   size={16}
@@ -1411,11 +1439,11 @@ export default function QaseedahGroupScreen() {
                               isCurrent && styles.focusEntryItemCurrent,
                               isCurrent && (N
                                 ? { borderColor: N.goldHairline, backgroundColor: `${N.gold}14` }
-                                : { borderColor: 'rgba(184, 134, 11, 0.42)', backgroundColor: 'rgba(255, 248, 226, 0.65)' }),
+                                : { borderColor: 'rgba(165,124,40,0.42)', backgroundColor: 'rgba(245,243,236,0.65)' }),
                               isSelected && styles.focusEntryItemSelected,
                               isSelected && (N
                                 ? { borderColor: N.accent, backgroundColor: `${N.accent}1A` }
-                                : { borderColor: Colors.primary, backgroundColor: '#E8F2FF' }),
+                                : { borderColor: Colors.primary, backgroundColor: '#f5f3ec' }),
                             ]}
                             activeOpacity={0.86}
                             onPress={() => handleNavigateEntry(target)}
@@ -1485,7 +1513,7 @@ export default function QaseedahGroupScreen() {
                         N && hasEntrySelection && { color: N.accent },
                       ]}
                     >
-                      Confirm Entry
+                      Open this one
                     </Text>
                   </TouchableOpacity>
                 </>
@@ -1508,7 +1536,7 @@ export default function QaseedahGroupScreen() {
                   color={N ? N.textSub : Colors.textSecondary}
                 />
                 <Text style={[styles.focusMenuBtnText, N && { color: N.textSub }]}>
-                  {focusControlsVisible ? 'Hide Controls' : 'Show Controls'}
+                  {focusControlsVisible ? 'Hide controls' : 'Show controls'}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -1523,19 +1551,13 @@ export default function QaseedahGroupScreen() {
                 }}
               >
                 <MaterialIcons name="fullscreen-exit" size={16} color={N ? N.textSub : Colors.textSecondary} />
-                <Text style={[styles.focusMenuBtnText, N && { color: N.textSub }]}>Exit Full Screen</Text>
+                <Text style={[styles.focusMenuBtnText, N && { color: N.textSub }]}>Leave full screen</Text>
               </TouchableOpacity>
             </View>
           </View>
         ) : null}
 
-        {!focusMode && focusEntryRequiredNotice ? (
-          <View style={[styles.focusEntryHint, N && { backgroundColor: N.surfaceAlt, borderColor: N.border }]}> 
-            <Text style={[styles.focusEntryHintText, N && { color: N.textMuted }]}>Open an entry first, then use full screen.</Text>
-          </View>
-        ) : null}
-
-        {!(focusMode && focusMenuOpen) ? (
+        {focusMode && !focusMenuOpen ? (
           <TouchableOpacity
             style={[
               styles.focusFab,
@@ -1544,22 +1566,8 @@ export default function QaseedahGroupScreen() {
                 : { backgroundColor: Colors.surface, borderColor: Colors.border },
             ]}
             activeOpacity={0.85}
-            {...(focusMode ? focusFabPanResponder.panHandlers : {})}
+            {...focusFabPanResponder.panHandlers}
             onPress={() => {
-              if (!focusMode) {
-                if (!hasOpenedEntry) {
-                  setFocusEntryRequiredNotice(true);
-                  setFocusMenuOpen(false);
-                  return;
-                }
-                setFocusMode(true);
-                setFocusControlsVisible(false);
-                setFocusMenuOpen(false);
-                setFocusFabMovedByUser(false);
-                setStagedEntrySelection(null);
-                setFocusEntryRequiredNotice(false);
-                return;
-              }
               setFocusMenuOpen((prev) => !prev);
             }}
             onLongPress={() => {
@@ -1576,7 +1584,7 @@ export default function QaseedahGroupScreen() {
           </TouchableOpacity>
         ) : null}
       </View>
-      </ImageBackground>
+      </Photo>
     </View>
   );
 }
@@ -1586,18 +1594,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  bgWrap: {
-    flex: 1,
-  },
-  bgImage: {
-    opacity: 0.55,
-  },
+  bgWrap: { flex: 1, overflow: 'hidden' },
+  // The file has black bars above and below the picture; this crops past them.
+  bgImage: { transform: [{ scale: 1.36 }] },
   bgOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(16, 24, 34, 0.36)',
+    backgroundColor: 'rgba(18,32,27,0.36)',
   },
   bgOverlayNight: {
-    backgroundColor: 'rgba(4, 10, 18, 0.82)',
+    backgroundColor: 'rgba(0,0,0,0.82)',
   },
   content: {
     paddingTop: Spacing.sm,
@@ -1638,25 +1643,26 @@ const styles = StyleSheet.create({
     marginTop: Spacing.lg,
   },
   footerBtn: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 10,
     paddingHorizontal: 18,
-    borderRadius: 999,
+    borderRadius: Radius.md,
   },
-  footerBtnGhost: { borderWidth: 1.5, borderColor: '#033308' },
-  footerBtnGhostText: { color: '#033308', fontWeight: '700', fontSize: 14 },
-  footerBtnSolid: { backgroundColor: '#033308', flex: 1 },
-  footerBtnSolidText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },
+  footerBtnGhost: { borderWidth: 1.5, borderColor: '#1a2b25' },
+  footerBtnGhostText: { color: '#1a2b25', fontWeight: '600', fontSize: 15 },
+  footerBtnSolid: { backgroundColor: '#1a2b25', flex: 1 },
+  footerBtnSolidText: { color: '#ffffff', fontWeight: '600', fontSize: 15 },
   loadingWrap: {
     paddingVertical: 24,
     alignItems: 'center',
     gap: 8,
   },
   loadingText: {
-    fontSize: 13,
+    fontSize: 14.5,
     color: Colors.textSubtle,
   },
   messageCard: {
@@ -1668,7 +1674,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
   },
   messageText: {
-    fontSize: 13,
+    fontSize: 14.5,
     color: Colors.textSubtle,
     textAlign: 'center',
   },
@@ -1679,17 +1685,12 @@ const styles = StyleSheet.create({
     zIndex: 40,
   },
   focusFab: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 5,
   },
   focusMenu: {
     minWidth: 0,
@@ -1730,7 +1731,7 @@ const styles = StyleSheet.create({
   },
   focusHintText: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 13,
     textAlign: 'left',
     color: Colors.textSubtle,
     paddingHorizontal: 2,
@@ -1748,15 +1749,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   focusMenuSectionToggleText: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14.5,
+    fontWeight: '600',
     color: Colors.textSecondary,
-    letterSpacing: 0.2,
   },
   focusSearchWrap: {
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     backgroundColor: Colors.surface,
     paddingHorizontal: 8,
     paddingVertical: 6,
@@ -1767,7 +1767,7 @@ const styles = StyleSheet.create({
   focusSearchInput: {
     flex: 1,
     minWidth: 0,
-    fontSize: 12,
+    fontSize: 13.5,
     color: Colors.textPrimary,
     paddingVertical: 0,
   },
@@ -1778,22 +1778,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   focusSearchNoMatch: {
-    fontSize: 10,
+    fontSize: 13,
     textAlign: 'center',
     color: Colors.textSubtle,
     paddingVertical: 4,
   },
   focusSearchSummary: {
-    fontSize: 10,
+    fontSize: 13,
     color: Colors.textSubtle,
     textAlign: 'center',
     fontWeight: '600',
   },
   focusCurrentEntryLine: {
-    fontSize: 10,
+    fontSize: 13,
     color: Colors.textSecondary,
     textAlign: 'center',
-    fontWeight: '700',
+    fontWeight: '600',
     marginTop: -2,
   },
   quickNavCard: {
@@ -1839,20 +1839,22 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   quickTypeChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     paddingHorizontal: 10,
     paddingVertical: 5,
     backgroundColor: Colors.surface,
   },
   quickTypeChipActive: {
     borderColor: Colors.primary,
-    backgroundColor: '#E8F2FF',
+    backgroundColor: '#f5f3ec',
   },
   quickTypeChipText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
     color: Colors.textSecondary,
   },
   quickTypeChipTextActive: {
@@ -1861,15 +1863,17 @@ const styles = StyleSheet.create({
   quickNavLabel: {
     maxWidth: '90%',
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '600',
     color: Colors.textSubtle,
   },
   quickNavLabelBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     maxWidth: '95%',
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     backgroundColor: Colors.surface,
     paddingVertical: 4,
     paddingHorizontal: 8,
@@ -1878,10 +1882,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   wheelConfirmBtn: {
+    minHeight: 44,
     borderWidth: 1,
     borderColor: Colors.primary,
-    borderRadius: Radius.full,
-    backgroundColor: '#E8F2FF',
+    borderRadius: Radius.md,
+    backgroundColor: '#f5f3ec',
     paddingHorizontal: 10,
     paddingVertical: 6,
     flexDirection: 'row',
@@ -1894,8 +1899,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   wheelConfirmBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
     color: Colors.primary,
   },
   wheelConfirmBtnTextDisabled: {
@@ -1920,13 +1925,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   focusEntryItemCurrent: {
-    borderColor: 'rgba(184, 134, 11, 0.42)',
-    backgroundColor: 'rgba(255, 248, 226, 0.65)',
+    borderColor: 'rgba(165,124,40,0.42)',
+    backgroundColor: 'rgba(245,243,236,0.65)',
   },
   focusEntryItemSelected: {
     borderWidth: 1,
     borderColor: Colors.primary,
-    backgroundColor: '#E8F2FF',
+    backgroundColor: '#f5f3ec',
   },
   focusEntryBadgeRow: {
     flexDirection: 'row',
@@ -1941,27 +1946,26 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     paddingHorizontal: 6,
     paddingVertical: 1,
-    backgroundColor: 'rgba(63, 174, 90, 0.08)',
+    backgroundColor: 'rgba(31,104,82,0.08)',
   },
   focusEntryBadgeCurrent: {
-    borderColor: 'rgba(184, 134, 11, 0.42)',
-    backgroundColor: 'rgba(184, 134, 11, 0.12)',
+    borderColor: 'rgba(165,124,40,0.42)',
+    backgroundColor: 'rgba(165,124,40,0.12)',
   },
   focusEntryBadgeText: {
-    fontSize: 9,
-    fontWeight: '700',
+    fontSize: 12.5,
+    fontWeight: '600',
     color: Colors.primary,
-    letterSpacing: 0.2,
   },
   focusEntryTitle: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 13.5,
+    fontWeight: '600',
     color: Colors.textPrimary,
     textAlign: 'left',
     width: '100%',
   },
   focusEntrySubtitle: {
-    fontSize: 12,
+    fontSize: 13.5,
     color: Colors.textSecondary,
     textAlign: 'left',
     width: '100%',
@@ -1972,16 +1976,17 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   } as any,
   focusEntryMeta: {
-    fontSize: 10,
+    fontSize: 13,
     color: Colors.textSubtle,
     textAlign: 'left',
     width: '100%',
   },
   entryConfirmBtn: {
+    minHeight: 44,
     borderWidth: 1,
     borderColor: Colors.primary,
-    borderRadius: Radius.full,
-    backgroundColor: '#E8F2FF',
+    borderRadius: Radius.md,
+    backgroundColor: '#f5f3ec',
     paddingHorizontal: 12,
     paddingVertical: 7,
     flexDirection: 'row',
@@ -1994,36 +1999,25 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   entryConfirmBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 13.5,
+    fontWeight: '600',
     color: Colors.primary,
   },
   entryConfirmBtnTextDisabled: {
     color: Colors.textSubtle,
   },
   focusSwitchNotice: {
-    fontSize: 11,
+    fontSize: 13,
     textAlign: 'center',
     color: Colors.primary,
-    fontWeight: '700',
+    fontWeight: '600',
     paddingVertical: 2,
   },
-  focusEntryHint: {
-    maxWidth: 220,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.surface,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  focusEntryHintText: {
-    fontSize: 11,
-    color: Colors.textSubtle,
-    textAlign: 'center',
-    fontWeight: '600',
-  },
+  focusEntryHint: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: Colors.goldSoft },
+  focusEntryHintText: { fontSize: 15.5, lineHeight: 22, color: Colors.textPrimary, textAlign: 'center' },
   focusMenuBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -2035,7 +2029,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   focusMenuBtnText: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
     color: Colors.textSecondary,
   },

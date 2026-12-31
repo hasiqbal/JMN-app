@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { Radius } from '@/constants/theme';
 import { GuideType, pickPalette, GUIDE_NIGHT_PALETTE } from './palette';
 import {
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
     lineHeight: GuideType.bodyLineHeight + 1,
   },
   bodyTransliteration: {
-    fontSize: 12,
+    fontSize: 13.5,
     lineHeight: 20,
     fontStyle: 'italic',
     textAlign: 'center',

@@ -8,12 +8,14 @@ import {
   Share,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { MaterialIcons } from '@expo/vector-icons';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Segments } from '@/components/ui/Choice';
+import { HOMEPAGE } from '@/constants/homepageConfig';
+import { Colors, Fonts, Night, Radius, Spacing, Typography } from '@/constants/theme';
 
 export type SacredContentModuleProps = {
   hadithLabel: string;
@@ -58,59 +60,59 @@ export type SacredReadingSheetProps = {
 };
 
 const DAY = {
-  cardBg: '#F3F8F4',
-  cardBorder: 'rgba(63, 174, 90, 0.22)',
-  cardShadow: 'rgba(53, 70, 57, 0.10)',
-  hadithTint: 'rgba(63, 174, 90, 0.10)',
-  verseTint: 'rgba(44, 106, 80, 0.10)',
-  heading: '#2C6A50',
-  text: '#1F2A24',
-  reference: '#4F665B',
-  arabicSecondary: '#2E614A',
-  cta: '#2C6A50',
-  segmentedText: '#55695B',
-  segmentedTextActive: '#1F2B22',
-  segmentedBorder: 'rgba(63, 174, 90, 0.24)',
-  segmentedBg: 'rgba(255, 255, 255, 0.48)',
-  segmentedActiveBg: 'rgba(255, 255, 255, 0.9)',
-  skeleton: '#DDEADF',
-  sheetBg: '#F4FAF6',
-  sheetBorder: 'rgba(63, 174, 90, 0.22)',
-  sheetText: '#1F2A24',
-  sheetSubText: '#4F665B',
-  sheetArabic: '#2E614A',
-  sheetHandle: 'rgba(44, 106, 80, 0.35)',
-  overlay: 'rgba(0, 0, 0, 0.36)',
-  tileBadgeBg: 'rgba(44, 106, 80, 0.10)',
-  tileBadgeText: '#2E614A',
+  cardBg: '#ffffff',
+  cardBorder: 'rgba(31,104,82,0.22)',
+  cardShadow: 'rgba(60,81,72,0.10)',
+  hadithTint: 'rgba(31,104,82,0.10)',
+  verseTint: 'rgba(31,104,82,0.10)',
+  heading: '#1f6852',
+  text: '#1a2b25',
+  reference: '#58645c',
+  arabicSecondary: '#1f6852',
+  cta: '#1f6852',
+  segmentedText: '#58645c',
+  segmentedTextActive: '#1a2b25',
+  segmentedBorder: 'rgba(31,104,82,0.24)',
+  segmentedBg: 'rgba(255,255,255,0.48)',
+  segmentedActiveBg: 'rgba(255,255,255,0.9)',
+  skeleton: '#e3ebe1',
+  sheetBg: '#ffffff',
+  sheetBorder: 'rgba(31,104,82,0.22)',
+  sheetText: '#1a2b25',
+  sheetSubText: '#58645c',
+  sheetArabic: '#1f6852',
+  sheetHandle: 'rgba(31,104,82,0.35)',
+  overlay: 'rgba(0,0,0,0.36)',
+  tileBadgeBg: 'rgba(31,104,82,0.10)',
+  tileBadgeText: '#1f6852',
 };
 
 const NIGHT = {
-  cardBg: '#141C2C',
-  cardBorder: 'rgba(193, 210, 190, 0.14)',
-  cardShadow: 'rgba(0, 0, 0, 0.25)',
-  hadithTint: 'rgba(99, 152, 113, 0.14)',
-  verseTint: 'rgba(111, 194, 133, 0.16)',
-  heading: '#B9D9C0',
-  text: '#E9EFEA',
-  reference: '#B8C3BC',
-  arabicSecondary: '#D3E6DA',
-  cta: '#C1CEC7',
-  segmentedText: '#B8C3BC',
-  segmentedTextActive: '#EAF2EE',
-  segmentedBorder: 'rgba(193, 210, 190, 0.28)',
-  segmentedBg: 'rgba(0, 0, 0, 0.12)',
-  segmentedActiveBg: 'rgba(255, 255, 255, 0.12)',
-  skeleton: '#273145',
-  sheetBg: '#182338',
-  sheetBorder: 'rgba(192, 214, 206, 0.16)',
-  sheetText: '#EAF2EE',
-  sheetSubText: '#C1CEC7',
-  sheetArabic: '#D8EBDD',
-  sheetHandle: 'rgba(203, 221, 214, 0.4)',
-  overlay: 'rgba(0, 0, 0, 0.42)',
-  tileBadgeBg: 'rgba(216, 235, 221, 0.10)',
-  tileBadgeText: '#D8EBDD',
+  cardBg: '#1a2b25',
+  cardBorder: 'rgba(169,185,176,0.14)',
+  cardShadow: 'rgba(0,0,0,0.25)',
+  hadithTint: 'rgba(79,143,120,0.14)',
+  verseTint: 'rgba(154,211,187,0.16)',
+  heading: '#9ad3bb',
+  text: '#e3ebe1',
+  reference: '#d5c7a2',
+  arabicSecondary: '#e3ebe1',
+  cta: '#a9b9b0',
+  segmentedText: '#d5c7a2',
+  segmentedTextActive: '#f5f3ec',
+  segmentedBorder: 'rgba(169,185,176,0.28)',
+  segmentedBg: 'rgba(0,0,0,0.12)',
+  segmentedActiveBg: 'rgba(255,255,255,0.12)',
+  skeleton: '#17413a',
+  sheetBg: '#1a2b25',
+  sheetBorder: 'rgba(227,235,225,0.16)',
+  sheetText: '#f5f3ec',
+  sheetSubText: '#a9b9b0',
+  sheetArabic: '#e3ebe1',
+  sheetHandle: 'rgba(227,235,225,0.4)',
+  overlay: 'rgba(0,0,0,0.42)',
+  tileBadgeBg: 'rgba(227,235,225,0.10)',
+  tileBadgeText: '#e3ebe1',
 };
 
 function getPalette(nightMode?: boolean) {
@@ -393,7 +395,6 @@ export function SacredReadingSheet({
   onClose,
   nightMode,
 }: SacredReadingSheetProps) {
-  const palette = getPalette(nightMode);
   const [languageMode, setLanguageMode] = React.useState<'english' | 'urdu'>('english');
   const [resolvedUrduText, setResolvedUrduText] = React.useState('');
   const [translatingUrdu, setTranslatingUrdu] = React.useState(false);
@@ -419,22 +420,16 @@ export function SacredReadingSheet({
   const displayReference = languageMode === 'urdu' && referenceUrduSafe
     ? referenceUrduSafe
     : (referenceSafe || referenceUrduSafe);
-  const sheetSegments = displayText
-    .split(/\n{2,}/)
-    .map((segment) => segment.trim())
-    .filter(Boolean);
+  const sheetSegments = displayText.split(/\n{2,}/).map((segment) => segment.trim()).filter(Boolean);
   const arabicSegments = (secondaryText ?? '')
     .split(/\n{2,}/)
     .map((segment) => segment.trim())
     .filter(Boolean);
 
   const clampedTextScale = Math.max(0.9, Math.min(1.3, textScale));
-  const bodyFontSize = 16 * clampedTextScale;
-  const bodyLineHeight = 27 * clampedTextScale;
-  const urduFontSize = 24 * clampedTextScale;
-  const urduLineHeight = 40 * clampedTextScale;
-  const arabicFontSize = 23 * clampedTextScale;
-  const arabicLineHeight = 38 * clampedTextScale;
+  const scaled = (size: number, line: number) => ({ fontSize: size * clampedTextScale, lineHeight: line * clampedTextScale });
+  const atSmallest = clampedTextScale <= 0.9;
+  const atLargest = clampedTextScale >= 1.3;
 
   const handleSelectEnglish = React.useCallback(() => {
     setLanguageMode('english');
@@ -460,313 +455,135 @@ export function SacredReadingSheet({
     }
   }, [onRequestUrduText, resolvedUrduText, translatingUrdu]);
 
-  const buildClipboardPayload = React.useCallback((segment: string, source: string) => {
-    const text = segment.trim();
-    const sourceText = source.trim();
-    if (!sourceText) return text;
-    return `${text}\n\n${sourceText}`;
-  }, []);
+  const shared = [fullTextOf(sheetSegments), displayReference].filter(Boolean).join('\n\n');
 
-  const handleCopyParagraph = React.useCallback(async (segment: string, source: string) => {
-    const text = segment.trim();
-    if (!text) return;
+  const handleCopy = async () => {
     try {
       const Clipboard = await import('expo-clipboard');
-      await Clipboard.setStringAsync(buildClipboardPayload(segment, source));
-      Alert.alert('Copied', 'Paragraph copied to clipboard.');
+      await Clipboard.setStringAsync(shared);
+      Alert.alert('Copied', 'You can now paste it anywhere.');
     } catch {
       // no-op
     }
-  }, [buildClipboardPayload]);
+  };
 
-  const handleShareParagraph = React.useCallback(async (segment: string, source: string) => {
-    const text = segment.trim();
-    if (!text) return;
+  const handleShare = async () => {
     try {
-      await Share.share({ message: buildClipboardPayload(segment, source) });
+      await Share.share({ message: shared });
     } catch {
       // no-op
     }
-  }, [buildClipboardPayload]);
+  };
+
+  const ink = { color: nightMode ? Night.text : Colors.textPrimary };
+  const quiet = { color: nightMode ? Night.textSub : Colors.textSecondary };
+  const line = { borderColor: nightMode ? Night.borderStrong : Colors.border };
+  const iconColour = nightMode ? Night.text : Colors.forest;
+  const waiting = translatingUrdu && languageMode === 'urdu' && !resolvedUrduText;
+  const button = (label: string, icon: React.ReactNode, onPress: () => void, disabled = false) => (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [reader.tool, line, { backgroundColor: nightMode ? Night.surfaceAlt : Colors.surface }, (pressed || disabled) && reader.faded]}
+    >
+      {icon}
+    </Pressable>
+  );
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      statusBarTranslucent
-      onRequestClose={onClose}
-    >
-      <View style={styles.sheetOverlay}>
-        <Pressable
-          style={[styles.sheetBackdrop, { backgroundColor: palette.overlay }]}
-          onPress={onClose}
-        />
-        <View
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: palette.sheetBg,
-              borderColor: palette.sheetBorder,
-            },
-          ]}
-        >
-          <View style={[styles.sheetHandle, { backgroundColor: palette.sheetHandle }]} />
-
-          <View style={styles.sheetHeader}>
-            <Text style={[styles.sheetTitle, { color: palette.sheetText }]} numberOfLines={2}>
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+      <View style={reader.overlay}>
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={reader.backdrop} />
+        <View style={[reader.sheet, nightMode && { backgroundColor: Night.bg }]}>
+          <View style={reader.header}>
+            <Text
+              accessibilityRole="header"
+              style={[reader.title, nightMode && { color: Night.text }, hasUrduGlyphs(displayTitle) && reader.titleUrdu]}
+            >
               {displayTitle}
             </Text>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close reading panel"
-              style={styles.sheetCloseButton}
-              onPress={onClose}
-            >
-              <MaterialIcons name="close" size={20} color={palette.sheetSubText} />
+            <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={onClose} style={reader.close}>
+              <MaterialIcons name="close" size={24} color={iconColour} />
             </Pressable>
           </View>
 
-          <ScrollView
-            style={styles.sheetBodyScroll}
-            contentContainerStyle={styles.sheetBodyContent}
-            showsVerticalScrollIndicator={false}
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-          >
-            {!!displayReference && (
-              <View style={[styles.sheetReferenceChip, { borderColor: palette.sheetBorder, backgroundColor: palette.segmentedBg }]}>
-                <MaterialIcons name="link" size={13} color={palette.sheetSubText} />
-                <Text
-                  style={[
-                    styles.sheetReference,
-                    { color: palette.sheetSubText },
-                    hasUrduGlyphs(displayReference) && styles.sheetReferenceUrdu,
-                  ]}
-                  numberOfLines={2}
-                >
-                  {displayReference}
-                </Text>
-              </View>
-            )}
+          <ScrollView contentContainerStyle={reader.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled style={reader.scroll}>
+            {supportsUrduToggle ? (
+              <Segments
+                night={nightMode}
+                onChange={(value) => { if (value === 'urdu') void handleSelectUrdu(); else handleSelectEnglish(); }}
+                options={[{ value: 'english', label: 'English' }, { value: 'urdu', label: 'اردو', urdu: true }]}
+                value={languageMode}
+              />
+            ) : null}
 
-            {supportsUrduToggle && (
-              <View style={[styles.sheetLanguageToggle, { borderColor: palette.sheetBorder, backgroundColor: palette.segmentedBg }]}>
-                <Pressable
-                  onPress={handleSelectEnglish}
-                  style={[
-                    styles.sheetLanguageToggleOption,
-                    languageMode === 'english' && { backgroundColor: palette.segmentedActiveBg },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.sheetLanguageToggleOptionText,
-                      { color: languageMode === 'english' ? palette.segmentedTextActive : palette.segmentedText },
-                    ]}
-                  >
-                    English
-                  </Text>
-                </Pressable>
+            {arabicSegments.map((segment, index) => (
+              <Text key={`arabic-${index}`} style={[reader.arabic, ink, scaled(27, 60)]}>{segment}</Text>
+            ))}
 
-                <Pressable
-                  onPress={() => {
-                    void handleSelectUrdu();
-                  }}
-                  style={[
-                    styles.sheetLanguageToggleOption,
-                    languageMode === 'urdu' && { backgroundColor: palette.segmentedActiveBg },
-                  ]}
-                >
-                  <View style={styles.sheetLanguageToggleUrduRow}>
-                    <Text
-                      style={[
-                        styles.sheetLanguageToggleOptionText,
-                        { color: languageMode === 'urdu' ? palette.segmentedTextActive : palette.segmentedText },
-                      ]}
-                    >
-                      اردو
-                    </Text>
-                    {translatingUrdu && languageMode === 'urdu' && !resolvedUrduText ? (
-                      <ActivityIndicator size="small" color={palette.segmentedTextActive} />
-                    ) : null}
-                  </View>
-                </Pressable>
-
-                {!!secondaryFooterActionLabel && !!onSecondaryFooterAction && (
-                  <Pressable
-                    onPress={() => onSecondaryFooterAction(languageMode)}
-                    style={styles.sheetLanguageToggleOption}
-                  >
-                    <Text
-                      style={[
-                        styles.sheetLanguageToggleOptionText,
-                        { color: palette.segmentedText },
-                      ]}
-                    >
-                      {secondaryFooterActionLabel}
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
-            )}
-
-            <View style={styles.sheetReaderControlsRow}>
-              <Text style={[styles.sheetReaderControlsLabel, { color: palette.sheetSubText }]}>Text size</Text>
-              <View style={styles.sheetReaderControlsButtons}>
-                <Pressable
-                  onPress={() => setTextScale((prev) => Math.max(0.9, Number((prev - 0.1).toFixed(2))))}
-                  style={[styles.sheetReaderControlBtn, { borderColor: palette.sheetBorder, backgroundColor: palette.segmentedBg }]}
-                >
-                  <Text style={[styles.sheetReaderControlBtnText, { color: palette.segmentedText }]}>A-</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setTextScale((prev) => Math.min(1.3, Number((prev + 0.1).toFixed(2))))}
-                  style={[styles.sheetReaderControlBtn, { borderColor: palette.sheetBorder, backgroundColor: palette.segmentedBg }]}
-                >
-                  <Text style={[styles.sheetReaderControlBtnText, { color: palette.segmentedText }]}>A+</Text>
-                </Pressable>
-              </View>
-            </View>
-
-            <Text style={[styles.sheetSectionLabel, { color: palette.sheetSubText }]}>Reading</Text>
-
-            {!!narratorSafe && (
-              <View style={[styles.sheetNarratorCard, { borderColor: palette.sheetBorder, backgroundColor: palette.segmentedBg }]}>
-                <Text style={[styles.sheetNarratorText, { color: palette.sheetSubText }]}>{narratorSafe}</Text>
-              </View>
-            )}
-
-            <View style={[styles.sheetParagraphCard, { borderColor: palette.sheetBorder, backgroundColor: palette.segmentedBg }]}>
-              {sheetSegments.length > 0 ? (
-                sheetSegments.map((segment, index) => {
-                  const segmentIsUrdu = hasUrduGlyphs(segment);
-                  return (
-                    <View
-                      key={`${segment.slice(0, 24)}-${index}`}
-                      style={[
-                        styles.sheetParagraphRow,
-                        { marginBottom: index === sheetSegments.length - 1 ? 0 : 12 },
-                      ]}
-                    >
-                      <Pressable
-                        onLongPress={() => {
-                          void handleShareParagraph(segment, displayReference);
-                        }}
-                        delayLongPress={250}
-                        style={styles.sheetParagraphTextWrap}
-                      >
-                        <Text
-                          style={[
-                            styles.sheetBodyText,
-                            {
-                              color: palette.sheetText,
-                              fontSize: bodyFontSize,
-                              lineHeight: bodyLineHeight,
-                              marginBottom: 0,
-                            },
-                            segmentIsUrdu && styles.sheetBodyTextUrdu,
-                            segmentIsUrdu && {
-                              fontSize: urduFontSize,
-                              lineHeight: urduLineHeight,
-                            },
-                          ]}
-                        >
-                          {segment}
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Copy paragraph"
-                        onPress={() => {
-                          void handleCopyParagraph(segment, displayReference);
-                        }}
-                        style={[styles.sheetParagraphCopyBtn, { borderColor: palette.sheetBorder, backgroundColor: palette.segmentedActiveBg }]}
-                      >
-                        <MaterialIcons name="content-copy" size={14} color={palette.sheetSubText} />
-                      </Pressable>
-                    </View>
-                  );
-                })
-              ) : (
-                <Text
-                  style={[
-                    styles.sheetBodyText,
-                    {
-                      color: palette.sheetText,
-                      fontSize: bodyFontSize,
-                      lineHeight: bodyLineHeight,
-                      marginBottom: 0,
-                    },
-                  ]}
-                >
-                  {displayText}
-                </Text>
-              )}
-            </View>
-
-            {arabicSegments.length > 0 ? (
-              <>
-                <Text style={[styles.sheetSectionLabel, { color: palette.sheetSubText }]}>Arabic</Text>
-                <View style={[styles.sheetArabicCard, { borderColor: palette.sheetBorder, backgroundColor: palette.segmentedBg }]}>
-                  {arabicSegments.map((segment, index) => (
-                    <Text
-                      key={`arabic-${segment.slice(0, 24)}-${index}`}
-                      style={[
-                        styles.sheetArabicText,
-                        {
-                          color: palette.sheetArabic,
-                          fontSize: arabicFontSize,
-                          lineHeight: arabicLineHeight,
-                          marginTop: 0,
-                          marginBottom: index === arabicSegments.length - 1 ? 0 : 10,
-                        },
-                      ]}
-                    >
-                      {segment}
-                    </Text>
-                  ))}
-                </View>
-              </>
-            ) : !!secondaryText?.trim() ? (
-              <>
-                <Text style={[styles.sheetSectionLabel, { color: palette.sheetSubText }]}>Arabic</Text>
-                <View style={[styles.sheetArabicCard, { borderColor: palette.sheetBorder, backgroundColor: palette.segmentedBg }]}>
-                  <Text
-                    style={[
-                      styles.sheetArabicText,
-                      {
-                        color: palette.sheetArabic,
-                        fontSize: arabicFontSize,
-                        lineHeight: arabicLineHeight,
-                        marginTop: 0,
-                        marginBottom: 0,
-                      },
-                    ]}
-                  >
-                    {secondaryText.trim()}
-                  </Text>
-                </View>
-              </>
+            {narratorSafe ? <Text style={[reader.narrator, quiet]}>{narratorSafe}</Text> : null}
+            {waiting ? <ActivityIndicator color={iconColour} /> : null}
+            {sheetSegments.map((segment, index) => (
+              <Text key={`text-${index}`} style={[reader.body, ink, hasUrduGlyphs(segment) ? [reader.urdu, scaled(22, 48)] : scaled(17, 28)]}>{segment}</Text>
+            ))}
+            {displayReference ? (
+              <Text style={[reader.reference, quiet, hasUrduGlyphs(displayReference) && reader.referenceUrdu]}>{displayReference}</Text>
             ) : null}
           </ScrollView>
 
-          {!!footerActionLabel && !!onFooterAction && (
-            <Pressable
-              onPress={onFooterAction}
-              style={({ pressed }) => [styles.sheetFooterAction, pressed && styles.sheetFooterActionPressed]}
-            >
-              <Text style={[styles.sheetFooterActionText, { color: palette.sheetSubText }]}>{footerActionLabel}</Text>
-              <MaterialIcons name="arrow-forward" size={15} color={palette.sheetSubText} />
-            </Pressable>
-          )}
-
+          <View style={[reader.footer, line]}>
+            <View style={reader.tools}>
+              {button('Smaller text', <Text style={[reader.small, { color: iconColour }]}>A</Text>, () => setTextScale(Math.max(0.9, Number((textScale - 0.1).toFixed(2)))), atSmallest)}
+              {button('Larger text', <Text style={[reader.large, { color: iconColour }]}>A</Text>, () => setTextScale(Math.min(1.3, Number((textScale + 0.1).toFixed(2)))), atLargest)}
+              {button('Copy', <MaterialIcons name="content-copy" size={20} color={iconColour} />, () => { void handleCopy(); })}
+              {button('Share', <MaterialIcons name="share" size={20} color={iconColour} />, () => { void handleShare(); })}
+            </View>
+            {footerActionLabel && onFooterAction ? (
+              <Pressable accessibilityRole="button" onPress={onFooterAction} style={({ pressed }) => [reader.action, pressed && reader.faded]}>
+                <Text style={reader.actionText}>{footerActionLabel}</Text>
+              </Pressable>
+            ) : null}
+            {secondaryFooterActionLabel && onSecondaryFooterAction ? (
+              <Pressable accessibilityRole="button" onPress={() => onSecondaryFooterAction(languageMode)} style={({ pressed }) => [reader.action, pressed && reader.faded]}>
+                <Text style={reader.actionText}>{secondaryFooterActionLabel}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       </View>
     </Modal>
   );
 }
+
+const fullTextOf = (segments: string[]) => segments.join('\n\n');
+
+const reader = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,22,19,0.6)' },
+  sheet: { maxHeight: '90%', borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: Colors.background },
+  header: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 18, paddingRight: 8, paddingTop: 8 },
+  title: { flex: 1, ...Typography.titleLarge, color: Colors.forest },
+  titleUrdu: { fontFamily: 'UrduNastaliq', fontSize: 20, lineHeight: 44, textAlign: 'right', writingDirection: 'rtl' },
+  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  content: { gap: 16, paddingHorizontal: 18, paddingTop: 6, paddingBottom: 20 },
+  arabic: { fontFamily: HOMEPAGE.text.arabic, textAlign: 'right', writingDirection: 'rtl' },
+  narrator: { fontSize: 15.5, lineHeight: 23 },
+  body: {},
+  urdu: { fontFamily: 'UrduNastaliq', textAlign: 'right', writingDirection: 'rtl' },
+  reference: { fontSize: 14.5, lineHeight: 21 },
+  referenceUrdu: { fontFamily: 'UrduNastaliq', fontSize: 17, lineHeight: 40, textAlign: 'right', writingDirection: 'rtl' },
+  footer: { gap: 10, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 28, borderTopWidth: StyleSheet.hairlineWidth },
+  tools: { flexDirection: 'row', gap: 8 },
+  tool: { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1 },
+  small: { width: 40, fontFamily: Fonts.semibold, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  large: { width: 40, fontFamily: Fonts.semibold, fontSize: 22, lineHeight: 30, textAlign: 'center' },
+  faded: { opacity: 0.5 },
+  action: { minHeight: 50, justifyContent: 'center', borderRadius: Radius.md, backgroundColor: Colors.primary },
+  actionText: { fontFamily: Fonts.semibold, color: '#ffffff', fontSize: 16, lineHeight: 22, textAlign: 'center' },
+});
 
 const styles = StyleSheet.create({
   moduleRoot: {
@@ -798,7 +615,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     gap: 6,
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0px 6px 20px rgba(42, 33, 18, 0.08)' }
+      ? { boxShadow: '0px 6px 20px rgba(37,31,16,0.08)' }
       : {
           shadowOffset: { width: 0, height: 6 },
           shadowOpacity: 0.08,
@@ -940,230 +757,5 @@ const styles = StyleSheet.create({
   skeletonHint: {
     width: '28%',
     height: 12,
-  },
-  sheetOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheetBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  sheet: {
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    maxHeight: '95%',
-    minHeight: '68%',
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 14,
-  },
-  sheetHandle: {
-    width: 42,
-    height: 5,
-    borderRadius: Radius.full,
-    alignSelf: 'center',
-    marginBottom: 10,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingBottom: 12,
-  },
-  sheetTitle: {
-    flex: 1,
-    fontSize: 21,
-    lineHeight: 28,
-    fontWeight: '700',
-  },
-  sheetCloseButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(120,120,120,0.08)',
-  },
-  sheetBodyScroll: {
-    flex: 1,
-    minHeight: 220,
-  },
-  sheetBodyContent: {
-    paddingBottom: 18,
-  },
-  sheetReference: {
-    fontSize: 12,
-    lineHeight: 17,
-    fontWeight: '400',
-    flex: 1,
-  },
-  sheetReferenceUrdu: {
-    fontFamily: 'UrduNastaliqBold',
-    writingDirection: 'rtl',
-    textAlign: 'right',
-    lineHeight: 24,
-    fontSize: 16,
-  },
-  sheetReferenceChip: {
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    marginBottom: 12,
-  },
-  sheetLanguageToggle: {
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 14,
-    flexDirection: 'row',
-    gap: 4,
-  },
-  sheetLanguageToggleOption: {
-    flex: 1,
-    minHeight: 34,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  sheetLanguageToggleOptionText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '400',
-  },
-  sheetLanguageToggleUrduRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  sheetReaderControlsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  sheetReaderControlsLabel: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: '600',
-    letterSpacing: 0.2,
-    textTransform: 'uppercase',
-  },
-  sheetReaderControlsButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  sheetReaderControlBtn: {
-    minWidth: 42,
-    borderWidth: 1,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-  },
-  sheetReaderControlBtnText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '700',
-  },
-  sheetSectionLabel: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    marginBottom: 9,
-  },
-  sheetParagraphCard: {
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    marginBottom: 12,
-  },
-  sheetArabicCard: {
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginBottom: 12,
-  },
-  sheetArabicText: {
-    fontSize: 23,
-    lineHeight: 38,
-    fontWeight: '400',
-    textAlign: 'right',
-    marginTop: 6,
-    marginBottom: 10,
-  },
-  sheetBodyText: {
-    fontSize: 16,
-    lineHeight: 27,
-    fontWeight: '400',
-    marginBottom: 12,
-  },
-  sheetNarratorCard: {
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 10,
-  },
-  sheetNarratorText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '500',
-    opacity: 0.9,
-  },
-  sheetParagraphRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  sheetParagraphTextWrap: {
-    flex: 1,
-  },
-  sheetParagraphCopyBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  sheetBodyTextUrdu: {
-    fontFamily: 'UrduNastaliq',
-    writingDirection: 'rtl',
-    textAlign: 'right',
-    fontSize: 24,
-    lineHeight: 40,
-    fontWeight: '400',
-  },
-  sheetFooterAction: {
-    marginTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-    paddingTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 4,
-  },
-  sheetFooterActionPressed: {
-    opacity: 0.72,
-  },
-  sheetFooterActionText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '400',
   },
 });

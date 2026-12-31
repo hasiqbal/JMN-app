@@ -1,19 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Modal,
-  Pressable as RNPressable,
-  ScrollView,
-  useWindowDimensions,
-} from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import CalendarDays from 'lucide-react-native/dist/esm/icons/calendar-days';
+import ChevronLeft from 'lucide-react-native/dist/esm/icons/chevron-left';
+import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
+import Moon from 'lucide-react-native/dist/esm/icons/moon';
+import RefreshCw from 'lucide-react-native/dist/esm/icons/refresh-cw';
+import X from 'lucide-react-native/dist/esm/icons/x';
 import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
-import { Colors, Radius } from '@/constants/theme';
-import { isBST } from '@/services/prayerService';
+import { CalendarDay } from '@/components/prayer/CalendarDay';
+import { Text } from '@/components/ui/Text';
+import { HOMEPAGE } from '@/constants/homepageConfig';
+import { Colors, Fonts, Night, Radius, TOUCH } from '@/constants/theme';
 import { lookupTimetable, type DayTimetable } from '@/services/timetableData';
 import {
   fetchIslamicCalendarEventsForMonth,
@@ -27,7 +25,7 @@ import {
   getHijriCalendarForYearCached,
 } from '@/services/hijriCalendarWarmupService';
 
-interface MonthDay {
+export interface MonthDay {
   date: Date;
   key: string;
   day: DayTimetable | null;
@@ -85,19 +83,6 @@ const HIJRI_MONTH_ALIASES: Record<string, number> = {
 };
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-const STRIP_ITEM_WIDTH = 56;
-const STRIP_ITEM_GAP = 10;
-const STRIP_ITEM_RADIUS = 12;
-const STRIP_SELECTED_GREEN = '#3FAE5A';
-const STRIP_TEXT_DARK = '#2E2E2E';
-const STRIP_TEXT_DAY = '#9AA09A';
-const STRIP_TEXT_HIJRI = '#C59B2D';
-const STRIP_TEXT_HIJRI_SOFT = '#D9BC6A';
-const STRIP_FRIDAY_DOT = '#D39C2F';
-
-const CalendarPressable = RNPressable;
-const CalendarStripScrollView = ScrollView;
 
 function extractIsoDateFromLinkedGregorianDate(value: string | null | undefined): string | null {
   const text = (value ?? '').trim();
@@ -172,13 +157,6 @@ function formatPortalMonthHint(start: ParsedHijriLabel, end: ParsedHijriLabel): 
   return `${start.monthLabel} ${start.year}/${end.monthLabel} ${end.year}`;
 }
 
-function formatPortalMonthRangeHint(start: ParsedHijriLabel, end: ParsedHijriLabel): string {
-  if (start.monthLabel === end.monthLabel && start.year === end.year) {
-    return `${start.monthLabel} ${start.year} AH`;
-  }
-  return `${start.monthLabel} ${start.year} AH → ${end.monthLabel} ${end.year} AH`;
-}
-
 function normMonthName(value: string): string {
   return value.toLowerCase().replace(/[^a-z]/g, '');
 }
@@ -241,101 +219,6 @@ function formatPredictedHijri(parts: HijriParts): string {
   if (!monthLabel) return `${parts.day} ${parts.year} AH`;
   return `${parts.day} ${monthLabel} ${parts.year} AH`;
 }
-
-const StripDateChip = React.memo(function StripDateChip({
-  cell,
-  isSelected,
-  isToday,
-  hijriDay,
-  dow,
-  nightMode,
-  nightPalette,
-  onSelect,
-}: {
-  cell: MonthDay;
-  isSelected: boolean;
-  isToday: boolean;
-  hijriDay: string;
-  dow: string;
-  nightMode: boolean;
-  nightPalette: NightPalette;
-  onSelect: (cell: MonthDay) => void;
-}) {
-  const N = nightMode ? nightPalette : null;
-
-  const handleSelect = React.useCallback(() => onSelect(cell), [cell, onSelect]);
-
-  const containerStyle = React.useCallback(
-    ({ pressed }: { pressed: boolean }) => [
-      calStyles.stripItem,
-      isToday && !isSelected && calStyles.stripItemToday,
-      isSelected && calStyles.stripItemSelected,
-      N && !isSelected && {
-        backgroundColor: 'transparent',
-        borderColor: isToday ? STRIP_SELECTED_GREEN : N.border,
-      },
-      N && isSelected && {
-        backgroundColor: STRIP_SELECTED_GREEN,
-        borderColor: STRIP_SELECTED_GREEN,
-      },
-      pressed && !isSelected && { opacity: 0.6 },
-    ],
-    [N, isSelected, isToday]
-  );
-
-  const dayStyle = React.useMemo(
-    () => [
-      calStyles.stripDow,
-      isSelected && calStyles.stripTextSelected,
-      !isSelected && { color: N ? N.textMuted : STRIP_TEXT_DAY },
-      isToday && !isSelected && { color: STRIP_TEXT_DARK },
-    ],
-    [N, isSelected, isToday]
-  );
-
-  const dateStyle = React.useMemo(
-    () => [
-      calStyles.stripGreg,
-      isSelected && calStyles.stripTextSelected,
-      !isSelected && { color: N ? N.text : STRIP_TEXT_DARK },
-    ],
-    [N, isSelected]
-  );
-
-  const hijriStyle = React.useMemo(
-    () => [
-      calStyles.stripHijri,
-      isSelected && calStyles.stripHijriSelected,
-      !isSelected && { color: N ? STRIP_TEXT_HIJRI_SOFT : STRIP_TEXT_HIJRI },
-    ],
-    [N, isSelected]
-  );
-
-  return (
-    <CalendarPressable
-      style={containerStyle}
-      onPress={handleSelect}
-      cancelable={false}
-      hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
-      pressRetentionOffset={{ top: 20, bottom: 20, left: 20, right: 20 }}
-    >
-      <Text style={dayStyle}>{dow}</Text>
-      <Text style={dateStyle}>{cell.date.getDate()}</Text>
-      <Text style={hijriStyle}>{hijriDay || '--'}</Text>
-      {cell.isFriday ? <View style={calStyles.stripFridayDot} /> : null}
-    </CalendarPressable>
-  );
-});
-
-type NightPalette = {
-  bg: string;
-  surface: string;
-  surfaceAlt: string;
-  border: string;
-  text: string;
-  textSub: string;
-  textMuted: string;
-};
 
 function buildMonthGrid(
   year: number,
@@ -427,624 +310,63 @@ function buildMonthGrid(
   return cells;
 }
 
-function CalendarPrayerPanel({
-  selectedDay,
-  nightMode,
-  nightPalette,
-}: {
-  selectedDay: MonthDay | null;
-  nightMode: boolean;
-  nightPalette: NightPalette;
-}) {
-  const N = nightMode ? nightPalette : null;
+const isoOf = (date: Date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+const FRIDAY_COLUMN = 4;
+/** The grid never grows past what fits beside large text. */
+const limit = { maxFontSizeMultiplier: 1.25 } as const;
 
-  if (!selectedDay?.day) {
-    return (
-      <View style={[panelStyles.emptyWrap, N && { backgroundColor: N.surface, borderColor: N.border }]}>
-        <MaterialIcons name="touch-app" size={28} color={N ? N.textMuted : Colors.textSubtle} style={{ opacity: 0.5 }} />
-        <Text style={[panelStyles.emptyTitle, N && { color: N.textSub }]}>Tap a date to see prayer times</Text>
-        <Text style={[panelStyles.emptySub, N && { color: N.textMuted }]}>Select any day from the calendar above</Text>
-      </View>
-    );
-  }
+export type CalendarLink = {
+  /** Year-month-day. */
+  date: string;
+  /** Marked in that day's timetable, for example "Asr". */
+  prayer?: string;
+  /** Different on every tap, so the same link works twice. */
+  at?: string;
+};
 
-  const { day, dbRow, date, isFriday } = selectedDay;
-  const now = new Date();
-  const selectedStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const isPastDay = selectedStart < todayStart;
-  const isFutureDay = selectedStart > todayStart;
-  const isSelectedToday = !isPastDay && !isFutureDay;
-
-  const parseTimeOnDate = (timeStr: string): Date | null => {
-    const [h, m] = timeStr.split(':').map(Number);
-    if (Number.isNaN(h) || Number.isNaN(m)) return null;
-    const d = new Date(date);
-    d.setHours(h, m, 0, 0);
-    return d;
-  };
-
-  const parseClockToMinutes = (timeStr: string | undefined | null): number | null => {
-    if (!timeStr) return null;
-    const [h, m] = timeStr.split(':').map(Number);
-    if (Number.isNaN(h) || Number.isNaN(m)) return null;
-    if (h < 0 || h > 23 || m < 0 || m > 59) return null;
-    return (h * 60) + m;
-  };
-
-  const formatMinutesToClock = (totalMinutes: number): string => {
-    const normalized = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
-    const hours = Math.floor(normalized / 60);
-    const minutes = normalized % 60;
-    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-  };
-
-  const midpointClockBetween = (start: string | undefined | null, end: string | undefined | null): string | undefined => {
-    const startMinutes = parseClockToMinutes(start);
-    const endMinutes = parseClockToMinutes(end);
-    if (startMinutes === null || endMinutes === null) return undefined;
-
-    const adjustedEnd = endMinutes <= startMinutes ? endMinutes + (24 * 60) : endMinutes;
-    const midpoint = Math.round(startMinutes + ((adjustedEnd - startMinutes) / 2));
-    return formatMinutesToClock(midpoint);
-  };
-
-  const subtractMinutesFromClock = (clock: string | undefined | null, minutes: number): string | undefined => {
-    const parsed = parseClockToMinutes(clock);
-    if (parsed === null) return undefined;
-    return formatMinutesToClock(parsed - minutes);
-  };
-
-  const addMinutesToClock = (clock: string | undefined | null, minutes: number): string | undefined => {
-    const parsed = parseClockToMinutes(clock);
-    if (parsed === null) return undefined;
-    return formatMinutesToClock(parsed + minutes);
-  };
-
-  const nextDate = new Date(date);
-  nextDate.setDate(nextDate.getDate() + 1);
-  const tomorrowLocal = lookupTimetable(nextDate);
-  const isThursday = date.getDay() === 4;
-  const isTomorrowFriday = nextDate.getDay() === 5;
-  const dhuhrIqamahDate = day.iqDhuhr ? parseTimeOnDate(day.iqDhuhr) : null;
-  const asrAthanDate = parseTimeOnDate(day.asr);
-  const shouldUseTomorrowJumuah = isThursday
-    && isTomorrowFriday
-    && (isPastDay || (isSelectedToday && !!dhuhrIqamahDate && now >= dhuhrIqamahDate));
-  const shouldPreviewTomorrowJumuahAsDual = isThursday
-    && isTomorrowFriday
-    && (isPastDay || (isSelectedToday && !!asrAthanDate && now >= asrAthanDate));
-  const tomorrowJumuahIqamah = tomorrowLocal?.jumuah ?? (isBST(nextDate) ? '13:30' : '12:45');
-  const duhaToday = midpointClockBetween(day.fajr, day.maghrib) ?? '--:--';
-  const duhaTomorrow = midpointClockBetween(tomorrowLocal?.fajr, tomorrowLocal?.maghrib);
-  const recommendedDuhaToday = addMinutesToClock(day.sunrise, 55) ?? '--:--';
-  const recommendedDuhaTomorrow = addMinutesToClock(tomorrowLocal?.sunrise, 55);
-  const zawaalToday = day.zawaal ?? subtractMinutesFromClock(day.dhuhr, 15) ?? '--:--';
-  const zawaalTomorrow = tomorrowLocal?.zawaal ?? subtractMinutesFromClock(tomorrowLocal?.dhuhr, 15);
-
-  const baseRows: {
-    label: string;
-    color: string;
-    icon: string;
-    athan: string;
-    iqamah: string | null;
-    tomorrowAthan?: string;
-    tomorrowIqamah?: string;
-    isJumuah?: boolean;
-    isPreviewJumuah?: boolean;
-    jumuahFirst?: string;
-    jumuahSecond?: string;
-  }[] = [
-    {
-      label: 'Fajr',
-      color: '#3949AB',
-      icon: 'bedtime',
-      athan: day.fajr,
-      iqamah: day.iqFajr,
-      tomorrowAthan: tomorrowLocal?.fajr,
-      tomorrowIqamah: tomorrowLocal?.iqFajr,
-    },
-    {
-      label: 'Sunrise',
-      color: '#E4A11B',
-      icon: 'wb-sunny',
-      athan: day.sunrise,
-      iqamah: null,
-      tomorrowAthan: tomorrowLocal?.sunrise,
-    },
-    {
-      label: 'Ishraq',
-      color: '#0F8D73',
-      icon: 'flare',
-      athan: day.ishraq,
-      iqamah: null,
-      tomorrowAthan: tomorrowLocal?.ishraq,
-    },
-    {
-      label: 'Duha',
-      color: '#2E7D32',
-      icon: 'wb-sunny',
-      athan: recommendedDuhaToday,
-      iqamah: null,
-      tomorrowAthan: recommendedDuhaTomorrow,
-    },
-    {
-      label: 'ad-Duha al-Kubra',
-      color: '#2E7D32',
-      icon: 'wb-sunny',
-      athan: duhaToday,
-      iqamah: null,
-      tomorrowAthan: duhaTomorrow,
-    },
-    {
-      label: 'Zawaal',
-      color: '#00897B',
-      icon: 'hourglass-empty',
-      athan: zawaalToday,
-      iqamah: null,
-      tomorrowAthan: zawaalTomorrow,
-    },
-    {
-      label: 'Dhuhr',
-      color: '#1B8A5A',
-      icon: 'wb-sunny',
-      athan: day.dhuhr,
-      iqamah: day.iqDhuhr,
-      tomorrowAthan: tomorrowLocal?.dhuhr,
-      tomorrowIqamah: shouldUseTomorrowJumuah ? tomorrowJumuahIqamah : tomorrowLocal?.iqDhuhr,
-    },
-    {
-      label: 'Asr',
-      color: '#E65100',
-      icon: 'wb-cloudy',
-      athan: day.asr,
-      iqamah: day.iqAsr,
-      tomorrowAthan: tomorrowLocal?.asr,
-      tomorrowIqamah: tomorrowLocal?.iqAsr,
-    },
-    {
-      label: 'Maghrib',
-      color: '#AD1457',
-      icon: 'nights-stay',
-      athan: day.maghrib,
-      iqamah: day.iqMaghrib,
-      tomorrowAthan: tomorrowLocal?.maghrib,
-      tomorrowIqamah: tomorrowLocal?.iqMaghrib,
-    },
-    {
-      label: 'Isha',
-      color: '#283593',
-      icon: 'nightlight-round',
-      athan: day.isha,
-      iqamah: day.iqIsha,
-      tomorrowAthan: tomorrowLocal?.isha,
-      tomorrowIqamah: tomorrowLocal?.iqIsha,
-    },
-  ];
-
-  const jumuahFallbackDate = shouldPreviewTomorrowJumuahAsDual ? nextDate : date;
-  const j1Raw = dbRow?.jumu_ah_1 ?? (isBST(jumuahFallbackDate) ? '13:30' : '12:45');
-  const j2Raw = dbRow?.jumu_ah_2 ?? (isBST(jumuahFallbackDate) ? '14:30' : '13:30');
-
-  const shouldRenderJumuahRow = isFriday || shouldPreviewTomorrowJumuahAsDual;
-  const orderedRows = shouldRenderJumuahRow
-    ? baseRows.map((row) =>
-        row.label === 'Dhuhr'
-          ? {
-              label: 'Jumuah',
-              color: '#F9A825',
-              icon: 'star',
-              athan: day.dhuhr,
-              iqamah: null,
-              isJumuah: true,
-              isPreviewJumuah: !isFriday,
-              jumuahFirst: j1Raw,
-              jumuahSecond: j2Raw,
-            }
-          : row
-      )
-    : baseRows;
-
-  const rowTimes = orderedRows.map((row) => parseTimeOnDate(row.athan));
-  const currentRowIndex = isSelectedToday
-    ? rowTimes.findIndex((time, idx) => {
-        const next = rowTimes[idx + 1];
-        if (!time) return false;
-        if (!next) return now >= time;
-        return now >= time && now < next;
-      })
-    : -1;
-  const nextRowIndex = isSelectedToday
-    ? rowTimes.findIndex((time) => !!time && now < time)
-    : -1;
-
-  return (
-    <View style={[panelStyles.panel, N && { backgroundColor: N.surface, borderColor: N.border }]}>
-      <View style={[panelStyles.colRow, N && { backgroundColor: N.surfaceAlt, borderBottomColor: N.border }]}>
-        <Text style={[panelStyles.colLbl, { flex: 1 }]}>PRAYER</Text>
-        <Text style={[panelStyles.colLbl, { width: 72, textAlign: 'center' }]}>BEGINS</Text>
-        <Text style={[panelStyles.colLbl, { width: 72, textAlign: 'center' }]}>IQAMAH</Text>
-      </View>
-
-      {orderedRows.map((p, idx) => {
-        const isPreviewJumuah = !!p.isPreviewJumuah;
-        const isCompleted = (isPastDay || (isSelectedToday && idx < currentRowIndex)) && !isPreviewJumuah;
-        const isCurrent = isSelectedToday && idx === currentRowIndex;
-        const isNext = isSelectedToday && idx === nextRowIndex;
-        const athanDate = parseTimeOnDate(p.athan);
-        const iqamahDate = p.iqamah ? parseTimeOnDate(p.iqamah) : null;
-        const isIshaAthanPassed = p.label === 'Isha' && isSelectedToday && !!athanDate && now >= athanDate;
-        const isIshaIqamahPassed = p.label === 'Isha' && isSelectedToday && !!iqamahDate && now >= iqamahDate;
-        const shouldCrossAthan = isCompleted || isIshaAthanPassed;
-        const shouldCrossIqamah = (isCompleted && !!p.iqamah) || isIshaIqamahPassed;
-        const shouldPreviewTomorrowIsha = p.label === 'Isha' && (isIshaAthanPassed || isIshaIqamahPassed);
-        const showTomorrowAthan = !!p.tomorrowAthan && (isCompleted || shouldPreviewTomorrowIsha);
-        const showTomorrowIqamah = !!p.tomorrowIqamah && !p.isJumuah && (isCompleted || shouldPreviewTomorrowIsha);
-
-        return (
-        <View
-          key={p.label}
-          style={[
-            panelStyles.prayerRow,
-            idx < orderedRows.length - 1 && [panelStyles.prayerRowBorder, N && { borderBottomColor: N.border }],
-            isCurrent && panelStyles.rowCurrent,
-            isNext && panelStyles.rowNext,
-            N && { backgroundColor: N.surface },
-          ]}
-        >
-          <View style={[panelStyles.iconBox, { backgroundColor: p.color + '1E' }]}>
-            <MaterialIcons name={p.icon as any} size={13} color={p.color} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[panelStyles.prayerName, N && { color: N.text }]}>{p.label}</Text>
-            {p.label === 'Fajr' ? <Text style={panelStyles.prayerGuidance}>Nafl forbidden after Fajr until Ishraq.</Text> : null}
-            {p.label === 'Asr' ? <Text style={panelStyles.prayerGuidance}>Avoid delaying Asr; prayer time ends 20 mins before Maghrib.</Text> : null}
-            {p.label === 'Sunrise' ? <Text style={panelStyles.prayerGuidance}>Nafl forbidden until Ishraq.</Text> : null}
-            {p.label === 'Ishraq' ? <Text style={panelStyles.prayerGuidance}>A blessed optional prayer after sunrise, following the Sunnah.</Text> : null}
-            {p.label === 'Duha' ? <Text style={panelStyles.prayerGuidance}>Recommended time for the optional Duha prayer, a sunnah prayer with great rewards.</Text> : null}
-            {p.label === 'ad-Duha al-Kubra' ? <Text style={panelStyles.prayerGuidance}>Islamic Midday: midpoint between Fajr and Maghrib.</Text> : null}
-            {p.label === 'Zawaal' ? <Text style={panelStyles.prayerGuidance}>Prayer forbidden until Dhuhr begins.</Text> : null}
-          </View>
-          <View style={{ width: 72, alignItems: 'center' }}>
-            <Text style={[
-              panelStyles.athanTime,
-              shouldCrossAthan && panelStyles.timePassed,
-              isCurrent && panelStyles.timeCurrent,
-              isNext && panelStyles.timeNext,
-              N && { color: N.textSub },
-            ]}>{p.athan}</Text>
-            {showTomorrowAthan ? (
-              <View style={[panelStyles.tomorrowBadge, N && { backgroundColor: 'rgba(105,168,255,0.16)' }]}>
-                <Text style={[panelStyles.tomorrowLabel, N && { color: '#9BC2EA' }]}>+24h</Text>
-                <Text style={[panelStyles.tomorrowTime, N && { color: '#D7E8FF' }]}>{p.tomorrowAthan}</Text>
-              </View>
-            ) : null}
-          </View>
-          {p.isJumuah ? (
-            <View style={panelStyles.jumuahIqamahWrap}>
-              <Text style={[panelStyles.jumuahMiniLabel, N && { color: N.textMuted }]}>First</Text>
-              <Text style={[panelStyles.jumuahMiniTime, isCompleted && panelStyles.timePassed, N && { color: N.text }]}>{p.jumuahFirst ?? '—'}</Text>
-              <Text style={[panelStyles.jumuahMiniLabel, panelStyles.jumuahMiniLabelGap, N && { color: N.textMuted }]}>Second</Text>
-              <Text style={[panelStyles.jumuahMiniTime, isCompleted && panelStyles.timePassed, N && { color: N.text }]}>{p.jumuahSecond ?? '—'}</Text>
-            </View>
-          ) : (
-            <View style={{ width: 72, alignItems: 'center' }}>
-              <Text style={[
-                panelStyles.iqamahTime,
-                !p.iqamah && { color: Colors.textSubtle },
-                shouldCrossIqamah && panelStyles.timePassed,
-                isCurrent && p.iqamah && panelStyles.timeCurrent,
-                isNext && p.iqamah && panelStyles.timeNext,
-                N && p.iqamah && { color: N.text },
-              ]}>
-                {p.iqamah || '—'}
-              </Text>
-              {showTomorrowIqamah ? (
-                <View style={[panelStyles.tomorrowBadge, N && { backgroundColor: 'rgba(105,168,255,0.16)' }]}>
-                  <Text style={[panelStyles.tomorrowLabel, N && { color: '#9BC2EA' }]}>+24h</Text>
-                  <Text style={[panelStyles.tomorrowTime, N && { color: '#D7E8FF' }]}>{p.tomorrowIqamah}</Text>
-                </View>
-              ) : null}
-            </View>
-          )}
-        </View>
-      );
-      })}
-    </View>
-  );
-}
-
-function CalendarEventPlaceholders({
-  selectedDay,
-  eventsByDate,
-  nightMode,
-  nightPalette,
-  onOpenMasjidAnnouncement,
-}: {
-  selectedDay: MonthDay | null;
-  eventsByDate: Map<string, IslamicCalendarEventRow[]>;
-  nightMode: boolean;
-  nightPalette: NightPalette;
-  onOpenMasjidAnnouncement: (event: IslamicCalendarEventRow) => void;
-}) {
-  const N = nightMode ? nightPalette : null;
-  const gregorianDateLabel = selectedDay
-    ? selectedDay.date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
-    : 'selected date';
-  const [importantDatesExpanded, setImportantDatesExpanded] = React.useState(true);
-  const [masjidEventsExpanded, setMasjidEventsExpanded] = React.useState(true);
-
-  const selectedIsoDate = selectedDay
-    ? `${selectedDay.date.getFullYear()}-${String(selectedDay.date.getMonth() + 1).padStart(2, '0')}-${String(selectedDay.date.getDate()).padStart(2, '0')}`
-    : null;
-
-  const selectedEvents = selectedDay?.isCurrentMonth && selectedIsoDate
-    ? (eventsByDate.get(selectedIsoDate) ?? [])
-    : [];
-
-  const containsAny = (haystack: string, needles: string[]) => needles.some((needle) => haystack.includes(needle));
-
-  const normalizeForSort = (value: string | null | undefined): string =>
-    (value ?? '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-
-  const importantDatePriority = (event: IslamicCalendarEventRow): number => {
-    const text = normalizeForSort([event.title, event.field_label, event.notes, event.region].filter(Boolean).join(' '));
-
-    const prophetKeywords = [
-      'prophet muhammad',
-      'muhammad',
-      'messenger of allah',
-      'rasulullah',
-      'mawlid',
-      'milad',
-      'birth of the messenger',
-      'nabi',
-    ];
-
-    const sahabaOrAhlulBaytKeywords = [
-      'sahaba',
-      'sahabi',
-      'ahlul bayt',
-      'ahl al-bayt',
-      'ahlulbait',
-      'sayyiduna',
-      'abu bakr',
-      'umar ibn',
-      'uthman ibn',
-      'ali ibn',
-      'hasan ibn',
-      'hussain ibn',
-      'fatima',
-      'aisha',
-      'khadija',
-    ];
-
-    if (containsAny(text, prophetKeywords)) return 0;
-    if (containsAny(text, sahabaOrAhlulBaytKeywords)) return 1;
-    return 2;
-  };
-
-  const masjidEventOccurrenceBySource = React.useMemo(() => {
-    const counts = new Map<string, number>();
-
-    eventsByDate.forEach((dateEvents) => {
-      dateEvents.forEach((event) => {
-        if (event.event_type !== 'masjid_event') return;
-        const sourceKey = (event.source_announcement_id ?? '').trim();
-        if (!sourceKey) return;
-        counts.set(sourceKey, (counts.get(sourceKey) ?? 0) + 1);
-      });
-    });
-
-    return counts;
-  }, [eventsByDate]);
-
-  const isRecurringMasjidEvent = (event: IslamicCalendarEventRow): boolean => {
-    const sourceKey = (event.source_announcement_id ?? '').trim();
-    if (!sourceKey) return false;
-    return (masjidEventOccurrenceBySource.get(sourceKey) ?? 0) > 1;
-  };
-
-  const importantDateEvents = selectedEvents
-    .filter((event) => event.event_type === 'important_date')
-    .sort((a, b) => {
-      const priorityDiff = importantDatePriority(a) - importantDatePriority(b);
-      if (priorityDiff !== 0) return priorityDiff;
-      return a.title.localeCompare(b.title);
-    });
-
-  const masjidEvents = selectedEvents
-    .filter((event) => event.event_type === 'masjid_event')
-    .sort((a, b) => {
-      const recurringDiff = Number(isRecurringMasjidEvent(a)) - Number(isRecurringMasjidEvent(b));
-      if (recurringDiff !== 0) return recurringDiff;
-      return a.title.localeCompare(b.title);
-    });
-
-  const renderEventEntries = (
-    events: IslamicCalendarEventRow[],
-    emptyMessage: string,
-    options?: { announcementLinked?: boolean; showLinkedDate?: boolean },
-  ) => {
-    if (events.length === 0) {
-      return (
-        <Text style={[eventStyles.sub, N && { color: N.textSub }]}>{emptyMessage}</Text>
-      );
-    }
-
-    return (
-      <View style={eventStyles.entryList}>
-        {events.map((event) => {
-          const metaParts = [
-            options?.showLinkedDate ? event.linked_gregorian_date : null,
-            event.field_label,
-            event.region,
-          ].filter(Boolean);
-          const canOpenAnnouncement = options?.announcementLinked === true && Boolean(event.source_announcement_id);
-          const announcementCtaLabel = event.source_link_url
-            ? 'Open linked announcement'
-            : 'Open in Announcements';
-
-          return (
-            <View key={event.id} style={[eventStyles.entryItem, N && { backgroundColor: N.surfaceAlt, borderColor: N.border }]}>
-              <Text style={[eventStyles.entryTitle, N && { color: N.text }]} numberOfLines={2}>{event.title}</Text>
-              {metaParts.length > 0 ? (
-                <Text style={[eventStyles.entryMeta, N && { color: N.textMuted }]} numberOfLines={1}>{metaParts.join(' • ')}</Text>
-              ) : null}
-              {event.notes ? (
-                <Text style={[eventStyles.entryNotes, N && { color: N.textSub }]} numberOfLines={2}>{event.notes}</Text>
-              ) : null}
-              {canOpenAnnouncement ? (
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => onOpenMasjidAnnouncement(event)}
-                  style={eventStyles.entryLinkButton}
-                >
-                  <MaterialIcons name="open-in-new" size={13} color={N ? '#9BC2EA' : '#2D7D5F'} />
-                  <Text style={[eventStyles.entryLinkText, N && { color: '#9BC2EA' }]}>{announcementCtaLabel}</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          );
-        })}
-      </View>
-    );
-  };
-
-  return (
-    <View style={eventStyles.wrap}>
-      <View style={[eventStyles.card, N && { backgroundColor: N.surface, borderColor: N.border }]}>
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => setImportantDatesExpanded((value) => !value)}
-          style={eventStyles.headerButton}
-        >
-          <View style={eventStyles.headerRow}>
-            <View style={eventStyles.headerLeft}>
-              <MaterialIcons name="event-note" size={16} color={N ? '#E7C36C' : '#C98500'} />
-              <Text style={[eventStyles.title, N && { color: N.text }]}>Important Islamic Dates (Selected Day)</Text>
-            </View>
-            <MaterialIcons
-              name={importantDatesExpanded ? 'expand-less' : 'expand-more'}
-              size={18}
-              color={N ? N.textMuted : Colors.textSubtle}
-            />
-          </View>
-        </TouchableOpacity>
-        {importantDatesExpanded ? (
-          <>
-            <Text style={[eventStyles.subtleHint, N && { color: N.textMuted }]}>Only dates linked to this selected day.</Text>
-            {renderEventEntries(
-              importantDateEvents,
-              `No important Islamic dates for ${gregorianDateLabel}.`
-            )}
-          </>
-        ) : null}
-      </View>
-
-      <View style={[eventStyles.card, N && { backgroundColor: N.surface, borderColor: N.border }]}>
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => setMasjidEventsExpanded((value) => !value)}
-          style={eventStyles.headerButton}
-        >
-          <View style={eventStyles.headerRow}>
-            <View style={eventStyles.headerLeft}>
-              <MaterialIcons name="mosque" size={16} color={N ? '#69C995' : '#0F8D73'} />
-              <Text style={[eventStyles.title, N && { color: N.text }]}>Masjid Events (Announcements)</Text>
-            </View>
-            <MaterialIcons
-              name={masjidEventsExpanded ? 'expand-less' : 'expand-more'}
-              size={18}
-              color={N ? N.textMuted : Colors.textSubtle}
-            />
-          </View>
-        </TouchableOpacity>
-        {masjidEventsExpanded ? (
-          <>
-            <Text style={[eventStyles.subtleHint, N && { color: N.textMuted }]}>Only Event-tagged announcements for this selected day.</Text>
-            {renderEventEntries(
-              masjidEvents,
-              `No Event-tagged announcements for ${gregorianDateLabel}.`,
-              { announcementLinked: true }
-            )}
-          </>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-export default function MonthlyCalendarSection({
-  today,
-  nightMode,
-  nightPalette,
-  transliterateHijri,
-  getHijriDayNum,
-  getHijriMonthName,
-  currentHijriMonthYearLabel,
-  betweenCalendarAndTimetable,
-}: {
+type Props = {
   today: Date;
   nightMode: boolean;
-  nightPalette: NightPalette;
+  /** Where another screen asked the calendar to open. */
+  link?: CalendarLink | null;
   transliterateHijri: (hijri: string) => string;
   getHijriDayNum: (hijri: string) => string;
   getHijriMonthName: (hijri: string) => string;
   currentHijriMonthYearLabel?: string;
-  betweenCalendarAndTimetable?: React.ReactNode;
-}) {
+};
+
+export default function MonthlyCalendarSection({
+  today,
+  nightMode,
+  link,
+  transliterateHijri,
+  getHijriDayNum,
+  getHijriMonthName,
+  currentHijriMonthYearLabel,
+}: Props) {
   const router = useRouter();
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const isNarrowCalendar = screenWidth < 360;
+  const { height: screenHeight, width: screenWidth, fontScale } = useWindowDimensions();
+  const page = HOMEPAGE.page[nightMode ? 'dark' : 'light'];
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
+  /** The day whose times are shown, as year-month-day. */
+  const [selectedIso, setSelectedIso] = useState(() => isoOf(today));
+  const [markedPrayer, setMarkedPrayer] = useState<string | null>(null);
   const [dbRows, setDbRows] = useState<Map<number, PrayerTimeRow>>(new Map());
   const [hijriRows, setHijriRows] = useState<Map<number, string>>(new Map());
   const [loadedHijriMonthKey, setLoadedHijriMonthKey] = useState<string | null>(null);
-  const [portalMonthHints, setPortalMonthHints] = useState<Map<string, { monthHint: string; rangeHint: string }>>(new Map());
+  const [portalMonthHints, setPortalMonthHints] = useState<Map<string, string>>(new Map());
   const [portalYearHints, setPortalYearHints] = useState<Map<number, string>>(new Map());
   const [eventsByDate, setEventsByDate] = useState<Map<string, IslamicCalendarEventRow[]>>(new Map());
   const [calendarRefreshToken, setCalendarRefreshToken] = useState(0);
-
-  const pickerHeight = React.useMemo(() => {
-    return Math.min(460, Math.max(320, Math.floor(screenHeight * 0.58)));
-  }, [screenHeight]);
-  const weekCount = React.useMemo(() => {
-    const firstDay = new Date(viewYear, viewMonth, 1);
-    const startOffset = (firstDay.getDay() + 6) % 7;
-    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-    return Math.max(1, Math.ceil((startOffset + daysInMonth) / 7));
-  }, [viewYear, viewMonth]);
-  const monthCellMinHeight = React.useMemo(() => {
-    const available = Math.max(360, screenHeight - 300);
-    return Math.max(72, Math.min(92, Math.floor(available / weekCount)));
-  }, [screenHeight, weekCount]);
-  const monthButtonWidth = React.useMemo(() => {
-    const horizontalPadding = 20;
-    const gaps = 14;
-    const usable = Math.max(240, screenWidth - horizontalPadding - gaps);
-    return Math.floor(usable / 3);
-  }, [screenWidth]);
-  const monthButtonHeight = React.useMemo(() => {
-    const reservedHeight = 146;
-    const gridAvailable = Math.max(246, pickerHeight - reservedHeight);
-    return Math.max(60, Math.min(70, Math.floor((gridAvailable - 15) / 4)));
-  }, [pickerHeight]);
   const [dbLoading, setDbLoading] = useState(false);
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
-  const [pickerStep, setPickerStep] = useState<'month' | 'day'>('month');
   const [pickerYear, setPickerYear] = useState(today.getFullYear());
-  const [pickerMonth, setPickerMonth] = useState(today.getMonth());
-  const N = nightMode ? nightPalette : null;
 
-  const [selectedDay, setSelectedDay] = useState<MonthDay | null>(null);
-  const [showDayDetailModal, setShowDayDetailModal] = useState(false);
+  const scroller = useRef<ScrollView>(null);
+  const gridTop = useRef(0);
 
   const resetCalendarDataAndReload = React.useCallback(() => {
     setDbRows(new Map());
@@ -1145,7 +467,7 @@ export default function MonthlyCalendarSection({
   const pickerYearHijri = React.useMemo(() => getHijriYearHint(pickerYear), [getHijriYearHint, pickerYear]);
 
   const getHijriMonthHint = React.useCallback((year: number, month: number) => {
-    const portalMonthHint = portalMonthHints.get(`${year}-${month}`)?.monthHint;
+    const portalMonthHint = portalMonthHints.get(`${year}-${month}`);
     if (portalMonthHint) return portalMonthHint;
 
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -1192,46 +514,6 @@ export default function MonthlyCalendarSection({
     return `${leftMonth}${leftYear ? ` ${leftYear}` : ''}/${rightMonth}${rightYear ? ` ${rightYear}` : ''}`;
   }, [getHijriMonthName, predictedHijriFromToday, portalMonthHints]);
 
-  const getHijriMonthRangeHint = React.useCallback((year: number, month: number) => {
-    const portalRangeHint = portalMonthHints.get(`${year}-${month}`)?.rangeHint;
-    if (portalRangeHint) return portalRangeHint;
-
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-    if (predictedHijriFromToday) {
-      const start = predictedHijriFromToday(new Date(year, month, 1));
-      const end = predictedHijriFromToday(new Date(year, month, daysInMonth));
-
-      const startLabel = `${HIJRI_MONTHS[start.monthIndex]} ${start.year}`;
-      const endLabel = `${HIJRI_MONTHS[end.monthIndex]} ${end.year}`;
-      if (start.monthIndex === end.monthIndex && start.year === end.year) {
-        return `${startLabel} AH`;
-      }
-      return `${startLabel} AH → ${endLabel} AH`;
-    }
-
-    const startSample = lookupTimetable(new Date(year, month, 1))?.hijri ?? '';
-    const endSample = lookupTimetable(new Date(year, month, daysInMonth))?.hijri ?? '';
-
-    const startMonth = startSample ? getHijriMonthName(startSample) : '';
-    const startYearMatch = startSample.match(/\b(\d{4})\b/);
-    const startYear = startYearMatch ? startYearMatch[1] : '';
-
-    const endMonth = endSample ? getHijriMonthName(endSample) : '';
-    const endYearMatch = endSample.match(/\b(\d{4})\b/);
-    const endYear = endYearMatch ? endYearMatch[1] : '';
-
-    if (!startMonth && !endMonth) return 'Hijri n/a';
-
-    const startLabel = `${startMonth || endMonth}${startYear ? ` ${startYear}` : ''}`.trim();
-    const endLabel = `${endMonth || startMonth}${endYear ? ` ${endYear}` : ''}`.trim();
-
-    if (startLabel === endLabel) {
-      return `${startLabel} AH`;
-    }
-    return `${startLabel} AH → ${endLabel} AH`;
-  }, [getHijriMonthName, predictedHijriFromToday, portalMonthHints]);
-
   useEffect(() => {
     if (!showMonthPicker) return;
 
@@ -1271,11 +553,7 @@ export default function MonthlyCalendarSection({
           if (!firstSeen) firstSeen = first;
           lastSeen = last;
 
-          const key = `${year}-${monthIndex}`;
-          nextMonthHints.set(key, {
-            monthHint: formatPortalMonthHint(first, last),
-            rangeHint: formatPortalMonthRangeHint(first, last),
-          });
+          nextMonthHints.set(`${year}-${monthIndex}`, formatPortalMonthHint(first, last));
         });
 
         if (nextMonthHints.size !== portalMonthHints.size) {
@@ -1303,97 +581,63 @@ export default function MonthlyCalendarSection({
     };
   }, [showMonthPicker, pickerYear, portalMonthHints, portalYearHints]);
 
-  const pickerMonthDays = React.useMemo(() => {
-    const daysInMonth = new Date(pickerYear, pickerMonth + 1, 0).getDate();
-    const isViewingLoadedMonth = pickerYear === viewYear && pickerMonth === viewMonth;
-    const pickerMonthKey = `${pickerYear}-${pickerMonth}`;
-    const viewMonthKey = `${viewYear}-${viewMonth}`;
-    const canRenderPortalHijri = isViewingLoadedMonth
-      && pickerMonthKey === viewMonthKey
-      && loadedHijriMonthKey === viewMonthKey
-      && hijriRows.size > 0;
+  // ── Moving around ──
+  const showMonth = React.useCallback((year: number, month: number) => {
+    setViewYear(year);
+    setViewMonth(month);
+    resetCalendarDataAndReload();
+  }, [resetCalendarDataAndReload]);
 
-    const pickerFallbackHijriRows = new Map<number, string>();
-    if (predictedHijriFromToday) {
-      for (let day = 1; day <= daysInMonth; day += 1) {
-        const predicted = predictedHijriFromToday(new Date(pickerYear, pickerMonth, day));
-        pickerFallbackHijriRows.set(day, formatPredictedHijri(predicted));
-      }
-    }
+  /** Shows a month and chooses a day in it: today when it is in that month, otherwise the first. */
+  const openMonth = React.useCallback((year: number, month: number) => {
+    const isThisMonth = year === today.getFullYear() && month === today.getMonth();
+    setSelectedIso(isoOf(isThisMonth ? today : new Date(year, month, 1)));
+    setMarkedPrayer(null);
+    showMonth(year, month);
+  }, [showMonth, today]);
+  const moveMonth = (by: number) => {
+    const target = new Date(viewYear, viewMonth + by, 1);
+    openMonth(target.getFullYear(), target.getMonth());
+  };
+  const goToToday = React.useCallback(() => {
+    openMonth(today.getFullYear(), today.getMonth());
+    scroller.current?.scrollTo({ y: 0, animated: true });
+  }, [openMonth, today]);
 
-    const entries = Array.from({ length: daysInMonth }, (_, i) => {
-      const day = i + 1;
-      const date = new Date(pickerYear, pickerMonth, day);
-      const displayHijri = canRenderPortalHijri
-        ? (hijriRows.get(day) ?? pickerFallbackHijriRows.get(day) ?? '')
-        : (pickerFallbackHijriRows.get(day) ?? '');
-
-      const localMonthName = displayHijri ? getHijriMonthName(displayHijri) : '';
-      const localMonthIndex = localMonthName ? (HIJRI_MONTH_ALIASES[normMonthName(localMonthName)] ?? -1) : -1;
-      const localYearMatch = displayHijri.match(/\b(\d{4})\b/);
-      const localYear = localYearMatch ? Number.parseInt(localYearMatch[1], 10) : NaN;
-
-      const resolvedMonthIndex = localMonthIndex;
-      const resolvedYear = localYear;
-
-      const hijriDay = displayHijri
-        ? getHijriDayNum(displayHijri)
-        : '--';
-      const dow = DAY_LABELS[(date.getDay() + 6) % 7];
-      const dd = String(day).padStart(2, '0');
-      const mm = String(pickerMonth + 1).padStart(2, '0');
-      const key = `${dd}/${mm}/${pickerYear}`;
-      const hijriMonthKey = (resolvedMonthIndex >= 0 && Number.isFinite(resolvedYear))
-        ? `${resolvedYear}-${resolvedMonthIndex}`
-        : null;
-      return { day, date, dow, hijriDay, key, hijriMonthKey };
-    });
-
-    return entries.map((entry, index) => {
-      const previous = index > 0 ? entries[index - 1] : null;
-      const dayNumber = Number.parseInt(entry.hijriDay, 10);
-      const isHijriDayOne = Number.isFinite(dayNumber) && dayNumber === 1;
-      const rolloverByMonthKey = Boolean(
-        previous
-        && previous.hijriMonthKey
-        && entry.hijriMonthKey
-        && previous.hijriMonthKey !== entry.hijriMonthKey
-      );
-
-      return {
-        ...entry,
-        isHijriMonthStart: isHijriDayOne || rolloverByMonthKey,
-      };
-    });
-  }, [
-    pickerYear,
-    pickerMonth,
-    viewYear,
-    viewMonth,
-    predictedHijriFromToday,
-    loadedHijriMonthKey,
-    hijriRows,
-    getHijriDayNum,
-    getHijriMonthName,
-  ]);
-
+  // Coming back keeps the chosen day. Only a new day starts the calendar again from today.
+  const lastDay = useRef(isoOf(today));
   useFocusEffect(
     React.useCallback(() => {
       const now = new Date();
-      setViewYear(now.getFullYear());
-      setViewMonth(now.getMonth());
-      setShowMonthPicker(false);
-      setPickerStep('month');
-      setPickerYear(now.getFullYear());
-      setPickerMonth(now.getMonth());
-      setSelectedDay(null);
-      setShowDayDetailModal(false);
+      if (lastDay.current !== isoOf(now)) {
+        lastDay.current = isoOf(now);
+        setViewYear(now.getFullYear());
+        setViewMonth(now.getMonth());
+        setSelectedIso(isoOf(now));
+        setMarkedPrayer(null);
+      }
       setCalendarRefreshToken((value) => value + 1);
-      return undefined;
+      return () => setShowMonthPicker(false);
     }, [])
   );
 
+  // Opened from a prayer on the homepage.
+  const linkDate = link?.date;
+  const linkPrayer = link?.prayer;
+  const linkAt = link?.at;
+  const [linkReady, setLinkReady] = useState(false);
   useEffect(() => {
+    const [year, month, day] = (linkDate ?? '').split('-').map(Number);
+    if (!year || !month || !day) return;
+    lastDay.current = isoOf(new Date());
+    setSelectedIso(isoOf(new Date(year, month - 1, day)));
+    setMarkedPrayer(linkPrayer ?? null);
+    showMonth(year, month - 1);
+    setLinkReady(true);
+  }, [linkAt, linkDate, linkPrayer, showMonth]);
+
+  useEffect(() => {
+    let left = false;
     setDbLoading(true);
     setSyncError(null);
     Promise.allSettled([
@@ -1402,6 +646,7 @@ export default function MonthlyCalendarSection({
       fetchIslamicCalendarEventsForMonth(viewYear, viewMonth + 1),
     ])
       .then((results) => {
+        if (left) return;
         const rowsResult = results[0];
         const hijriResult = results[1];
         const eventsResult = results[2];
@@ -1441,12 +686,12 @@ export default function MonthlyCalendarSection({
 
         const expectedDaysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
         if (hijriResult.status !== 'fulfilled') {
-          setSyncError('Hijri sync failed. Pull to refresh or reopen month.');
+          setSyncError('The Hijri dates could not be loaded. Please try refresh.');
         } else if (hijriMap.size !== expectedDaysInMonth) {
           if (predictedHijriFromToday) {
             setSyncError(null);
           } else {
-            setSyncError(`Hijri sync incomplete for ${MONTH_NAMES[viewMonth]} ${viewYear} (${hijriMap.size}/${expectedDaysInMonth} days).`);
+            setSyncError('Some Hijri dates are missing for this month.');
           }
         } else {
           setSyncError(null);
@@ -1492,56 +737,18 @@ export default function MonthlyCalendarSection({
 
         setDbRows(prayerMap);
         setHijriRows(hijriMap);
+        // The portal's own spelling of the Hijri month, in the heading and in "Select month".
+        const [start, end] = [parseHijriLabel(hijriMap.get(1)), parseHijriLabel(hijriMap.get(expectedDaysInMonth))];
+        if (start && end) setPortalMonthHints((hints) => new Map(hints).set(`${viewYear}-${viewMonth}`, formatPortalMonthHint(start, end)));
         setLoadedHijriMonthKey(`${viewYear}-${viewMonth}`);
         setEventsByDate(eventMap);
         setDbLoading(false);
       });
+    return () => { left = true; };
   }, [viewMonth, viewYear, calendarRefreshToken, predictedHijriFromToday]);
 
-  useEffect(() => {
-    if (selectedDay) {
-      const refreshed = currentGrid.find((c) => c.key === selectedDay.key);
-      if (refreshed) {
-        if (refreshed.day !== selectedDay.day || refreshed.dbRow !== selectedDay.dbRow || refreshed.isFriday !== selectedDay.isFriday) {
-          setSelectedDay(refreshed);
-        }
-        return;
-      }
-      const fallback = currentGrid.find((c) => c.isCurrentMonth) ?? null;
-      if (fallback?.key !== selectedDay.key) {
-        setSelectedDay(fallback);
-      }
-      return;
-    }
-
-    const todayCell = currentGrid.find((c) => c.isToday && c.isCurrentMonth) ?? null;
-    const firstCurrent = currentGrid.find((c) => c.isCurrentMonth) ?? null;
-    setSelectedDay(todayCell ?? firstCurrent);
-  }, [dbRows, currentGrid, selectedDay]);
-
-  const goBack = () => {
-    setShowDayDetailModal(false);
-    if (viewMonth === 0) {
-      setViewMonth(11);
-      setViewYear((y) => y - 1);
-    } else {
-      setViewMonth((m) => m - 1);
-    }
-    setSelectedDay(null);
-    resetCalendarDataAndReload();
-  };
-
-  const goForward = () => {
-    setShowDayDetailModal(false);
-    if (viewMonth === 11) {
-      setViewMonth(0);
-      setViewYear((y) => y + 1);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
-    setSelectedDay(null);
-    resetCalendarDataAndReload();
-  };
+  const selectedDay = currentGrid.find((cell) => cell.isCurrentMonth && isoOf(cell.date) === selectedIso) ?? null;
+  const showsToday = selectedIso === isoOf(today) && viewYear === today.getFullYear() && viewMonth === today.getMonth();
 
   const handleManualRefresh = React.useCallback(() => {
     if (manualRefreshing) return;
@@ -1598,475 +805,204 @@ export default function MonthlyCalendarSection({
   }, [headerHijriLabel]);
 
   const visibleHeaderHijriLabel = headerHijriLabel || stableHeaderHijriLabel;
+
+  const weeks = Array.from({ length: currentGrid.length / 7 }, (_, i) => currentGrid.slice(i * 7, i * 7 + 7));
+  const monthEvents = [...eventsByDate.values()].flat();
+  const hasIslamicDates = monthEvents.some((event) => event.event_type === 'important_date');
+  const hasMasjidEvents = monthEvents.some((event) => event.event_type === 'masjid_event');
+  const button = { backgroundColor: page.card, borderColor: page.cardLine };
+  const note = manualRefreshing ? 'Refreshing…' : syncError;
+
   return (
-    <View style={[calStyles.splitContainer, N && { backgroundColor: N.bg }]}>
-      <Modal
-        visible={showMonthPicker}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
-          if (pickerStep === 'day') {
-            setPickerStep('month');
-            return;
-          }
-          setShowMonthPicker(false);
-        }}
-      >
-        <View style={calStyles.pickerModalBackdrop}>
-          <CalendarPressable
-            style={StyleSheet.absoluteFillObject}
-            onPress={() => {
-              if (pickerStep === 'day') {
-                setPickerStep('month');
-                return;
-              }
-              setShowMonthPicker(false);
-            }}
-          />
-          <View style={[calStyles.pickerModalCard, N && { backgroundColor: N.surface, borderColor: N.border }]}> 
-            <View style={[calStyles.pickerContainer, { height: pickerHeight }, N && { backgroundColor: N.surface }]}>
-              <View style={[calStyles.pickerHeader, N && { borderBottomColor: N.border }]}>
-                <TouchableOpacity
-                  onPress={() => {
-                    if (pickerStep === 'day') {
-                      setPickerStep('month');
-                      return;
-                    }
-                    const now = new Date();
-                    setViewYear(now.getFullYear());
-                    setViewMonth(now.getMonth());
-                    setPickerYear(now.getFullYear());
-                    setPickerMonth(now.getMonth());
-                    setPickerStep('month');
-                    setSelectedDay(null);
-                    resetCalendarDataAndReload();
-                    setShowMonthPicker(false);
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <MaterialIcons
-                    name={pickerStep === 'day' ? 'arrow-back' : 'close'}
-                    size={24}
-                    color={N ? N.text : Colors.textPrimary}
-                  />
-                </TouchableOpacity>
-                <Text style={[calStyles.pickerTitle, N && { color: N.text }]}> 
-                  {pickerStep === 'day' ? 'Select Day' : 'Select Year & Month'}
-                </Text>
-                <View style={{ width: 24 }} />
-              </View>
-
-              {pickerStep === 'month' ? (
-                <ScrollView
-                  showsVerticalScrollIndicator={false}
-                  style={{ flex: 1 }}
-                  keyboardShouldPersistTaps="always"
-                  contentContainerStyle={calStyles.pickerYearsWrap}
-                >
-                  <View style={[calStyles.yearSection, N && { borderBottomColor: N.border }]}>
-                    <View style={calStyles.yearSwitchRow}>
-                      <TouchableOpacity
-                        onPress={() => setPickerYear((y) => y - 1)}
-                        style={[calStyles.yearSwitchBtn, N && { borderColor: N.border, backgroundColor: N.surface }]}
-                        activeOpacity={0.8}
-                        hitSlop={8}
-                      >
-                        <MaterialIcons name="chevron-left" size={18} color={N ? N.text : Colors.textPrimary} />
-                      </TouchableOpacity>
-                      <Text style={[calStyles.yearTitle, N && { color: N.text }]}>{pickerYear}</Text>
-                      <TouchableOpacity
-                        onPress={() => setPickerYear((y) => y + 1)}
-                        style={[calStyles.yearSwitchBtn, N && { borderColor: N.border, backgroundColor: N.surface }]}
-                        activeOpacity={0.8}
-                        hitSlop={8}
-                      >
-                        <MaterialIcons name="chevron-right" size={18} color={N ? N.text : Colors.textPrimary} />
-                      </TouchableOpacity>
-                    </View>
-
-                    <View style={calStyles.yearHeaderRow}>
-                      <Text style={[calStyles.yearHijri, N && { color: N.textMuted }]}> 
-                        {pickerYearHijri || 'Hijri year n/a'}
-                      </Text>
-                    </View>
-
-                    <View style={calStyles.monthGrid}>
-                      {MONTH_NAMES.map((name, monthIndex) => {
-                        const shortName = name.slice(0, 3);
-                        const monthHijri = getHijriMonthHint(pickerYear, monthIndex);
-                        const isSelected = pickerYear === viewYear && monthIndex === viewMonth;
-                        return (
-                          <CalendarPressable
-                            key={`${pickerYear}-${monthIndex}`}
-                            onPress={() => {
-                              setPickerMonth(monthIndex);
-                              setViewYear(pickerYear);
-                              setViewMonth(monthIndex);
-                              setSelectedDay(null);
-                              setShowDayDetailModal(false);
-                              resetCalendarDataAndReload();
-                              setPickerStep('month');
-                              setShowMonthPicker(false);
-                            }}
-                            style={[
-                              calStyles.monthButton,
-                              { width: monthButtonWidth, minHeight: monthButtonHeight },
-                              isSelected && calStyles.monthButtonSelected,
-                              N && {
-                                backgroundColor: isSelected ? '#2E6CB9' : N.surface,
-                                borderColor: isSelected ? '#69A8FF' : N.border,
-                              },
-                            ]}
-                            cancelable={false}
-                            hitSlop={8}
-                          >
-                            <Text style={[
-                              calStyles.monthButtonText,
-                              isSelected && calStyles.monthButtonTextSelected,
-                              N && { color: isSelected ? '#F3F8FF' : N.text },
-                            ]}>
-                              {shortName}
-                            </Text>
-                            <Text style={[
-                              calStyles.monthButtonHijri,
-                              isSelected && calStyles.monthButtonHijriSelected,
-                              N && { color: isSelected ? '#DCEBFF' : N.textMuted },
-                            ]} numberOfLines={3}>
-                              {monthHijri}
-                            </Text>
-                          </CalendarPressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                </ScrollView>
-              ) : (
-                <View style={calStyles.dayPickerWrap}>
-                  <Text style={[calStyles.dayPickerMonthTitle, N && { color: N.text }]}> 
-                    {MONTH_NAMES[pickerMonth]} {pickerYear}
-                  </Text>
-                  <Text style={[calStyles.dayPickerHijriHint, N && { color: N.textMuted }]}> 
-                    {getHijriMonthRangeHint(pickerYear, pickerMonth)}
-                  </Text>
-
-                  <ScrollView
-                    showsVerticalScrollIndicator={true}
-                    keyboardShouldPersistTaps="always"
-                    contentContainerStyle={calStyles.dayGrid}
-                  >
-                    {pickerMonthDays.map((d) => {
-                      const isToday =
-                        d.date.getFullYear() === today.getFullYear() &&
-                        d.date.getMonth() === today.getMonth() &&
-                        d.date.getDate() === today.getDate();
-                      const isSelected = selectedDay?.key === d.key;
-                      return (
-                        <CalendarPressable
-                          key={d.key}
-                          onPress={() => {
-                            setViewYear(pickerYear);
-                            setViewMonth(pickerMonth);
-                            const matched = currentGrid.find((cell) => cell.key === d.key && cell.isCurrentMonth);
-                            setSelectedDay(
-                              matched ?? {
-                                date: d.date,
-                                key: d.key,
-                                day: null,
-                                dbRow: null,
-                                isToday,
-                                isFriday: d.date.getDay() === 5,
-                                isCurrentMonth: true,
-                              }
-                            );
-                          }}
-                          style={[
-                            calStyles.dayButton,
-                            d.isHijriMonthStart && calStyles.dayButtonHijriMonthStart,
-                            isToday && calStyles.dayButtonToday,
-                            isSelected && calStyles.dayButtonSelected,
-                            N && {
-                              backgroundColor: isSelected ? '#2E6CB9' : (isToday ? '#233857' : N.surface),
-                              borderColor: isSelected
-                                ? '#69A8FF'
-                                : (d.isHijriMonthStart ? '#C59B2D' : (isToday ? '#69A8FF' : N.border)),
-                            },
-                          ]}
-                          cancelable={false}
-                          hitSlop={8}
-                        >
-                          <Text style={[
-                            calStyles.dayButtonDow,
-                            d.isHijriMonthStart && calStyles.dayButtonDowHijriMonthStart,
-                            N && { color: isSelected ? '#DCEBFF' : N.textMuted },
-                          ]}>{d.dow}</Text>
-                          <Text style={[calStyles.dayButtonDate, isToday && calStyles.dayButtonDateToday, N && { color: (isToday || isSelected) ? '#F3F8FF' : N.text }]}>{d.day}</Text>
-                          <Text style={[
-                            calStyles.dayButtonHijri,
-                            d.isHijriMonthStart && calStyles.dayButtonHijriMonthStartText,
-                            N && { color: (isToday || isSelected) ? '#DCEBFF' : N.textMuted },
-                          ]}>{d.hijriDay}</Text>
-                        </CalendarPressable>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-              )}
-            </View>
+    <View style={styles.screen}>
+      <View style={[styles.header, { backgroundColor: page.background, borderBottomColor: page.line }]}>
+        <View style={styles.titleRow}>
+          <View style={styles.titleWords}>
+            <Text {...limit} accessibilityRole="header" adjustsFontSizeToFit minimumFontScale={0.7} numberOfLines={1} style={[styles.title, { color: nightMode ? page.text : Colors.forest }]}>
+              {`${MONTH_NAMES[viewMonth]} ${viewYear}`}
+            </Text>
           </View>
+          <Pressable accessibilityLabel="Previous month" accessibilityRole="button" onPress={() => moveMonth(-1)} style={({ pressed }) => [styles.arrow, button, pressed && styles.pressed]}>
+            <ChevronLeft color={page.accent} size={22} strokeWidth={2} />
+          </Pressable>
+          <Pressable accessibilityLabel="Next month" accessibilityRole="button" onPress={() => moveMonth(1)} style={({ pressed }) => [styles.arrow, button, pressed && styles.pressed]}>
+            <ChevronRight color={page.accent} size={22} strokeWidth={2} />
+          </Pressable>
         </View>
-      </Modal>
+        <View style={styles.hijriLine}>
+          <Moon color={nightMode ? Night.gold : Colors.gold} size={15} strokeWidth={2} />
+          <Text {...limit} adjustsFontSizeToFit minimumFontScale={0.75} numberOfLines={1} style={[styles.hijri, { color: page.softText }]}>{visibleHeaderHijriLabel || 'Loading the Hijri date…'}</Text>
+        </View>
+        <View style={styles.tools}>
+          <Pressable
+            accessibilityLabel={`Select month, ${MONTH_NAMES[viewMonth]} ${viewYear}`}
+            accessibilityRole="button"
+            onPress={() => { setPickerYear(viewYear); setShowMonthPicker(true); }}
+            style={({ pressed }) => [styles.tool, button, pressed && styles.pressed]}
+          >
+            <CalendarDays color={page.accent} size={18} strokeWidth={1.75} />
+            <Text {...limit} numberOfLines={1} style={[styles.toolText, { color: page.accent }]}>{screenWidth / Math.min(fontScale, 1.3) < 350 ? 'Month' : 'Select month'}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Go to today"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: showsToday }}
+            disabled={showsToday}
+            onPress={goToToday}
+            style={({ pressed }) => [styles.tool, styles.toolToday, button, showsToday && styles.toolOff, pressed && styles.pressed]}
+          >
+            <Text {...limit} numberOfLines={1} style={[styles.toolText, styles.centre, { color: page.accent }]}>Today</Text>
+          </Pressable>
+          <Pressable
+            accessibilityLabel={manualRefreshing ? 'Refreshing calendar' : 'Refresh calendar'}
+            accessibilityRole="button"
+            disabled={manualRefreshing}
+            onPress={handleManualRefresh}
+            style={({ pressed }) => [styles.arrow, button, (pressed || manualRefreshing) && styles.pressed]}
+          >
+            <RefreshCw color={page.accent} size={18} strokeWidth={1.75} />
+          </Pressable>
+        </View>
+        {note ? <Text style={[styles.note, { color: manualRefreshing ? page.softText : nightMode ? '#dd9288' : Colors.error }]}>{note}</Text> : null}
+      </View>
 
-      <ScrollView
-        style={[calStyles.panelSection, N && { backgroundColor: N.bg }]}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={calStyles.panelScrollContent}
-      >
-        {betweenCalendarAndTimetable ? (
-          <View style={calStyles.interstitialWrap}>{betweenCalendarAndTimetable}</View>
-        ) : null}
-        <View style={[calStyles.monthMatrixCard, N && { backgroundColor: N.surface, borderColor: N.border }]}> 
-          <View style={[calStyles.monthMatrixTitleBar, N && { borderBottomColor: N.border, backgroundColor: N.surfaceAlt }]}> 
-            <View pointerEvents="none" style={calStyles.monthTitleDecorWrap}>
-              <View style={[calStyles.monthTitleDecorOrbLarge, N && { backgroundColor: '#7CB4EA22' }]} />
-              <View style={[calStyles.monthTitleDecorOrbSmall, N && { backgroundColor: '#9BC2EA2A' }]} />
-            </View>
-
-            <View style={calStyles.monthMatrixTitleWrap}>
-              <Text numberOfLines={1} style={[calStyles.monthMatrixKicker, N && { color: N.textMuted }]}>Monthly timetable</Text>
-              <Text numberOfLines={1} style={[calStyles.monthMatrixTitle, N && { color: N.text }]}>
-                {MONTH_NAMES[viewMonth]} {viewYear}
-              </Text>
-              <View style={calStyles.monthMatrixSubTitleRow}>
-                <MaterialIcons name="brightness-2" size={13} color={N ? '#9BC2EA' : '#5A7769'} />
-                <Text numberOfLines={1} style={[calStyles.monthMatrixSubTitle, N && { color: N.textMuted }]}>
-                  {visibleHeaderHijriLabel || 'Hijri syncing...'}
-                </Text>
-              </View>
-              {manualRefreshing ? (
-                <Text style={[calStyles.syncLabel, N && { color: N.textMuted }]}>Syncing dates...</Text>
-              ) : null}
-              {!manualRefreshing && syncError ? (
-                <Text style={calStyles.syncErrorLabel}>{syncError}</Text>
-              ) : null}
-            </View>
-
-            <View style={calStyles.monthHeaderActions}>
-              <View style={[calStyles.monthHeaderUnifiedControl, N && { borderColor: N.border, backgroundColor: N.surface }]}>
-                <TouchableOpacity
-                  onPress={goBack}
-                  style={[calStyles.monthHeaderUnifiedIconBtn, calStyles.monthHeaderUnifiedLeft, N && { borderRightColor: N.border }]}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Previous month"
-                  hitSlop={8}
-                >
-                  <MaterialIcons name="chevron-left" size={16} color={N ? '#9BC2EA' : '#2D7D5F'} />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => {
-                    setPickerStep('month');
-                    setPickerYear(viewYear);
-                    setPickerMonth(viewMonth);
-                    setShowMonthPicker(true);
-                  }}
-                  style={[calStyles.monthHeaderUnifiedCenterBtn, N && { borderLeftColor: N.border, borderRightColor: N.border }]}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Select month, ${MONTH_NAMES[viewMonth]} ${viewYear}`}
-                  hitSlop={8}
-                >
-                  <MaterialIcons name="calendar-month" size={15} color={N ? '#9BC2EA' : '#FFFFFF'} />
-                  <Text numberOfLines={1} style={[calStyles.monthHeaderActionText, calStyles.monthHeaderActionTextPrimary, N && { color: N.textSub }]}>Select month</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={goForward}
-                  style={[calStyles.monthHeaderUnifiedIconBtn, calStyles.monthHeaderUnifiedRight, N && { borderLeftColor: N.border }]}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Next month"
-                  hitSlop={8}
-                >
-                  <MaterialIcons name="chevron-right" size={16} color={N ? '#9BC2EA' : '#2D7D5F'} />
-                </TouchableOpacity>
-              </View>
-
-              <TouchableOpacity
-                onPress={handleManualRefresh}
-                style={[calStyles.monthHeaderIconBtn, N && { borderColor: N.border, backgroundColor: N.surface }]}
-                activeOpacity={0.8}
-                disabled={manualRefreshing}
-                accessibilityRole="button"
-                accessibilityLabel={manualRefreshing ? 'Refreshing calendar' : 'Refresh calendar'}
-                hitSlop={8}
-              >
-                <MaterialIcons
-                  name={manualRefreshing ? 'hourglass-empty' : 'refresh'}
-                  size={16}
-                  color={N ? '#9BC2EA' : '#2D7D5F'}
-                />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <View style={[calStyles.monthMatrixHeadRow, N && { borderBottomColor: N.border, backgroundColor: N.surfaceAlt }]}>
-            {DAY_LABELS.map((label) => (
-              <View key={`head-${label}`} style={calStyles.monthMatrixHeadCell}>
-                <Text style={[calStyles.monthMatrixHeadText, N && { color: N.textMuted }]}>{label.toUpperCase()}</Text>
+      <ScrollView ref={scroller} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View onLayout={(event) => { gridTop.current = event.nativeEvent.layout.y; }} style={[styles.grid, { backgroundColor: page.sheet, borderColor: page.line }]}>
+          <View style={[styles.weekDays, { borderBottomColor: page.line }]}>
+            {DAY_LABELS.map((day, column) => (
+              <View key={day} style={styles.weekDay}>
+                <Text {...limit} style={[styles.weekDayText, { color: column === FRIDAY_COLUMN ? page.pinned : page.softText }]}>{day}</Text>
               </View>
             ))}
           </View>
-
-          <View style={calStyles.monthMatrixGrid}>
-            {currentGrid.map((cell) => {
-              const isDimmed = !cell.isCurrentMonth;
-              const isoDate = `${cell.date.getFullYear()}-${String(cell.date.getMonth() + 1).padStart(2, '0')}-${String(cell.date.getDate()).padStart(2, '0')}`;
-              const eventCount = cell.isCurrentMonth ? (eventsByDate.get(isoDate)?.length ?? 0) : 0;
-              const hijriDay = cell.isCurrentMonth && cell.day?.hijri
-                ? getHijriDayNum(cell.day.hijri)
-                : '';
-
-              return (
-                <CalendarPressable
-                  key={`matrix-${cell.key}`}
-                  onPress={() => {
-                    if (!cell.isCurrentMonth) return;
-                    setSelectedDay(cell);
-                    setShowDayDetailModal(true);
-                  }}
-                  disabled={!cell.isCurrentMonth}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${cell.date.toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}${hijriDay ? `, Hijri day ${hijriDay}` : ''}${cell.isToday ? ', Today' : ''}${eventCount > 0 ? `, ${eventCount} calendar event${eventCount === 1 ? '' : 's'}` : ''}`}
-                  style={[
-                    calStyles.monthMatrixCell,
-                    { minHeight: monthCellMinHeight },
-                    isDimmed && calStyles.monthMatrixCellOut,
-                    cell.isCurrentMonth && cell.isFriday && calStyles.monthMatrixCellFriday,
-                    cell.isToday && calStyles.monthMatrixCellToday,
-                    N && { borderColor: N.border, backgroundColor: isDimmed ? N.surfaceAlt : N.surface },
-                    N && cell.isFriday && { borderColor: '#806A3A', backgroundColor: '#2E2B23' },
-                    N && cell.isToday && { borderColor: '#69A8FF', backgroundColor: '#1E3354' },
-                  ]}
-                >
-                  <View style={calStyles.monthMatrixCellDateRow}>
-                    <Text style={[
-                      calStyles.monthMatrixCellDate,
-                      isNarrowCalendar && calStyles.monthMatrixCellDateCompact,
-                      N && { color: isDimmed ? N.textMuted : N.text },
-                    ]}>{cell.date.getDate()}</Text>
-                    <View style={calStyles.monthMatrixDateRightCol}>
-                      {hijriDay ? (
-                        <Text style={[
-                          calStyles.monthMatrixCellHijri,
-                          isNarrowCalendar && calStyles.monthMatrixCellHijriCompact,
-                          N && { color: isDimmed ? N.textMuted : '#E7C36C' },
-                        ]}>{hijriDay}</Text>
-                      ) : null}
-                    </View>
-                  </View>
-
-                  {cell.isToday ? (
-                    <View style={calStyles.monthMatrixTodayBadgeRow}>
+          {weeks.map((week, row) => (
+            <View key={isoOf(week[0].date)} style={[styles.week, row > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: page.line }]}>
+              {week.map((cell) => {
+                const iso = isoOf(cell.date);
+                const events = cell.isCurrentMonth ? (eventsByDate.get(iso) ?? []) : [];
+                const isSelected = cell.isCurrentMonth && iso === selectedIso;
+                const hijriDay = cell.day?.hijri ? getHijriDayNum(cell.day.hijri) : '';
+                return (
+                  <Pressable
+                    key={iso}
+                    accessibilityLabel={[
+                      cell.date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+                      hijriDay && `Hijri day ${hijriDay}`,
+                      cell.isToday && 'today',
+                      events.length > 0 && `${events.length} event${events.length === 1 ? '' : 's'}`,
+                    ].filter(Boolean).join(', ')}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected, disabled: !cell.isCurrentMonth }}
+                    disabled={!cell.isCurrentMonth}
+                    onPress={() => {
+                      setSelectedIso(iso);
+                      setMarkedPrayer(null);
+                      scroller.current?.scrollTo({ y: gridTop.current - 8, animated: true });
+                    }}
+                    style={[styles.cell, cell.isFriday && { backgroundColor: nightMode ? '#e6c67f12' : '#f3e7c480' }]}
+                  >
+                    {({ pressed }) => (
                       <View style={[
-                        calStyles.monthMatrixTodayBadge,
-                        isNarrowCalendar && calStyles.monthMatrixTodayBadgeCompact,
-                        N && { backgroundColor: '#2E6CB9' },
+                        styles.day,
+                        cell.isToday && { borderColor: page.accent },
+                        isSelected && { backgroundColor: nightMode ? page.accent : Colors.forest, borderColor: nightMode ? page.accent : Colors.forest },
+                        isSelected && cell.isToday && styles.todayChosen,
+                        pressed && !isSelected && { backgroundColor: page.band },
                       ]}>
-                        <Text
-                          numberOfLines={1}
-                          style={[
-                            calStyles.monthMatrixTodayBadgeText,
-                            isNarrowCalendar && calStyles.monthMatrixTodayBadgeTextCompact,
-                          ]}
-                        >
-                          Today
-                        </Text>
-                      </View>
-                    </View>
-                  ) : null}
-
-                  {cell.isCurrentMonth ? (
-                    <View style={calStyles.monthMatrixMetaWrap}>
-                      <View style={calStyles.monthMatrixIndicatorRow}>
-                        {cell.isFriday ? (
-                          <View style={calStyles.monthMatrixDotBadge}>
-                            <MaterialIcons name="star" size={10} color="#F9A825" />
-                          </View>
+                        <Text {...limit} style={[
+                          styles.date,
+                          { color: cell.isCurrentMonth ? page.text : page.softText },
+                          !cell.isCurrentMonth && styles.dateOut,
+                          cell.isToday && { color: page.accent, fontFamily: Fonts.bold },
+                          isSelected && { color: nightMode ? Night.bg : '#ffffff' },
+                        ]}>{cell.date.getDate()}</Text>
+                        {cell.isCurrentMonth ? (
+                          <Text {...limit} style={[styles.hijriDay, { color: page.pinned }, isSelected && { color: nightMode ? '#1f3a30' : Colors.goldOnGreen }]}>{hijriDay || ' '}</Text>
                         ) : null}
-                        {eventCount > 0 ? (
-                          <View style={[calStyles.monthMatrixEventBadge, N && { backgroundColor: '#2E6CB9' }]}>
-                            <View style={calStyles.monthMatrixEventDot} />
+                        {events.length > 0 ? (
+                          <View style={styles.marks}>
+                            {events.some((event) => event.event_type === 'important_date') ? <View style={[styles.diamond, { backgroundColor: isSelected ? Colors.goldOnGreen : nightMode ? Night.gold : Colors.gold }]} /> : null}
+                            {events.some((event) => event.event_type === 'masjid_event') ? <View style={[styles.dot, { backgroundColor: isSelected ? '#ffffff' : page.accent }]} /> : null}
                           </View>
                         ) : null}
                       </View>
-
-                    </View>
-                  ) : null}
-                </CalendarPressable>
-              );
-            })}
-          </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
         </View>
-        <CalendarEventPlaceholders
-          selectedDay={selectedDay}
-          eventsByDate={eventsByDate}
-          nightMode={nightMode}
-          nightPalette={nightPalette}
-          onOpenMasjidAnnouncement={handleOpenMasjidAnnouncement}
-        />
+
+        <View style={styles.legend}>
+          {([
+            ['Today', { ...styles.legendBox, borderWidth: 1.5, borderColor: page.accent }],
+            ['Jummah', { ...styles.legendBox, backgroundColor: nightMode ? '#e6c67f30' : Colors.goldSoft, borderColor: page.cardLine }],
+            hasMasjidEvents && ['Masjid event', { ...styles.dot, backgroundColor: page.accent }],
+            hasIslamicDates && ['Islamic date', { ...styles.diamond, backgroundColor: nightMode ? Night.gold : Colors.gold }],
+          ] as ([string, object] | false)[]).map((entry) => entry && (
+            <View key={entry[0]} style={styles.legendItem}>
+              <View style={entry[1]} />
+              <Text {...limit} style={[styles.legendText, { color: page.softText }]}>{entry[0]}</Text>
+            </View>
+          ))}
+        </View>
+
+        {selectedDay ? (
+          <CalendarDay
+            day={selectedDay}
+            events={eventsByDate.get(selectedIso) ?? []}
+            hijri={selectedDay.day?.hijri ? transliterateHijri(selectedDay.day.hijri) : ''}
+            loading={dbLoading}
+            markedPrayer={linkReady ? markedPrayer : null}
+            nightMode={nightMode}
+            onOpenAnnouncement={handleOpenMasjidAnnouncement}
+          />
+        ) : null}
       </ScrollView>
 
-      <Modal
-        visible={showDayDetailModal && !!selectedDay}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowDayDetailModal(false)}
-      >
-        <View style={calStyles.dayModalBackdrop}>
-          <CalendarPressable style={StyleSheet.absoluteFillObject} onPress={() => setShowDayDetailModal(false)} />
-          <View style={[calStyles.dayModalCard, N && { backgroundColor: N.bg, borderColor: N.border }]}> 
-            <View style={[calStyles.dayModalHeader, N && { borderBottomColor: N.border }]}> 
-              <View style={{ flex: 1 }}>
-                <Text style={[calStyles.dayModalTitle, N && { color: N.text }]}>
-                  {selectedDay?.date.toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    day: '2-digit',
-                    month: 'long',
-                    year: 'numeric',
-                  }) || 'Day details'}
-                </Text>
-                <Text style={[calStyles.dayModalSub, N && { color: N.textMuted }]} numberOfLines={1}>
-                  {selectedDay?.day?.hijri ? transliterateHijri(selectedDay.day.hijri) : 'Hijri syncing...'}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setShowDayDetailModal(false)}
-                style={[calStyles.dayModalCloseBtn, N && { borderColor: N.border, backgroundColor: N.surface }]}
-                activeOpacity={0.8}
-              >
-                <MaterialIcons name="close" size={18} color={N ? N.text : Colors.textPrimary} />
-              </TouchableOpacity>
+      <Modal animationType="fade" navigationBarTranslucent onRequestClose={() => setShowMonthPicker(false)} statusBarTranslucent transparent visible={showMonthPicker}>
+        <View style={styles.pickerWrap}>
+          <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={() => setShowMonthPicker(false)} style={[StyleSheet.absoluteFill, styles.dim]} />
+          <View accessibilityViewIsModal style={[styles.picker, { backgroundColor: page.sheet, maxHeight: screenHeight * 0.86 }]}>
+            <View style={styles.pickerHead}>
+              <Text {...limit} accessibilityRole="header" style={[styles.pickerTitle, { color: nightMode ? page.text : Colors.forest }]}>Select month</Text>
+              <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={() => setShowMonthPicker(false)} style={styles.pickerClose}>
+                <X color={page.softText} size={22} strokeWidth={1.75} />
+              </Pressable>
             </View>
-
-            <ScrollView style={calStyles.dayModalScroll} showsVerticalScrollIndicator={false}>
-              <CalendarPrayerPanel
-                selectedDay={selectedDay}
-                nightMode={nightMode}
-                nightPalette={nightPalette}
-              />
-              <CalendarEventPlaceholders
-                selectedDay={selectedDay}
-                eventsByDate={eventsByDate}
-                nightMode={nightMode}
-                nightPalette={nightPalette}
-                onOpenMasjidAnnouncement={handleOpenMasjidAnnouncement}
-              />
+            <View style={[styles.yearRow, { borderColor: page.line }]}>
+              <Pressable accessibilityLabel="Previous year" accessibilityRole="button" onPress={() => setPickerYear((year) => year - 1)} style={styles.pickerClose}>
+                <ChevronLeft color={page.accent} size={22} strokeWidth={2} />
+              </Pressable>
+              <View style={styles.yearWords}>
+                <Text {...limit} style={[styles.year, { color: page.text }]}>{pickerYear}</Text>
+                {pickerYearHijri ? <Text {...limit} style={[styles.monthHijri, { color: page.softText }]}>{pickerYearHijri}</Text> : null}
+              </View>
+              <Pressable accessibilityLabel="Next year" accessibilityRole="button" onPress={() => setPickerYear((year) => year + 1)} style={styles.pickerClose}>
+                <ChevronRight color={page.accent} size={22} strokeWidth={2} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={styles.months} showsVerticalScrollIndicator={false}>
+              {[0, 3, 6, 9].map((start) => (
+                <View key={start} style={styles.monthRow}>
+                  {[start, start + 1, start + 2].map((month) => {
+                    const chosen = pickerYear === viewYear && month === viewMonth;
+                    return (
+                      <Pressable
+                        key={month}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: chosen }}
+                        onPress={() => { openMonth(pickerYear, month); setShowMonthPicker(false); }}
+                        style={({ pressed }) => [styles.month, button, chosen && { backgroundColor: Colors.forest, borderColor: Colors.forest }, pressed && styles.pressed]}
+                      >
+                        <Text {...limit} style={[styles.monthName, { color: chosen ? '#ffffff' : page.text }]}>{MONTH_NAMES[month].slice(0, 3)}</Text>
+                        <Text {...limit} style={[styles.monthHijri, { color: chosen ? Colors.goldOnGreen : page.softText }]}>{getHijriMonthHint(pickerYear, month).replace('/', ' / ')}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
             </ScrollView>
           </View>
         </View>
@@ -2075,977 +1011,54 @@ export default function MonthlyCalendarSection({
   );
 }
 
-const calStyles = StyleSheet.create({
-  splitContainer: {
-    flex: 1,
-    flexDirection: 'column',
-    backgroundColor: Colors.background,
-  },
-  panelSection: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  panelScrollContent: {
-    paddingBottom: 14,
-  },
-  monthMatrixCard: {
-    marginHorizontal: 8,
-    marginTop: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#D5E3DA',
-    backgroundColor: '#FFFFFF',
-    overflow: 'hidden',
-  },
-  monthMatrixTitleBar: {
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 11,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#D2E0D8',
-    backgroundColor: '#EAF3EE',
-    position: 'relative',
-  },
-  monthTitleDecorWrap: {
-    position: 'absolute',
-    right: -10,
-    top: -12,
-    width: 88,
-    height: 68,
-    pointerEvents: 'none',
-  },
-  monthTitleDecorOrbLarge: {
-    position: 'absolute',
-    right: 6,
-    top: 0,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#2D7D5F1F',
-  },
-  monthTitleDecorOrbSmall: {
-    position: 'absolute',
-    right: 42,
-    top: 34,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#2D7D5F24',
-  },
-  monthMatrixTitleWrap: {
-    width: '100%',
-    gap: 2,
-  },
-  monthMatrixKicker: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: '#5E786B',
-  },
-  monthMatrixTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: '#153C2A',
-    letterSpacing: 0.2,
-  },
-  monthMatrixSubTitleRow: {
-    marginTop: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  monthMatrixSubTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#4E6A5E',
-    flexShrink: 1,
-  },
-  monthHeaderActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    marginTop: 2,
-  },
-  monthHeaderUnifiedControl: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#BCD1C5',
-    backgroundColor: '#F7FBF8',
-    overflow: 'hidden',
-  },
-  monthHeaderUnifiedIconBtn: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F7FBF8',
-  },
-  monthHeaderUnifiedLeft: {
-    borderRightWidth: 1,
-    borderRightColor: '#BCD1C5',
-  },
-  monthHeaderUnifiedRight: {
-    borderLeftWidth: 1,
-    borderLeftColor: '#BCD1C5',
-  },
-  monthHeaderUnifiedCenterBtn: {
-    minHeight: 44,
-    flex: 1,
-    paddingHorizontal: 12,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderLeftColor: '#BCD1C5',
-    borderRightColor: '#BCD1C5',
-    backgroundColor: '#2D7D5F',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  monthHeaderActionText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#176E4E',
-  },
-  monthHeaderActionTextPrimary: {
-    color: '#FFFFFF',
-  },
-  monthHeaderIconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: '#BCD1C5',
-    backgroundColor: '#F7FBF8',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  monthMatrixHeadRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#D6E3DB',
-    backgroundColor: '#F3F8F5',
-  },
-  monthMatrixHeadCell: {
-    width: `${100 / 7}%`,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-  },
-  monthMatrixHeadText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#6B8176',
-    letterSpacing: 0.4,
-  },
-  monthMatrixGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-  },
-  monthMatrixCell: {
-    width: '13.8%',
-    minHeight: 76,
-    borderWidth: 1,
-    borderRadius: 10,
-    borderColor: '#E1EAE4',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 4,
-    paddingTop: 7,
-    paddingBottom: 6,
-    justifyContent: 'space-between',
-  },
-  monthMatrixCellOut: {
-    opacity: 0.55,
-    backgroundColor: '#F6F8F6',
-  },
-  monthMatrixCellFriday: {
-    borderColor: '#E8CF91',
-    backgroundColor: '#FFFAEF',
-  },
-  monthMatrixCellToday: {
-    borderColor: '#367D68',
-    backgroundColor: '#EAF5F0',
-  },
-  monthMatrixCellDateRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 3,
-  },
-  monthMatrixCellDate: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: '#132D20',
-    lineHeight: 23,
-  },
-  monthMatrixCellDateCompact: {
-    fontSize: 17,
-    lineHeight: 20,
-  },
-  monthMatrixDateRightCol: {
-    alignItems: 'flex-end',
-    gap: 2,
-  },
-  monthMatrixCellHijri: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#B48318',
-  },
-  monthMatrixCellHijriCompact: {
-    fontSize: 9,
-  },
-  monthMatrixMetaWrap: {
-    marginTop: 2,
-    gap: 3,
-  },
-  monthMatrixTodayBadgeRow: {
-    marginTop: 2,
-    alignItems: 'flex-start',
-  },
-  monthMatrixTodayBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: Radius.full,
-    backgroundColor: '#2E6CB9',
-    alignItems: 'center',
-    maxWidth: '100%',
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-  },
-  monthMatrixTodayBadgeText: {
-    fontSize: 9,
-    lineHeight: 10,
-    fontWeight: '800',
-    color: '#F3F8FF',
-    letterSpacing: 0,
-    textTransform: 'none',
-  },
-  monthMatrixTodayBadgeCompact: {
-    paddingHorizontal: 3,
-    paddingVertical: 1,
-  },
-  monthMatrixTodayBadgeTextCompact: {
-    fontSize: 8,
-  },
-  monthMatrixMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  monthMatrixIndicatorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  monthMatrixDotBadge: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(249,168,37,0.20)',
-    borderWidth: 1,
-    borderColor: 'rgba(249,168,37,0.55)',
-  },
-  monthMatrixEventBadge: {
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#247A58',
-  },
-  monthMatrixEventDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FFFFFF',
-  },
-  monthMatrixMetaText: {
-    fontSize: 8,
-    fontWeight: '700',
-    color: Colors.textSubtle,
-  },
-  monthMatrixLine: {
-    fontSize: 7,
-    fontWeight: '700',
-    color: '#23422F',
-    lineHeight: 10,
-  },
-  monthMatrixJumuahLine: {
-    fontSize: 7,
-    fontWeight: '800',
-    color: '#A27300',
-    lineHeight: 10,
-    marginTop: 1,
-  },
-  monthPanelsWrap: {
-    gap: 6,
-    paddingBottom: 2,
-  },
-  monthDayBlock: {
-    marginBottom: 4,
-  },
-  monthDayHeader: {
-    marginHorizontal: 10,
-    marginTop: 10,
-    marginBottom: -2,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: '#EFF7F1',
-    borderTopLeftRadius: Radius.md,
-    borderTopRightRadius: Radius.md,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  monthDayHeaderToday: {
-    borderColor: '#2E6CB9',
-    backgroundColor: '#E9F3FF',
-  },
-  monthDayTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-    letterSpacing: 0.1,
-  },
-  monthDayHijri: {
-    marginTop: 1,
-    fontSize: 11,
-    fontWeight: '600',
-    color: Colors.textSubtle,
-  },
-  todayBadge: {
-    borderRadius: Radius.full,
-    backgroundColor: '#2E6CB9',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  todayBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#F3F8FF',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  dayModalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.36)',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 18,
-  },
-  dayModalCard: {
-    maxHeight: '92%',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.background,
-    overflow: 'hidden',
-  },
-  dayModalHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    backgroundColor: Colors.surface,
-  },
-  dayModalTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-  },
-  dayModalSub: {
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textSubtle,
-  },
-  dayModalCloseBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-  },
-  dayModalScroll: {
-    backgroundColor: Colors.background,
-  },
-  interstitialWrap: {
-    paddingHorizontal: 10,
-    paddingTop: 10,
-  },
-  syncLabel: {
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.textSubtle,
-  },
-  syncErrorLabel: {
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#B42318',
-  },
-  pickerModalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.26)',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 12,
-  },
-  pickerModalCard: {
-    maxHeight: '92%',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-    overflow: 'hidden',
-  },
-  pickerContainer: {
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    overflow: 'hidden',
-    flexDirection: 'column',
-  },
-  pickerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  pickerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  pickerYearsWrap: {
-    paddingHorizontal: 10,
-    paddingBottom: 8,
-  },
-  yearSection: {
-    paddingTop: 10,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  yearHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-    paddingHorizontal: 4,
-  },
-  yearSwitchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-    paddingHorizontal: 4,
-  },
-  yearSwitchBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  yearTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-  },
-  yearHijri: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: Colors.textSubtle,
-    textAlign: 'center',
-    maxWidth: '100%',
-  },
-  monthGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 5,
-    marginBottom: 4,
-  },
-  monthButton: {
-    minHeight: 64,
-    paddingVertical: 6,
-    paddingHorizontal: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  monthButtonSelected: {
-    backgroundColor: '#2E6CB9',
-    borderColor: '#69A8FF',
-    borderWidth: 2,
-  },
-  monthButtonText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  monthButtonTextSelected: {
-    color: '#F3F8FF',
-    fontWeight: '700',
-  },
-  monthButtonHijri: {
-    marginTop: 2,
-    fontSize: 8.8,
-    fontWeight: '600',
-    color: Colors.textSubtle,
-    letterSpacing: 0,
-    lineHeight: 10,
-    textAlign: 'center',
-  },
-  monthButtonHijriSelected: {
-    color: '#DCEBFF',
-  },
-  dayPickerWrap: {
-    flex: 1,
-    paddingHorizontal: 8,
-    paddingTop: 8,
-  },
-  dayPickerMonthTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-    textAlign: 'center',
-  },
-  dayPickerHijriHint: {
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: '700',
-    color: STRIP_TEXT_HIJRI,
-    textAlign: 'center',
-    marginBottom: 6,
-  },
-  dayGrid: {
-    paddingBottom: 10,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 4,
-  },
-  dayButton: {
-    width: '13.7%',
-    minWidth: 46,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 8,
-    backgroundColor: Colors.surface,
-    paddingVertical: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayButtonHijriMonthStart: {
-    borderColor: '#C59B2D',
-    backgroundColor: '#FFF8E3',
-  },
-  dayButtonToday: {
-    borderColor: '#2E6CB9',
-    backgroundColor: '#E6F1FF',
-  },
-  dayButtonSelected: {
-    borderColor: '#2E6CB9',
-    backgroundColor: '#2E6CB9',
-  },
-  dayButtonDow: {
-    fontSize: 8,
-    fontWeight: '700',
-    color: Colors.textSubtle,
-    textTransform: 'uppercase',
-  },
-  dayButtonDowHijriMonthStart: {
-    color: '#A27300',
-  },
-  dayButtonDate: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-    marginTop: 0,
-    lineHeight: 17,
-  },
-  dayButtonDateToday: {
-    color: '#2E6CB9',
-  },
-  dayButtonHijri: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: STRIP_TEXT_HIJRI,
-    marginTop: 0,
-  },
-  dayButtonHijriMonthStartText: {
-    color: '#A27300',
-    fontWeight: '800',
-  },
-  stripScroll: {
-    marginTop: 4,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
-  stripScrollContent: {
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    gap: STRIP_ITEM_GAP,
-  },
-  stripItem: {
-    width: STRIP_ITEM_WIDTH,
-    borderRadius: STRIP_ITEM_RADIUS,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: 'transparent',
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 78,
-  },
-  stripItemToday: {
-    borderColor: STRIP_SELECTED_GREEN,
-    backgroundColor: 'transparent',
-  },
-  stripItemSelected: {
-    borderColor: STRIP_SELECTED_GREEN,
-    backgroundColor: STRIP_SELECTED_GREEN,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.10,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  stripDow: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: STRIP_TEXT_DAY,
-    textTransform: 'uppercase',
-    letterSpacing: 0.2,
-  },
-  stripGreg: {
-    marginTop: 3,
-    fontSize: 19,
-    fontWeight: '800',
-    color: STRIP_TEXT_DARK,
-    lineHeight: 22,
-  },
-  stripHijri: {
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: '600',
-    color: STRIP_TEXT_HIJRI,
-    lineHeight: 14,
-  },
-  stripTextSelected: {
-    color: '#FFFFFF',
-  },
-  stripHijriSelected: {
-    color: '#FFF1C7',
-  },
-  stripFridayDot: {
-    marginTop: 4,
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: STRIP_FRIDAY_DOT,
-  },
-});
-
-const panelStyles = StyleSheet.create({
-  emptyWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: Colors.surface,
-    margin: 12,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderStyle: 'dashed',
-    paddingVertical: 32,
-  },
-  emptyTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-    textAlign: 'center',
-  },
-  emptySub: {
-    fontSize: 12,
-    fontWeight: '400',
-    color: Colors.textSubtle,
-    textAlign: 'center',
-  },
-  panel: {
-    backgroundColor: Colors.surface,
-    margin: 10,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  fridayBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: 'rgba(249,168,37,0.25)',
-    borderRadius: Radius.full,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderWidth: 1,
-    borderColor: 'rgba(249,168,37,0.55)',
-  },
-  fridayBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#FFF8E1',
-  },
-  colRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    backgroundColor: Colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  colLbl: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: Colors.textSubtle,
-    letterSpacing: 0.9,
-  },
-  prayerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    gap: 8,
-    backgroundColor: Colors.surface,
-  },
-  prayerRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  iconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  prayerName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  prayerGuidance: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#C0392B',
-    marginTop: 2,
-    lineHeight: 13,
-  },
-  rowCurrent: {
-    backgroundColor: '#F3FAF6',
-    borderLeftWidth: 3,
-    borderLeftColor: '#1E6B46',
-  },
-  rowNext: {
-    backgroundColor: '#F5F9FF',
-    borderLeftWidth: 3,
-    borderLeftColor: '#2A5F9A',
-  },
-  athanTime: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    width: 72,
-    textAlign: 'center',
-  },
-  iqamahTime: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-    width: 72,
-    textAlign: 'center',
-  },
-  timePassed: {
-    color: Colors.textSubtle,
-    textDecorationLine: 'line-through',
-    opacity: 0.45,
-  },
-  timeCurrent: {
-    color: '#133423',
-  },
-  timeNext: {
-    color: '#173B61',
-  },
-  tomorrowBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: Colors.accent + '30',
-    borderRadius: Radius.full,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginTop: 2,
-  },
-  tomorrowLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: Colors.accent,
-    letterSpacing: 0.5,
-  },
-  tomorrowTime: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: Colors.accent,
-  },
-  jumuahIqamahWrap: {
-    width: 72,
-    alignItems: 'center',
-  },
-  jumuahMiniLabel: {
-    fontSize: 9,
-    fontWeight: '700',
-    color: Colors.textSubtle,
-    lineHeight: 12,
-  },
-  jumuahMiniLabelGap: {
-    marginTop: 3,
-  },
-  jumuahMiniTime: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-    lineHeight: 14,
-  },
-});
-
-const eventStyles = StyleSheet.create({
-  wrap: {
-    gap: 10,
-    paddingHorizontal: 10,
-    paddingBottom: 10,
-  },
-  card: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.lg,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  headerButton: {
-    marginBottom: 2,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-    paddingRight: 8,
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-    flexShrink: 1,
-  },
-  sub: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: Colors.textSubtle,
-    lineHeight: 18,
-  },
-  entryList: {
-    gap: 8,
-  },
-  entryItem: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.background,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  entryTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  entryMeta: {
-    marginTop: 2,
-    fontSize: 11,
-    fontWeight: '600',
-    color: Colors.textSubtle,
-  },
-  entryNotes: {
-    marginTop: 4,
-    fontSize: 12,
-    fontWeight: '500',
-    color: Colors.textPrimary,
-    lineHeight: 16,
-  },
-  subtleHint: {
-    marginBottom: 6,
-    fontSize: 10,
-    fontWeight: '600',
-    color: Colors.textSubtle,
-  },
-  entryLinkButton: {
-    marginTop: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  entryLinkText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#2D7D5F',
-  },
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  titleWords: { flex: 1 },
+  title: { fontFamily: Fonts.heading, fontSize: 24, lineHeight: 31, includeFontPadding: false },
+  hijriLine: { marginTop: -12, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  hijri: { fontFamily: Fonts.medium, flex: 1, fontSize: 14, lineHeight: 20 },
+  arrow: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1 },
+  tools: { flexDirection: 'row', gap: 8 },
+  tool: { flex: 1.5, minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: Radius.md, borderWidth: 1 },
+  toolToday: { flex: 1 },
+  toolOff: { opacity: 0.45 },
+  toolText: { fontFamily: Fonts.semibold, flex: 1, fontSize: 15, lineHeight: 20 },
+  centre: { textAlign: 'center' },
+  note: { fontSize: 14, lineHeight: 19 },
+  pressed: { opacity: 0.6 },
+  content: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 24 },
+  grid: { borderRadius: Radius.lg, borderWidth: 1, overflow: 'hidden' },
+  weekDays: { flexDirection: 'row', borderBottomWidth: 1 },
+  weekDay: { flex: 1, paddingVertical: 7 },
+  weekDayText: { fontFamily: Fonts.semibold, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  week: { flexDirection: 'row' },
+  cell: { flex: 1, padding: 2 },
+  day: { height: 52, alignItems: 'stretch', justifyContent: 'center', borderRadius: Radius.sm, borderWidth: 1.5, borderColor: 'transparent' },
+  todayChosen: { borderColor: Colors.goldOnGreen },
+  date: { fontFamily: Fonts.semibold, fontSize: 18, lineHeight: 22, textAlign: 'center', fontVariant: ['lining-nums', 'tabular-nums'] },
+  dateOut: { fontFamily: Fonts.regular, fontSize: 15, opacity: 0.6 },
+  hijriDay: { fontFamily: Fonts.medium, fontSize: 12.5, lineHeight: 16, textAlign: 'center', fontVariant: ['lining-nums', 'tabular-nums'] },
+  marks: { position: 'absolute', top: 4, right: 1, gap: 3, alignItems: 'center' },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  diamond: { width: 6.5, height: 6.5, transform: [{ rotate: '45deg' }] },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 11, rowGap: 4, paddingHorizontal: 4, paddingTop: 9 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendText: { fontSize: 13, lineHeight: 18, paddingRight: 3 },
+  legendBox: { width: 13, height: 13, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth },
+  dim: { backgroundColor: '#04100b80' },
+  pickerWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  picker: { width: '100%', maxWidth: 440, borderRadius: Radius.xl, overflow: 'hidden' },
+  pickerHead: { flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6, paddingTop: 6 },
+  pickerTitle: { fontFamily: Fonts.heading, flex: 1, fontSize: 21, lineHeight: 28 },
+  pickerClose: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
+  yearRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 12, borderTopWidth: 1, borderBottomWidth: 1 },
+  yearWords: { flex: 1, paddingVertical: 6 },
+  year: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25, textAlign: 'center' },
+  months: { padding: 12, gap: 8 },
+  monthRow: { flexDirection: 'row', gap: 8 },
+  month: { flex: 1, minHeight: 82, justifyContent: 'center', gap: 2, paddingHorizontal: 5, paddingVertical: 7, borderRadius: Radius.md, borderWidth: 1 },
+  monthName: { fontFamily: Fonts.semibold, fontSize: 16.5, lineHeight: 22, textAlign: 'center' },
+  monthHijri: { fontSize: 12.5, lineHeight: 16, textAlign: 'center' },
 });

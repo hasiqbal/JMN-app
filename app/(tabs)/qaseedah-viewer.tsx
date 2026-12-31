@@ -1,7 +1,9 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Text } from '@/components/ui/Text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import WebView from 'react-native-webview';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -39,6 +41,7 @@ true;
 
 export default function QaseedahViewerScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { nightMode } = useQaseedahNightMode();
   const N = nightMode ? NIGHT_PALETTE : null;
   const params = useLocalSearchParams<ViewerParams>();
@@ -48,21 +51,12 @@ export default function QaseedahViewerScreen() {
   const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : '';
 
   return (
-    <View style={[styles.screen, N && { backgroundColor: N.bg }]}>
-      <View style={[styles.header, N && { borderColor: N.border, backgroundColor: N.surfaceAlt }]}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={[styles.backBtn, N && { borderColor: N.border, backgroundColor: N.surface }]}
-          activeOpacity={0.85}
-        >
-          <MaterialIcons name="arrow-back" size={18} color={N ? N.textSub : Colors.textSecondary} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, N && { color: N.text }]} numberOfLines={1}>{title}</Text>
-      </View>
+    <View style={[styles.screen, { paddingTop: insets.top }, N && { backgroundColor: N.bg }]}>
+      <ScreenHeader night={nightMode} onBack={() => router.back()} title={title} />
 
       {!safeUrl ? (
         <View style={[styles.errorCard, N && { borderColor: N.border, backgroundColor: N.surfaceAlt }]}>
-          <Text style={[styles.errorText, N && { color: N.textMuted }]}>Attachment URL is missing or invalid.</Text>
+          <Text style={[styles.errorText, N && { color: N.textMuted }]}>This attachment could not be opened.</Text>
         </View>
       ) : (
         <WebView
@@ -77,7 +71,7 @@ export default function QaseedahViewerScreen() {
           renderLoading={() => (
             <View style={styles.loadingOverlay}>
               <ActivityIndicator size="small" color={N ? N.accent : Colors.primary} />
-              <Text style={[styles.loadingText, N && { color: N.textSub }]}>Loading attachment...</Text>
+              <Text style={[styles.loadingText, N && { color: N.textSub }]}>Loading…</Text>
             </View>
           )}
         />
@@ -91,35 +85,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    backgroundColor: Colors.surface,
-  },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
   webview: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#fbf8ef',
   },
   loadingOverlay: {
     flex: 1,
@@ -128,7 +96,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   loadingText: {
-    fontSize: 12,
+    fontSize: 13.5,
     color: Colors.textSubtle,
   },
   errorCard: {
@@ -140,7 +108,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
   },
   errorText: {
-    fontSize: 13,
+    fontSize: 14.5,
     color: Colors.textSubtle,
   },
 });

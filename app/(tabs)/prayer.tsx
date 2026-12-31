@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '@/constants/theme';
+import { Colors, Night } from '@/constants/theme';
 import { useNightMode } from '@/hooks/useNightMode';
 import MonthlyCalendarSection from '@/components/prayer/MonthlyCalendarSection';
 import { lookupTimetable } from '@/services/timetableData';
@@ -60,16 +61,6 @@ const ARABIC_DAYS: Record<string, string> = {
   'الأحد': 'Sunday',
 };
 
-const NIGHT = {
-  bg: '#0A0F1E',
-  surface: '#121929',
-  surfaceAlt: '#192338',
-  border: '#1E2D47',
-  text: '#EEF3FC',
-  textSub: '#93B4D8',
-  textMuted: '#5A7A9E',
-};
-
 function transliterateHijri(arabic: string): string {
   let result = arabic;
   for (const [ar, en] of Object.entries(ARABIC_DAYS)) {
@@ -124,7 +115,8 @@ export default function PrayerScreen() {
   const insets = useSafeAreaInsets();
   const todayDate = useTodayDate();
   const { nightMode } = useNightMode();
-  const N = nightMode ? NIGHT : null;
+  // Set when a prayer on the homepage opens the calendar.
+  const { date, prayer, at } = useLocalSearchParams<{ date?: string; prayer?: string; at?: string }>();
   const todayHijriRaw = lookupTimetable(todayDate)?.hijri ?? '';
   const todayHijriYear = todayHijriRaw.match(/\b(\d{4})\b/)?.[1] ?? '';
   const currentHijriMonthYearLabel = todayHijriRaw
@@ -132,11 +124,11 @@ export default function PrayerScreen() {
     : '';
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }, N && { backgroundColor: N.bg }]}> 
+    <View style={[styles.container, { paddingTop: insets.top }, nightMode && { backgroundColor: Night.bg }]}>
       <MonthlyCalendarSection
         today={todayDate}
         nightMode={nightMode}
-        nightPalette={NIGHT}
+        link={date ? { date, prayer, at } : null}
         transliterateHijri={transliterateHijri}
         getHijriDayNum={getHijriDayNum}
         getHijriMonthName={getHijriMonthName}

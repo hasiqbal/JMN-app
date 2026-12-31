@@ -1,6 +1,5 @@
 import React from 'react';
-import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
-import ChevronDown from 'lucide-react-native/dist/esm/icons/chevron-down';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
 import CloudSun from 'lucide-react-native/dist/esm/icons/cloud-sun';
 import Haze from 'lucide-react-native/dist/esm/icons/haze';
@@ -11,6 +10,7 @@ import X from 'lucide-react-native/dist/esm/icons/x';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import { font, tabular } from '@/components/home/homeText';
+import { Switch } from '@/components/ui/Switch';
 import { useSheetMotion } from '@/hooks/useSheetMotion';
 import type { HomeRow } from '@/services/homePrayerView';
 import { getPrayersWithoutReminders, setPrayerReminders } from '@/services/prayerReminderChoices';
@@ -18,14 +18,10 @@ import { tick } from '@/services/touchFeedback';
 
 export type PrayerDetails = {
   row: HomeRow;
-  tomorrow?: HomeRow;
-  /** "Current prayer", "Next prayer" or empty. */
-  status: string;
-  /** Set when the jamaat moves in the coming weeks. */
-  change: { day: string; time: string } | null;
-  week: { day: string; begins: string; jamaats: string[] }[];
+  /** Set when the masjid's jamaat for this prayer moves in the coming weeks. */
+  change: { from: string; to: string; day: string } | null;
 };
-type Props = { details: PrayerDetails | null; onClose: () => void; onReminders: () => void };
+type Props = { details: PrayerDetails | null; onClose: () => void; onReminders: () => void; onCalendar: () => void };
 
 const { board, colours, spacing } = HOMEPAGE;
 const limit = { maxFontSizeMultiplier: 1.3 } as const;
@@ -46,53 +42,32 @@ function ReminderSwitch({ prayer, label }: { prayer: string; label: string }) {
   };
   return (
     <View style={styles.option}>
-      <View style={styles.optionText}>
-        <Text {...limit} style={styles.optionTitle}>{`${label} reminders`}</Text>
-        <Text {...limit} style={styles.optionNote}>{on === false ? 'Off for this prayer' : 'Adhaan and jamaat alerts'}</Text>
-      </View>
-      <Switch
-        {...(Platform.OS === 'web' ? { activeThumbColor: '#ffffff' } : null)}
-        accessibilityLabel={`${label} reminders`}
-        disabled={on === null}
-        ios_backgroundColor="#cfcbb9"
-        onValueChange={change}
-        thumbColor="#ffffff"
-        trackColor={{ false: '#b9b6a5', true: board.current }}
-        value={on ?? true}
-      />
+      <Text {...limit} style={styles.optionText}>{`${label} reminders`}</Text>
+      <Switch accessibilityLabel={`${label} reminders`} disabled={on === null} onValueChange={change} value={on ?? true} />
     </View>
   );
 }
 
-function Times({ label, begins, jamaats, tone }: { label: string; begins: string; jamaats: string[]; tone?: 'later' | 'small' }) {
-  const text = [tone === 'later' && styles.later, tone === 'small' && styles.small];
+function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <View accessible accessibilityLabel={`${label}. Begins ${begins}. Jamaat ${jamaats.join(' and ')}`} style={[styles.row, tone === 'small' && styles.rowSmall]}>
-      <Text {...limit} style={[styles.label, text]}>{label}</Text>
-      <Text {...limit} style={[styles.time, tabular, text]}>{begins}</Text>
-      <View style={styles.column}>
-        {jamaats.map((time) => <Text {...limit} key={time} style={[styles.time, tabular, text]}>{time}</Text>)}
-      </View>
-    </View>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
+      <Text {...limit} style={styles.optionText}>{label}</Text>
+      <ChevronRight color={colours.emerald} size={21} strokeWidth={1.75} />
+    </Pressable>
   );
 }
-const jamaatsOf = (row: HomeRow) => (row.secondJamaat ? [row.jamaat, row.secondJamaat] : [row.jamaat]);
 
-/** Opened by tapping a prayer. Everything needed day to day is already on the timetable itself. */
-export function PrayerSheet({ details, onClose, onReminders }: Props) {
+/** Opened by tapping a prayer. The times themselves are on the timetable behind it, so they are not repeated here. */
+export function PrayerSheet({ details, onClose, onReminders, onCalendar }: Props) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const { mounted, dimStyle, sheetStyle, dragHandlers } = useSheetMotion(!!details, onClose);
   // Keeps the words in place while the sheet slides away.
   const [shown, setShown] = React.useState(details);
-  const [weekOpen, setWeekOpen] = React.useState(false);
-  if (details && details !== shown) {
-    setShown(details);
-    if (details.row.key !== shown?.row.key) setWeekOpen(false);
-  }
+  if (details && details !== shown) setShown(details);
 
   if (!mounted || !shown) return null;
-  const { row, tomorrow, status, change, week } = shown;
+  const { row, change } = shown;
   const Icon = ICONS[row.key] ?? Sun;
 
   return (
@@ -104,62 +79,26 @@ export function PrayerSheet({ details, onClose, onReminders }: Props) {
         <View {...dragHandlers} style={styles.top}>
           <View style={styles.handle} />
           <View style={styles.titleLine}>
-            <View style={styles.icon}><Icon color={colours.goldLight} size={25} strokeWidth={1.75} /></View>
-            <View style={styles.titleText}>
-              <Text {...limit} accessibilityRole="header" style={styles.title}>{row.label}</Text>
-              {status ? <Text {...limit} style={styles.status}>{status}</Text> : null}
-            </View>
+            <Icon color={colours.goldDeep} size={26} strokeWidth={1.75} />
+            <Text {...limit} accessibilityRole="header" style={styles.title}>{row.label}</Text>
           </View>
         </View>
 
-        <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }} showsVerticalScrollIndicator={false} style={styles.body}>
-          <View style={styles.head}>
-            <Text {...limit} style={[styles.heading, styles.headingDay]}>Day</Text>
-            <Text {...limit} style={styles.heading}>Begins</Text>
-            <Text {...limit} style={styles.heading}>Jamaat</Text>
-          </View>
-          <Times begins={row.begins} jamaats={jamaatsOf(row)} label="Today" />
-          {tomorrow ? (
-            <Times
-              begins={tomorrow.begins}
-              jamaats={jamaatsOf(tomorrow)}
-              label={tomorrow.label === row.label ? 'Tomorrow' : `Tomorrow, ${tomorrow.label}`}
-              tone="later"
-            />
-          ) : null}
-
+        <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 10) + 2 }} showsVerticalScrollIndicator={false} style={styles.body}>
           {change ? (
-            <View style={styles.option}>
-              <Text {...limit} style={styles.changeText}>{`Jamaat changes to ${change.time} on ${change.day}`}</Text>
+            <View accessible style={styles.change}>
+              <Text {...limit} style={styles.changeLabel}>Upcoming Jamaat change</Text>
+              <Text {...limit} style={[styles.changeTimes, tabular]}>{`From ${change.from} to ${change.to}`}</Text>
+              <Text {...limit} style={styles.changeDay}>{change.day}</Text>
             </View>
           ) : null}
-
-          {week.length > 1 ? (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: weekOpen }}
-                onPress={() => { tick(); setWeekOpen(!weekOpen); }}
-                style={({ pressed }) => [styles.option, pressed && styles.pressed]}
-              >
-                <Text {...limit} style={[styles.optionTitle, styles.optionText]}>{`Next ${week.length} days`}</Text>
-                <View style={weekOpen && styles.turned}><ChevronDown color={colours.emerald} size={22} strokeWidth={2} /></View>
-              </Pressable>
-              {weekOpen ? week.map((day) => (
-                <Times key={day.day} begins={day.begins} jamaats={day.jamaats} label={day.day} tone="small" />
-              )) : null}
-            </>
-          ) : null}
-
           <ReminderSwitch key={row.key} label={row.label} prayer={row.key} />
-          <Pressable accessibilityRole="button" onPress={onReminders} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
-            <Text {...limit} style={[styles.optionTitle, styles.optionText]}>Adhaan and sound settings</Text>
-            <ChevronRight color={colours.emerald} size={22} strokeWidth={2} />
-          </Pressable>
+          <Row label="Adhaan and sound settings" onPress={onReminders} />
+          <Row label="View prayer calendar" onPress={onCalendar} />
         </ScrollView>
 
         <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
-          <X color={board.ink} size={23} strokeWidth={2} />
+          <X color={board.softInk} size={22} strokeWidth={1.75} />
         </Pressable>
       </Animated.View>
     </Modal>
@@ -167,35 +106,22 @@ export function PrayerSheet({ details, onClose, onReminders }: Props) {
 }
 
 const styles = StyleSheet.create({
-  dim: { backgroundColor: '#04100bb0' },
+  dim: { backgroundColor: '#04100b80' },
   sheet: {
     position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxWidth: 560, marginHorizontal: 'auto',
     backgroundColor: board.ivory, borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden',
   },
-  top: { paddingHorizontal: spacing.side, paddingTop: 10, paddingBottom: 14 },
-  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: '#17413a40', marginBottom: 14 },
-  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 13, marginRight: 46 },
-  icon: { width: 46, height: 46, borderRadius: 10, backgroundColor: colours.emerald, alignItems: 'center', justifyContent: 'center' },
-  titleText: { flex: 1 },
-  title: { ...font.serifBold, color: board.ink, fontSize: 25, lineHeight: 31 },
-  status: { ...font.medium, color: board.tomorrow, fontSize: 14.5, lineHeight: 20 },
+  top: { paddingHorizontal: spacing.side, paddingTop: 9, paddingBottom: 10 },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: '#17413a38', marginBottom: 11 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 11, marginRight: 46 },
+  title: { ...font.serifBold, flex: 1, color: colours.emerald, fontSize: 24, lineHeight: 31, includeFontPadding: false },
   body: { flexGrow: 0, paddingHorizontal: spacing.side },
-  head: { flexDirection: 'row', paddingBottom: 6 },
-  heading: { ...font.bold, width: 88, color: board.softInk, fontSize: 13, lineHeight: 18, textAlign: 'right' },
-  headingDay: { flex: 1, textAlign: 'left' },
-  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 11, borderTopWidth: 1, borderTopColor: board.line },
-  rowSmall: { paddingVertical: 7, borderTopWidth: 0 },
-  label: { ...font.bold, flex: 1, color: board.ink, fontSize: 17, lineHeight: 25 },
-  column: { width: 88 },
-  time: { ...font.strong, width: 88, color: board.ink, fontSize: 19, lineHeight: 25, textAlign: 'right' },
-  later: { color: board.tomorrow },
-  small: { ...font.medium, fontSize: 15.5, lineHeight: 22 },
-  changeText: { ...font.medium, flex: 1, color: board.ink, fontSize: 15.5, lineHeight: 22 },
-  option: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: board.line },
-  optionText: { flex: 1 },
-  optionTitle: { ...font.bold, color: board.ink, fontSize: 16, lineHeight: 22 },
-  optionNote: { ...font.regular, color: board.softInk, fontSize: 14, lineHeight: 19 },
-  turned: { transform: [{ rotate: '180deg' }] },
-  close: { position: 'absolute', top: 18, right: 10, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  change: { paddingBottom: 14 },
+  changeLabel: { ...font.medium, color: board.softInk, fontSize: 14.5, lineHeight: 20 },
+  changeTimes: { ...font.strong, color: board.ink, fontSize: 19, lineHeight: 27, marginTop: 1 },
+  changeDay: { ...font.regular, color: board.ink, fontSize: 15.5, lineHeight: 22 },
+  option: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: board.line },
+  optionText: { ...font.medium, flex: 1, color: board.ink, fontSize: 16, lineHeight: 22 },
+  close: { position: 'absolute', top: 12, right: 8, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
 });

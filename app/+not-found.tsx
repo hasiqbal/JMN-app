@@ -1,74 +1,33 @@
-/*
- * @Description: 
- */
-
-// JMN not found screen
-import { MaterialIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from '@/components/ui/Text';
+import { Colors, Fonts, Night, Radius, Typography } from '@/constants/theme';
+import { useNightMode } from '@/hooks/useNightMode';
 
 export default function NotFoundScreen() {
+  const insets = useSafeAreaInsets();
+  const { nightMode: night } = useNightMode();
   return (
-    <SafeAreaView style={styles.container}>
-      <LinearGradient
-        colors={['#0a0a0a', '#1a1a1a']}
-        style={StyleSheet.absoluteFillObject}
-      />
-      
-      <View style={styles.content}>
-        <MaterialIcons name="photo-camera" size={80} color="#FFD700" />
-        <Text style={styles.title}>Page Not Found</Text>
-        <Text style={styles.message}>
-          The moment you&apos;re looking for seems to have been lost in the shadows.
-        </Text>
-        
-        <TouchableOpacity 
-          style={styles.homeButton}
-          onPress={() => router.push('/')}
-        >
-          <Text style={styles.homeButtonText}>Return Home</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+    <View style={[styles.screen, night && styles.screenNight, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <Text accessibilityRole="header" style={[styles.title, night && styles.titleNight]}>We could not find that page</Text>
+      <Text style={[styles.note, night && styles.noteNight]}>The link may be old. You can carry on from the homepage.</Text>
+      <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+        <Text style={styles.buttonText}>Go to the homepage</Text>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0a0a0a',
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginTop: 20,
-    marginBottom: 10,
-  },
-  message: {
-    fontSize: 16,
-    color: '#CCCCCC',
-    textAlign: 'center',
-    marginBottom: 40,
-    lineHeight: 22,
-  },
-  homeButton: {
-    backgroundColor: '#FFD700',
-    paddingHorizontal: 30,
-    paddingVertical: 15,
-    borderRadius: 25,
-  },
-  homeButtonText: {
-    color: '#0a0a0a',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
+  screen: { flex: 1, justifyContent: 'center', gap: 10, paddingHorizontal: 24, backgroundColor: Colors.background },
+  screenNight: { backgroundColor: Night.bg },
+  title: { ...Typography.titleLarge, color: Colors.forest, textAlign: 'center' },
+  titleNight: { color: Night.text },
+  note: { color: Colors.textSecondary, fontSize: 16, lineHeight: 23, textAlign: 'center' },
+  noteNight: { color: Night.textSub },
+  button: { minHeight: 50, justifyContent: 'center', marginTop: 14, borderRadius: Radius.md, backgroundColor: Colors.primary },
+  buttonText: { fontFamily: Fonts.semibold, color: '#ffffff', fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  pressed: { opacity: 0.6 },
 });

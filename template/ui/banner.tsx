@@ -1,5 +1,6 @@
 import React from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface BannerPayload {
@@ -195,45 +196,45 @@ const styles = StyleSheet.create({
   bannerCard: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#D9B87A',
-    backgroundColor: '#FFF8EA',
+    borderColor: '#e0b95e',
+    backgroundColor: '#f5f3ec',
     paddingHorizontal: 14,
     paddingVertical: 12,
     boxShadow: '0px 6px 16px rgba(0,0,0,0.15)',
     elevation: 6,
   },
   bannerCardWarning: {
-    borderColor: 'rgba(161, 98, 7, 0.28)',
-    backgroundColor: '#FFF8E8',
+    borderColor: 'rgba(133,96,26,0.28)',
+    backgroundColor: '#f5f3ec',
   },
   bannerTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#6E5833',
+    color: '#6e5c33',
   },
   bannerTitleWarning: {
-    color: '#7A3E00',
+    color: '#684f15',
   },
   bannerMessage: {
     marginTop: 4,
     fontSize: 12,
     lineHeight: 17,
-    color: '#5C4930',
+    color: '#5e5031',
     fontWeight: '500',
   },
   bannerMessageWarning: {
-    color: '#8A5208',
+    color: '#85601a',
   },
   bannerUrdu: {
     marginTop: 4,
     fontSize: 14,
     lineHeight: 22,
-    color: '#5C4930',
+    color: '#5e5031',
     textAlign: 'right',
     writingDirection: 'rtl',
     fontFamily: 'UrduNastaliq',
   },
   bannerUrduWarning: {
-    color: '#8A5208',
+    color: '#85601a',
   },
 });

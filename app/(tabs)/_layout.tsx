@@ -1,6 +1,7 @@
 import { Tabs, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Platform, Text, View, StyleSheet, Animated, AppState } from 'react-native';
+import { Platform, View, StyleSheet, Animated, AppState } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useRef, useEffect, useCallback, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
@@ -118,7 +119,7 @@ const dotStyles = StyleSheet.create({
   dot: {
     position: 'absolute', top: -2, right: -4,
     width: 8, height: 8, borderRadius: 4,
-    backgroundColor: '#ff2222',
+    backgroundColor: '#dd9288',
     borderWidth: 1.5, borderColor: '#fff',
   },
 });

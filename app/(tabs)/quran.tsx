@@ -1,21 +1,20 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, ImageBackground } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import BookOpen from 'lucide-react-native/dist/esm/icons/book-open';
+import ChevronDown from 'lucide-react-native/dist/esm/icons/chevron-down';
+import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
+import ChevronUp from 'lucide-react-native/dist/esm/icons/chevron-up';
+import { Photo } from '@/components/ui/Photo';
+import { Text } from '@/components/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts, Night, Radius, Typography } from '@/constants/theme';
 import { useNightMode } from '@/hooks/useNightMode';
 import { getJuzEndPage, getJuzStartPage, getMushafTotalPages, getQuarterStartsInJuz } from '@/constants/mushafJuzPages';
-import { StarField } from '@/components/adhkar/StarField';
 import { getQuranPreloadState, runInitialQuranPageWarmup, type QuranPreloadState } from '@/services/quranPageCacheService';
 import { setTabBarHidden } from '@/services/tabBarVisibility';
-
-const NIGHT = {
-  bg: '#13261E',
-  text: '#F1F6F2',
-  textSub: '#A8C7B6',
-};
 
 const QURAN_MUSHAF_LAYOUT_KEY = 'quran_mushaf_layout_v1';
 const PENDING_OPEN_KEY = 'quran_pending_open_v1';
@@ -156,11 +155,6 @@ function chapterForMushafPage(targetPage: number): number {
   return chapter;
 }
 
-function getSurahsInJuz(layout: MushafLayout, juz: number): number[] {
-  void layout;
-  return JUZ_SURAH_MAP[juz] ?? [];
-}
-
 function getDisplayedJuzPage(layout: MushafLayout, page: number): number {
   return layout === '16line' ? page + 2 : page + 1;
 }
@@ -218,11 +212,11 @@ export default function QuranScreen() {
   const insets = useSafeAreaInsets();
   const { nightMode } = useNightMode();
   const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(() => new Date());
+  const [, setLastUpdated] = useState(() => new Date());
   const [mushafLayout, setMushafLayout] = useState<MushafLayout>('15line');
   const [selectedMushaf, setSelectedMushaf] = useState<MushafLayout | null>(null);
   const [selectedJuz, setSelectedJuz] = useState<number | null>(null);
-  const [, setExpandedJuz] = useState<number | null>(1);
+  const [expandedJuz, setExpandedJuz] = useState<number | null>(1);
   const [selectedQuarter, setSelectedQuarter] = useState<{ juz: number; quarter: number } | null>(null);
   const [selectedSurah, setSelectedSurah] = useState<number | null>(null);
   const [, setPendingOpenLabel] = useState('None');
@@ -230,7 +224,7 @@ export default function QuranScreen() {
   const [preloadState, setPreloadState] = useState<QuranPreloadState | null>(null);
   const [isStartingDownload, setIsStartingDownload] = useState(false);
   const processedAdhkarAutoOpenRef = React.useRef<string | null>(null);
-  const N = nightMode ? NIGHT : null;
+  const [listBy, setListBy] = useState<'juz' | 'surah'>('juz');
 
   useFocusEffect(
     useCallback(() => {
@@ -446,108 +440,62 @@ export default function QuranScreen() {
   const progressPercent = toProgressPercent(completedPages, totalPages);
   const hasUncachedPages = totalPages > 0 && completedPages < totalPages;
   const downloadButtonLabel = isDownloadInProgress
-    ? `Downloading... ${progressPercent}%`
+    ? `Downloading… ${progressPercent}%`
     : isDownloadComplete
-      ? 'Pages Downloaded - Download Again'
+      ? 'Download again'
       : hasUncachedPages
-        ? 'Download Remaining Pages'
-        : 'Download Quran Pages';
+        ? 'Download remaining pages'
+        : 'Download Quran pages';
+
+  const chapters = Array.from({ length: 114 }, (_, index) => index + 1);
+  const night = nightMode;
+  const pages = (from: number, to: number) => {
+    const [first, last] = [getDisplayedJuzPage(mushafLayout, from), getDisplayedJuzPage(mushafLayout, to)];
+    return first === last ? `Page ${first}` : `Pages ${first}–${last}`;
+  };
 
   return (
-    <View style={styles.screen}>
-      <ImageBackground source={QURAN_BG_IMAGE} resizeMode="cover" style={styles.backgroundImage}>
-        {/* Base veil — lighter so the tahjjud sky is visible */}
-        <LinearGradient
-          colors={['rgba(7,18,14,0.34)', 'rgba(11,26,20,0.56)']}
-          locations={[0, 1]}
-          style={styles.backgroundVeil}
-        />
-        {/* Sacred gold bloom at top, deep emerald at bottom */}
-        <LinearGradient
-          colors={['rgba(220,172,84,0.28)', 'rgba(18,44,34,0.24)', 'rgba(8,18,14,0.0)']}
-          locations={[0, 0.45, 1]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={styles.backgroundGlow}
-        />
-        <View pointerEvents="none" style={styles.atmosphereLayer}>
-          <View style={[styles.atmosphereOrb, styles.atmosphereOrbTop]} />
-          <View style={[styles.atmosphereOrb, styles.atmosphereOrbBottom]} />
-          <StarField />
-        </View>
-        <ScrollView
-          style={[styles.container, { backgroundColor: 'transparent' }]}
-          contentContainerStyle={[styles.contentContainer, { paddingTop: insets.top }]}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onPullRefresh}
-              tintColor="#D4A848"
-            />
-          }
-        >
-          <View style={styles.inner}>
-            <Text style={[styles.title, N && { color: '#F5E8C4' }]}>Quran</Text>
-            <Text style={styles.titleArabic}>القرآن الكريم</Text>
-            <View style={styles.titleDivider}>
-              <View style={styles.titleDividerLine} />
-              <Text style={styles.titleDividerStar}>✦</Text>
-              <View style={styles.titleDividerLine} />
-            </View>
+    <View style={[styles.screen, night && styles.screenNight]}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl onRefresh={onPullRefresh} refreshing={refreshing} tintColor={Colors.gold} />}
+      >
+        <Photo source={QURAN_BG_IMAGE} style={styles.hero}>
+          <LinearGradient colors={['#0c1f1a80', '#0c1f1a99', '#12352ff2']} locations={[0, 0.5, 1]} style={[styles.heroShade, { paddingTop: insets.top + 22 }]}>
+            <Text maxFontSizeMultiplier={1.2} style={styles.titleArabic}>القرآن الكريم</Text>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={styles.title}>Quran</Text>
+          </LinearGradient>
+        </Photo>
 
-            <View style={styles.downloadCard}>
-              <TouchableOpacity
-                onPress={() => {
-                  void handleDownloadPages();
-                }}
-                style={[styles.downloadBtn, isDownloadInProgress && styles.downloadBtnBusy]}
-                activeOpacity={0.86}
-                disabled={isDownloadInProgress}
-              >
-                <Text style={styles.downloadBtnText}>{downloadButtonLabel}</Text>
-              </TouchableOpacity>
-              <Text style={styles.downloadSubText}>
-                {totalPages > 0
-                  ? `${completedPages}/${totalPages} pages cached${processedPages > completedPages ? ` (${processedPages} checked)` : ''}`
-                  : 'Download all Quran pages for faster offline opening.'}
-              </Text>
-              {totalPages > 0 && (
-                <View style={styles.progressWrap}>
-                  <View style={styles.progressTrack}>
-                    <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
+        <View style={styles.page}>
+          {!selectedMushaf ? (
+            <>
+              <Text accessibilityRole="header" style={[styles.heading, night && styles.textNight]}>Choose your Quran</Text>
+              {(['15line', '16line'] as MushafLayout[]).map((layout) => (
+                <Pressable
+                  key={layout}
+                  accessibilityRole="button"
+                  onPress={() => chooseMushaf(layout)}
+                  style={({ pressed }) => [styles.mushaf, night && styles.cardNight, pressed && styles.pressed]}
+                >
+                  <BookOpen color={night ? Night.gold : Colors.gold} size={26} strokeWidth={1.75} />
+                  <View style={styles.fill}>
+                    <Text style={[styles.mushafTitle, night && styles.textNight]}>{layout === '16line' ? '16-Line Quran' : '15-Line Quran'}</Text>
+                    <Text style={[styles.note, night && styles.noteNight]}>Open by Juz or Surah</Text>
                   </View>
-                  <Text style={styles.progressLabel}>{progressPercent}%</Text>
-                </View>
-              )}
-            </View>
-
-            {!selectedMushaf ? (
-              <>
-                <Text style={[styles.sub, styles.sectionTitle]}>Choose Quran First</Text>
-                <View style={styles.layoutChoiceWrap}>
-                  {(['15line', '16line'] as MushafLayout[]).map((layout) => {
-                    const label = layout === '16line' ? '16-Line Quran' : '15-Line Quran';
-                    return (
-                      <TouchableOpacity
-                        key={layout}
-                        onPress={() => chooseMushaf(layout)}
-                        style={styles.layoutChoice}
-                        activeOpacity={0.88}
-                      >
-                        <Text style={styles.layoutChoiceTitle}>{label}</Text>
-                        <Text style={styles.layoutChoiceSub}>Tap to open and choose Juz</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </>
-            ) : (
-              <>
-                <Text style={[styles.sub, styles.sectionTitle]}>
+                  <ChevronRight color={night ? Night.accent : Colors.forest} size={22} strokeWidth={1.75} />
+                </Pressable>
+              ))}
+            </>
+          ) : (
+            <>
+              <View style={styles.chosen}>
+                <Text accessibilityRole="header" style={[styles.heading, styles.fill, night && styles.textNight]}>
                   {selectedMushaf === '16line' ? '16-Line Quran' : '15-Line Quran'}
                 </Text>
-                <TouchableOpacity
-                  style={styles.backBtn}
+                <Pressable
+                  accessibilityLabel="Choose another Quran"
+                  accessibilityRole="button"
                   onPress={() => {
                     setSelectedMushaf(null);
                     setExpandedJuz(1);
@@ -555,475 +503,188 @@ export default function QuranScreen() {
                     setSelectedQuarter(null);
                     setSelectedSurah(null);
                   }}
-                  activeOpacity={0.8}
+                  style={({ pressed }) => [styles.change, night && styles.cardNight, pressed && styles.pressed]}
                 >
-                  <Text style={styles.backBtnText}>Choose another Quran</Text>
-                </TouchableOpacity>
+                  <Text style={[styles.changeText, night && styles.accentNight]}>Change</Text>
+                </Pressable>
+              </View>
 
-                <Text style={styles.sub}>Choose Juz or Surah</Text>
-                <View style={styles.juzGroupsWrap}>
-                  {Array.from({ length: 30 }, (_, index) => index + 1).map((juz) => {
-                    const selected = selectedJuz === juz;
-                    const surahsInJuz = getSurahsInJuz(mushafLayout, juz);
+              <View style={[styles.segments, night && styles.segmentsNight]}>
+                {(['juz', 'surah'] as const).map((value) => (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: listBy === value }}
+                    onPress={() => setListBy(value)}
+                    style={[styles.segment, listBy === value && styles.segmentOn]}
+                  >
+                    <Text style={[styles.segmentText, night && styles.textNight, listBy === value && styles.segmentTextOn]}>{value === 'juz' ? 'By Juz' : 'By Surah'}</Text>
+                  </Pressable>
+                ))}
+              </View>
 
-                    return (
-                      <View
-                        key={juz}
-                        style={styles.juzGroup}
-                      >
-                        <TouchableOpacity
-                          onPress={() => chooseJuz(juz)}
-                          style={[styles.juzHeaderBtn, selected && styles.juzHeaderBtnActive]}
-                          activeOpacity={0.85}
+              <View style={[styles.list, night && styles.cardNight]}>
+                {listBy === 'surah' ? chapters.map((chapter, index) => {
+                  const range = getSurahPageRange(mushafLayout, chapter);
+                  return (
+                    <Pressable
+                      key={chapter}
+                      accessibilityRole="button"
+                      onPress={() => chooseSurahInJuz(chapter)}
+                      style={({ pressed }) => [styles.row, index > 0 && styles.line, index > 0 && night && styles.lineNight, selectedSurah === chapter && (night ? styles.markNight : styles.mark), pressed && styles.pressed]}
+                    >
+                      <Text style={[styles.number, night && styles.goldNight]}>{chapter}</Text>
+                      <Text style={[styles.rowTitle, styles.fill, night && styles.textNight]}>{SURAH_NAMES[chapter]}</Text>
+                      <Text style={[styles.pages, night && styles.noteNight]}>{pages(range.startPage, range.startPage).replace('Page ', 'p. ')}</Text>
+                    </Pressable>
+                  );
+                }) : Array.from({ length: 30 }, (_, index) => index + 1).map((juz) => {
+                  const open = expandedJuz === juz;
+                  return (
+                    <View key={juz} style={[juz > 1 && styles.line, juz > 1 && night && styles.lineNight]}>
+                      <View style={[styles.juz, selectedJuz === juz && (night ? styles.markNight : styles.mark)]}>
+                        <Pressable accessibilityLabel={`Open Juz ${juz}`} accessibilityRole="button" onPress={() => chooseJuz(juz)} style={({ pressed }) => [styles.juzOpen, pressed && styles.pressed]}>
+                          <Text style={[styles.rowTitle, night && styles.textNight]}>{`Juz ${juz}`}</Text>
+                          <Text style={[styles.note, night && styles.noteNight]}>{pages(getJuzStartPage(mushafLayout, juz), getJuzEndPage(mushafLayout, juz))}</Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityLabel={`Quarters and Surahs in Juz ${juz}`}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: open }}
+                          onPress={() => setExpandedJuz(open ? null : juz)}
+                          style={({ pressed }) => [styles.expand, pressed && styles.pressed]}
                         >
-                          <Text style={[styles.juzTitle, selected && styles.juzTitleActive]} numberOfLines={1}>
-                            Juz {juz}
-                          </Text>
-                          <Text style={styles.juzSub} numberOfLines={1}>
-                            Pages {getDisplayedJuzPage(mushafLayout, getJuzStartPage(mushafLayout, juz))}–{getDisplayedJuzPage(mushafLayout, getJuzEndPage(mushafLayout, juz))}
-                          </Text>
-                        </TouchableOpacity>
-
-                        <View style={styles.optionsWrap}>
-                          <Text style={styles.optionGroupLabel}>Quarters</Text>
-                          <View style={styles.quarterRowsWrap}>
-                            {[0, 2].map((startIndex) => (
-                              <View key={`quarter-row-${startIndex}`} style={styles.quarterRow}>
-                                {getQuarterStartsInJuz(mushafLayout, juz)
-                                  .slice(startIndex, startIndex + 2)
-                                  .map((item) => {
-                                    const isQuarterSelected = selectedQuarter?.juz === juz && selectedQuarter.quarter === item.quarter;
-                                    const quarterLabel = `${toOrdinal(item.quarter)} Quarter`;
-                                    return (
-                                      <TouchableOpacity
-                                        key={`q-${juz}-${item.quarter}`}
-                                        onPress={() => chooseQuarterInJuz(juz, item.quarter)}
-                                        style={[styles.quarterChip, isQuarterSelected && styles.quarterChipActive]}
-                                        activeOpacity={0.85}
-                                      >
-                                        <Text
-                                          style={[styles.quarterChipText, isQuarterSelected && styles.quarterChipTextActive]}
-                                          numberOfLines={1}
-                                          adjustsFontSizeToFit
-                                          minimumFontScale={0.85}
-                                        >
-                                          {quarterLabel}
-                                        </Text>
-                                      </TouchableOpacity>
-                                    );
-                                  })}
-                              </View>
-                            ))}
-                          </View>
-
-                          <Text style={styles.optionGroupLabel}>Surahs</Text>
-                          <View style={styles.chipsWrap}>
-                            {surahsInJuz.map((chapter) => {
-                              const isSelected = selectedSurah === chapter;
+                          {open ? <ChevronUp color={night ? Night.accent : Colors.forest} size={22} strokeWidth={1.75} /> : <ChevronDown color={night ? Night.accent : Colors.forest} size={22} strokeWidth={1.75} />}
+                        </Pressable>
+                      </View>
+                      {open ? (
+                        <View style={styles.inside}>
+                          <Text style={[styles.label, night && styles.noteNight]}>Quarters</Text>
+                          <View style={styles.chips}>
+                            {getQuarterStartsInJuz(mushafLayout, juz).map((item) => {
+                              const chosen = selectedQuarter?.juz === juz && selectedQuarter.quarter === item.quarter;
                               return (
-                                <TouchableOpacity
-                                  key={chapter}
-                                  onPress={() => chooseSurahInJuz(chapter)}
-                                  style={[styles.surahChip, isSelected && styles.surahChipActive]}
-                                  activeOpacity={0.85}
+                                <Pressable
+                                  key={item.quarter}
+                                  accessibilityRole="button"
+                                  onPress={() => chooseQuarterInJuz(juz, item.quarter)}
+                                  style={({ pressed }) => [styles.chip, styles.quarter, night && styles.chipNight, chosen && styles.chipOn, pressed && styles.pressed]}
                                 >
-                                  <Text style={[styles.surahChipText, isSelected && styles.surahChipTextActive]}>
-                                    {SURAH_NAMES[chapter] ?? `Surah ${chapter}`}
-                                  </Text>
-                                </TouchableOpacity>
+                                  <Text style={[styles.chipText, night && styles.textNight, chosen && styles.chipTextOn]}>{`${toOrdinal(item.quarter)} quarter`}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                          <Text style={[styles.label, night && styles.noteNight]}>Surahs</Text>
+                          <View style={styles.chips}>
+                            {(JUZ_SURAH_MAP[juz] ?? []).map((chapter) => {
+                              const chosen = selectedSurah === chapter;
+                              return (
+                                <Pressable
+                                  key={chapter}
+                                  accessibilityRole="button"
+                                  onPress={() => chooseSurahInJuz(chapter)}
+                                  style={({ pressed }) => [styles.chip, night && styles.chipNight, chosen && styles.chipOn, pressed && styles.pressed]}
+                                >
+                                  <Text style={[styles.chipText, night && styles.textNight, chosen && styles.chipTextOn]}>{SURAH_NAMES[chapter] ?? `Surah ${chapter}`}</Text>
+                                </Pressable>
                               );
                             })}
                           </View>
                         </View>
-                      </View>
-                    );
-                  })}
-                </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+            </>
+          )}
 
-              </>
-            )}
-            <Text style={styles.updatedLabel}>Updated {lastUpdated.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</Text>
+          <View style={[styles.download, night && styles.downloadNight]}>
+            <Text style={[styles.rowTitle, night && styles.textNight]}>Read without internet</Text>
+            <Text style={[styles.note, night && styles.noteNight]}>
+              {totalPages > 0
+                ? `${completedPages} of ${totalPages} pages saved on this phone${processedPages > completedPages ? ` (${processedPages} checked)` : ''}`
+                : 'Download all Quran pages for faster offline opening.'}
+            </Text>
+            {totalPages > 0 ? (
+              <View accessibilityLabel={`${progressPercent}% saved`} style={[styles.track, night && styles.trackNight]}>
+                <View style={[styles.trackFill, { width: `${progressPercent}%` }]} />
+              </View>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              disabled={isDownloadInProgress}
+              onPress={() => { void handleDownloadPages(); }}
+              style={({ pressed }) => [styles.downloadButton, (pressed || isDownloadInProgress) && styles.pressed]}
+            >
+              <Text style={styles.downloadText}>{downloadButtonLabel}</Text>
+            </Pressable>
           </View>
-        </ScrollView>
-      </ImageBackground>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#13261E',
+  fill: { flex: 1 },
+  pressed: { opacity: 0.6 },
+  screen: { flex: 1, backgroundColor: Colors.background },
+  screenNight: { backgroundColor: Night.bg },
+  content: { paddingBottom: 28 },
+  hero: { backgroundColor: Colors.forestDeep },
+  heroShade: { alignItems: 'stretch', paddingHorizontal: 16, paddingBottom: 20 },
+  titleArabic: { fontFamily: 'IndopakNastaleeq', color: Colors.goldOnGreen, fontSize: 30, lineHeight: 62, textAlign: 'center' },
+  title: { fontFamily: Fonts.heading, color: '#ffffff', fontSize: 30, lineHeight: 40, textAlign: 'center' },
+  page: { gap: 12, paddingHorizontal: 16, paddingTop: 20 },
+  heading: { ...Typography.titleLarge, color: Colors.forest },
+  textNight: { color: Night.text },
+  noteNight: { color: Night.textSub },
+  goldNight: { color: Night.gold },
+  accentNight: { color: Night.accent },
+  note: { color: Colors.textSecondary, fontSize: 14.5, lineHeight: 20 },
+  cardNight: { backgroundColor: Night.surfaceAlt, borderColor: Night.borderStrong },
+  mushaf: {
+    minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 12,
+    borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: Colors.surface,
   },
-  backgroundImage: {
-    flex: 1,
-  },
-  backgroundVeil: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  backgroundGlow: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  atmosphereLayer: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  atmosphereOrb: {
-    position: 'absolute',
-    borderRadius: 999,
-    backgroundColor: 'rgba(230, 200, 130, 0.16)',
-  },
-  atmosphereOrbTop: {
-    width: 380,
-    height: 380,
-    top: -160,
-    right: -110,
-  },
-  atmosphereOrbBottom: {
-    width: 400,
-    height: 400,
-    bottom: -200,
-    left: -140,
-    backgroundColor: 'rgba(82, 160, 122, 0.24)',
-  },
-  container: {
-    flex: 1,
-  },
-  contentContainer: {
-    flexGrow: 1,
-  },
-  inner: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingHorizontal: 18,
-    paddingBottom: 32,
-    paddingTop: 72,
-  },
-  settingRow: {
-    width: '100%',
-    marginTop: 4,
-    marginBottom: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#D6E1DB',
-    backgroundColor: '#EEF4F0',
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  settingRowNight: {
-    borderColor: 'rgba(255,255,255,0.14)',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  settingTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: Colors.textPrimary,
-  },
-  settingSub: {
-    marginTop: 3,
-    fontSize: 12,
-    lineHeight: 16,
-    color: Colors.textSubtle,
-  },
-  title: {
-    fontSize: 40,
-    lineHeight: 48,
-    fontWeight: '800',
-    fontFamily: 'serif',
-    letterSpacing: 1.2,
-    color: '#F5E8C4',
-    marginBottom: 4,
-    textShadowColor: 'rgba(0,0,0,0.55)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 10,
-  },
-  titleArabic: {
-    fontSize: 18,
-    fontFamily: 'serif',
-    color: '#D4A853',
-    letterSpacing: 1.5,
-    marginBottom: 10,
-    textShadowColor: 'rgba(0,0,0,0.4)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  titleDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '60%',
-    marginBottom: 18,
-    gap: 8,
-  },
-  titleDividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: 'rgba(212,168,84,0.45)',
-  },
-  titleDividerStar: {
-    fontSize: 10,
-    color: '#D4A853',
-    opacity: 0.9,
-  },
-  downloadCard: {
-    width: '100%',
-    borderWidth: 1,
-    borderColor: 'rgba(212,172,90,0.35)',
-    backgroundColor: 'rgba(20,51,39,0.74)',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 10,
-    marginBottom: 14,
-    gap: 6,
-  },
-  downloadBtn: {
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#D4A848',
-    backgroundColor: 'rgba(196,148,46,0.92)',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-  },
-  downloadBtnBusy: {
-    opacity: 0.7,
-  },
-  downloadBtnText: {
-    color: '#170F02',
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '800',
-    letterSpacing: 0.2,
-  },
-  downloadSubText: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: '#9BBCAB',
-    textAlign: 'center',
-  },
-  progressWrap: {
-    marginTop: 2,
-    gap: 4,
-  },
-  progressTrack: {
-    width: '100%',
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: 'rgba(124,166,143,0.32)',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 999,
-    backgroundColor: '#D4A848',
-  },
-  progressLabel: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '700',
-    color: '#E6D49F',
-    textAlign: 'right',
-  },
-  sectionTitle: {
-    marginTop: 2,
-    marginBottom: 14,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    color: '#D6E7DD',
-  },
-  layoutChoiceWrap: {
-    width: '100%',
-    gap: 14,
-    marginBottom: 8,
-  },
-  layoutChoice: {
-    borderWidth: 1,
-    borderColor: 'rgba(212,172,90,0.55)',
-    backgroundColor: 'rgba(24,57,42,0.72)',
-    borderRadius: 18,
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-  },
-  layoutChoiceTitle: {
-    fontSize: 21,
-    lineHeight: 28,
-    fontWeight: '800',
-    fontFamily: 'serif',
-    color: '#F2E3B0',
-    letterSpacing: 0.4,
-    textShadowColor: 'rgba(0,0,0,0.3)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-  layoutChoiceSub: {
-    marginTop: 5,
-    fontSize: 13,
-    color: '#94BCA5',
-    lineHeight: 18,
-    letterSpacing: 0.2,
-  },
-  backBtn: {
-    borderWidth: 1,
-    borderColor: 'rgba(212,172,90,0.65)',
-    backgroundColor: 'rgba(27,62,46,0.60)',
-    borderRadius: 999,
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    marginBottom: 14,
-  },
-  backBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#E8D9AA',
-    letterSpacing: 0.3,
-  },
-  juzGroupsWrap: {
-    width: '100%',
-    gap: 10,
-    marginBottom: 8,
-  },
-  juzGroup: {
-    borderWidth: 1,
-    borderColor: 'rgba(212,172,90,0.28)',
-    backgroundColor: 'rgba(22,51,39,0.70)',
-    borderRadius: 16,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-  },
-  juzHeaderBtn: {
-    borderRadius: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-    width: '100%',
-    backgroundColor: 'rgba(32,70,53,0.78)',
-    borderWidth: 1,
-    borderColor: 'rgba(212,172,90,0.22)',
-  },
-  juzHeaderBtnActive: {
-    backgroundColor: '#C4942E',
-    borderColor: '#D4A848',
-  },
-  juzTitle: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '700',
-    color: '#F4EBD3',
-    letterSpacing: 0.6,
-    textAlign: 'center',
-  },
-  juzTitleActive: {
-    color: '#150E02',
-  },
-  juzSub: {
-    marginTop: 3,
-    fontSize: 12,
-    lineHeight: 16,
-    color: '#C4DED0',
-    letterSpacing: 0.2,
-    textAlign: 'center',
-  },
-  juzRangeSub: {
-    marginTop: 3,
-    fontSize: 10,
-    lineHeight: 12,
-    color: '#60756A',
-    textAlign: 'center',
-  },
-  expandHint: {
-    marginTop: 4,
-    fontSize: 10,
-    color: '#60756A',
-  },
-  optionsWrap: {
-    paddingHorizontal: 4,
-    paddingTop: 10,
-    gap: 9,
-  },
-  optionGroupLabel: {
-    fontSize: 11,
-    lineHeight: 16,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: '#C4A860',
-  },
-  chipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  quarterRowsWrap: {
-    width: '100%',
-    gap: 8,
-  },
-  quarterRow: {
-    flexDirection: 'row',
-    flexWrap: 'nowrap',
-    gap: 8,
-  },
-  quarterChip: {
-    borderWidth: 1,
-    borderColor: 'rgba(212,172,90,0.50)',
-    backgroundColor: 'rgba(27,68,50,0.82)',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    flex: 1,
-    alignItems: 'center',
-  },
-  quarterChipActive: {
-    backgroundColor: '#C4942E',
-    borderColor: '#D4A848',
-  },
-  quarterChipText: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: '600',
-    color: '#F1EBDD',
-    letterSpacing: 0.1,
-    textAlign: 'center',
-    width: '100%',
-  },
-  quarterChipTextActive: {
-    color: '#100800',
-  },
-  surahChip: {
-    borderWidth: 1,
-    borderColor: 'rgba(156,190,169,0.44)',
-    backgroundColor: 'rgba(24,59,45,0.80)',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  surahChipActive: {
-    backgroundColor: '#C4942E',
-    borderColor: '#D4A848',
-  },
-  surahChipText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '700',
-    color: '#E1EEE6',
-    letterSpacing: 0.15,
-  },
-  surahChipTextActive: {
-    color: '#100800',
-  },
-  sub: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#C2DACB',
-    marginTop: 4,
-    letterSpacing: 0.3,
-  },
-  updatedLabel: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: 'rgba(210,226,216,0.72)',
-    marginTop: 16,
-    letterSpacing: 0.3,
-  },
+  mushafTitle: { fontFamily: Fonts.semibold, color: Colors.textPrimary, fontSize: 18, lineHeight: 25 },
+  chosen: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  change: { minHeight: 44, width: 92, justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: Colors.surface },
+  changeText: { fontFamily: Fonts.semibold, color: Colors.forest, fontSize: 15, lineHeight: 20, textAlign: 'center' },
+  segments: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: Radius.md, backgroundColor: Colors.band },
+  segmentsNight: { backgroundColor: Night.surface },
+  segment: { flex: 1, minHeight: 44, justifyContent: 'center', borderRadius: Radius.sm },
+  segmentOn: { backgroundColor: Colors.forest },
+  segmentText: { fontFamily: Fonts.semibold, color: Colors.textPrimary, fontSize: 15.5, lineHeight: 21, textAlign: 'center' },
+  segmentTextOn: { color: '#ffffff' },
+  list: { borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface, overflow: 'hidden' },
+  line: { borderTopWidth: 1, borderTopColor: Colors.border },
+  lineNight: { borderTopColor: Night.borderStrong },
+  mark: { backgroundColor: Colors.goldSoft },
+  markNight: { backgroundColor: '#e6c67f24' },
+  row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14 },
+  rowTitle: { fontFamily: Fonts.semibold, color: Colors.textPrimary, fontSize: 16.5, lineHeight: 23 },
+  number: { fontFamily: Fonts.medium, width: 32, color: Colors.goldInk, fontSize: 15, lineHeight: 21, fontVariant: ['lining-nums', 'tabular-nums'] },
+  pages: { width: 56, color: Colors.textSecondary, fontSize: 14.5, lineHeight: 20, textAlign: 'right', fontVariant: ['lining-nums', 'tabular-nums'] },
+  juz: { flexDirection: 'row', alignItems: 'stretch' },
+  juzOpen: { flex: 1, paddingLeft: 14, paddingVertical: 10 },
+  expand: { width: 56, alignItems: 'center', justifyContent: 'center' },
+  inside: { gap: 8, paddingHorizontal: 14, paddingBottom: 16 },
+  label: { fontFamily: Fonts.medium, color: Colors.textSecondary, fontSize: 14, lineHeight: 19, marginTop: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: '#ffffff' },
+  chipNight: { backgroundColor: Night.surface, borderColor: Night.borderStrong },
+  chipOn: { backgroundColor: Colors.forest, borderColor: Colors.forest },
+  chipText: { fontFamily: Fonts.medium, color: Colors.textPrimary, fontSize: 15, lineHeight: 20 },
+  chipTextOn: { color: '#ffffff' },
+  quarter: { flexBasis: '45%', flexGrow: 1 },
+  download: { gap: 6, marginTop: 10, paddingTop: 18, borderTopWidth: 1, borderTopColor: Colors.border },
+  downloadNight: { borderTopColor: Night.border },
+  track: { height: 6, marginTop: 4, borderRadius: 3, overflow: 'hidden', backgroundColor: Colors.border },
+  trackNight: { backgroundColor: Night.borderStrong },
+  trackFill: { height: 6, borderRadius: 3, backgroundColor: Colors.gold },
+  downloadButton: { minHeight: 50, justifyContent: 'center', marginTop: 8, paddingHorizontal: 12, borderRadius: Radius.md, backgroundColor: Colors.goldButton },
+  downloadText: { fontFamily: Fonts.semibold, color: Colors.goldButtonText, fontSize: 16, lineHeight: 22, textAlign: 'center' },
 });

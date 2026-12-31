@@ -260,13 +260,13 @@ export const KNOWN_DHUHR_GROUPS: Record<string, { icon: string; color: string; b
 
 // Fallback colors for After Dhuhr cards
 export const DEFAULT_COLORS_DHUHR = [
-  '#0A5C9E',
-  '#4FE948',
-  '#3949AB',
-  '#00695C',
-  '#E65100',
-  '#6A1B9A',
-  '#B8860B',
+  '#1f6852',
+  '#9ad3bb',
+  '#1f6852',
+  '#17413a',
+  '#a8782a',
+  '#437064',
+  '#a57c28',
 ];
 
 // Optional card visuals for known After Jumu'ah groups
@@ -313,69 +313,69 @@ export const KNOWN_ISHA_GROUPS: Record<
 
 // Fallback colors for Before Fajr cards
 export const DEFAULT_COLORS_BEFORE_FAJR = [
-  '#3949AB',
-  '#4FE948',
-  '#6A1B9A',
-  '#1565C0',
-  '#E65100',
-  '#B8860B',
-  '#00695C',
+  '#1f6852',
+  '#9ad3bb',
+  '#437064',
+  '#1f6852',
+  '#a8782a',
+  '#a57c28',
+  '#17413a',
 ];
 
 
 // Fallback colors for After Fajr cards without KNOWN_FAJR_GROUPS metadata
 export const DEFAULT_COLORS = [
-  '#4FE948',
-  '#3949AB',
-  '#00695C',
-  '#E65100',
-  '#1565C0',
-  '#6A1B9A',
-  '#B8860B',
+  '#9ad3bb',
+  '#1f6852',
+  '#17413a',
+  '#a8782a',
+  '#1f6852',
+  '#437064',
+  '#a57c28',
 ];
 
 
 // Fallback colors for After Jumu'ah cards
 export const DEFAULT_COLORS_JUMUAH = [
-  '#B8860B',
-  '#4FE948',
-  '#3949AB',
-  '#E65100',
-  '#6A1B9A',
-  '#1565C0',
-  '#00695C',
+  '#a57c28',
+  '#9ad3bb',
+  '#1f6852',
+  '#a8782a',
+  '#437064',
+  '#1f6852',
+  '#17413a',
 ];
 
 // Fallback colors for After Asr cards
 export const DEFAULT_COLORS_ASR = [
-  '#E65100',
-  '#1565C0',
-  '#6A1B9A',
-  '#4FE948',
-  '#3949AB',
-  '#B8860B',
-  '#00695C',
+  '#a8782a',
+  '#1f6852',
+  '#437064',
+  '#9ad3bb',
+  '#1f6852',
+  '#a57c28',
+  '#17413a',
 ];
 
 // Fallback colors for After Maghrib cards
 export const DEFAULT_COLORS_MAGHRIB = [
-  '#6A1B9A',
-  '#AD1457',
-  '#1565C0',
-  '#4FE948',
-  '#E65100',
-  '#3949AB',
-  '#B8860B',
+  '#437064',
+  '#4f8f78',
+  '#1f6852',
+  '#9ad3bb',
+  '#a8782a',
+  '#1f6852',
+  '#a57c28',
 ];
 
 // Fallback colors for After Isha cards
 export const DEFAULT_COLORS_ISHA = [
-  '#1565C0',
-  '#3949AB',
-  '#6A1B9A',
-  '#4FE948',
-  '#00695C',
-  '#AD1457',
-  '#B8860B',
+  '#1f6852',
+  '#1f6852',
+  '#437064',
+  '#9ad3bb',
+  '#17413a',
+  '#4f8f78',
+  '#a57c28',
 ];
 

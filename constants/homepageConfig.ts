@@ -41,6 +41,7 @@ export const HOMEPAGE = {
     emerald: '#17413a', // timetable, active menu item, chosen amounts
     jumuahGreen: '#12352f', // Friday pop-up
     gold: '#e6c67f', // the main donate buttons
+    goldDeep: '#a57c28', // gold line icons on ivory
     goldLight: '#f3dba0', // donation amounts and notices on dark green
     goldText: '#15291f', // text on gold
     ivory: '#f6f1e3', // band behind the current prayer
@@ -225,11 +226,11 @@ export const HOMEPAGE = {
 
   /** The donation pop-up. */
   popup: {
-    title: 'Help Build Our Masjid',
+    title: 'Help build our masjid',
     message: 'Your Ṣadaqah today could become a source of reward for generations to come.',
     picture: require('@/assets/images/home/project-rebuild.webp') as ImageSourcePropType,
-    donateLabel: 'Donate Now',
-    dismissLabel: 'Maybe Later',
+    donateLabel: 'Donate now',
+    dismissLabel: 'Maybe later',
     /** One-off amounts to show, in this order. Any that Stripe has no price for stay hidden. */
     amounts: [5, 10, 20],
     /** One-off amount picked when the pop-up opens. A monthly gift is never picked for anyone. */
@@ -265,7 +266,7 @@ export const HOMEPAGE = {
     choose: 'Choose your monthly gift',
     /** Stripe cannot take a custom monthly amount, so this opens the one-off choice. */
     otherLabel: 'Give another amount once',
-    buttonLabel: 'Start Monthly Giving',
+    buttonLabel: 'Start monthly giving',
     picture: require('@/assets/images/home/project-rebuild.webp') as ImageSourcePropType,
   },
 

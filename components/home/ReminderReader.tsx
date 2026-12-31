@@ -135,12 +135,12 @@ export function ReminderReader({ open, verse, hadith, nightMode, onClose }: Prop
       secondaryText={!open ? '' : isHadith ? hadith?.arabic ?? '' : verse?.arabic ?? ''}
       showUrduToggle={open !== null}
       onRequestUrduText={open ? requestUrdu : undefined}
-      footerActionLabel={isHadith ? 'Open full Hadith' : undefined}
+      footerActionLabel={isHadith ? 'Open Adhkaar & Duas' : undefined}
       onFooterAction={open ? () => {
         onClose();
         router.push(isHadith ? '/(tabs)/duas' : '/(tabs)/quran');
       } : undefined}
-      secondaryFooterActionLabel={open === 'verse' ? 'Tafsir' : undefined}
+      secondaryFooterActionLabel={open === 'verse' ? 'Read the tafsir' : undefined}
       onSecondaryFooterAction={open === 'verse' ? openTafsir : undefined}
       onClose={onClose}
       nightMode={nightMode}

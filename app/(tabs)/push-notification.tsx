@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Linking, Modal, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Text } from '@/components/ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -7,7 +9,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Night, Radius } from '@/constants/theme';
 import {
   DEFAULT_NOTIFICATION_LANGUAGE_PREFERENCE,
   DEFAULT_SIMPLE_URDU_MODE,
@@ -179,13 +181,13 @@ export default function PushNotificationScreen() {
     () =>
       darkMode
         ? {
-            bg: '#0A0F1E',
-            card: '#121929',
-            border: '#1E2D47',
-            text: '#EEF3FC',
-            sub: '#93B4D8',
-            accent: '#69A8FF',
-            badge: '#1A2640',
+            bg: Night.bg,
+            card: Night.surfaceAlt,
+            border: Night.borderStrong,
+            text: Night.text,
+            sub: Night.textSub,
+            accent: Night.accent,
+            badge: Night.surface,
           }
         : {
             bg: Colors.background,
@@ -194,7 +196,7 @@ export default function PushNotificationScreen() {
             text: Colors.textPrimary,
             sub: Colors.textSecondary,
             accent: Colors.primary,
-            badge: '#EDF5FF',
+            badge: '#ffffff',
           },
     [darkMode],
   );
@@ -344,7 +346,8 @@ export default function PushNotificationScreen() {
   }));
 
   return (
-    <View style={[styles.container, { backgroundColor: palette.bg, paddingTop: insets.top + 8 }]}> 
+    <View style={[styles.container, { backgroundColor: palette.bg, paddingTop: insets.top }]}>
+      <ScreenHeader night={darkMode} title="Message from the masjid" />
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -352,36 +355,23 @@ export default function PushNotificationScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: palette.text }]}>Notification</Text>
-          <Text style={[styles.subtitle, { color: palette.sub }]}>Full message view from your latest push tap.</Text>
-        </View>
-
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}> 
-          <View style={styles.cardHeader}>
-            <MaterialIcons name="notifications-active" size={18} color={palette.accent} />
-            <Text style={[styles.cardTitle, { color: palette.text }]}>Message details</Text>
-          </View>
-
           {!message ? (
-            <Text style={[styles.empty, { color: palette.sub }]}>No push message found yet. Tap a notification to open it here.</Text>
+            <Text style={[styles.empty, { color: palette.sub }]}>When you tap a notification from the masjid, the full message opens here.</Text>
           ) : (
             <>
               <View style={styles.section}>
-                <Text style={[styles.label, { color: palette.sub }]}>Title</Text>
                 {!titleContent.english && !titleContent.urdu ? (
                   <Text style={[styles.englishText, { color: palette.text }]}>No title</Text>
                 ) : (
                   <View style={styles.languageBlocksWrap}>
                     {titleContent.english ? (
-                      <View style={[styles.languageBlock, { borderColor: palette.border, backgroundColor: palette.badge }]}>
-                        <Text style={[styles.languageBlockLabel, { color: palette.sub }]}>English</Text>
-                        <Text style={[styles.englishText, { color: palette.text }]} selectable>{titleContent.english}</Text>
+                      <View style={styles.languageBlock}>
+                        <Text style={[styles.englishTitle, { color: palette.text }]} selectable>{titleContent.english}</Text>
                       </View>
                     ) : null}
                     {titleContent.urdu ? (
-                      <View style={[styles.languageBlock, { borderColor: palette.border, backgroundColor: palette.badge }]}>
-                        <Text style={[styles.languageBlockLabel, { color: palette.sub }]}>اردو</Text>
+                      <View style={styles.languageBlock}>
                         <Text style={[styles.urduText, { color: palette.text }]} selectable>{titleContent.urdu}</Text>
                       </View>
                     ) : null}
@@ -392,35 +382,26 @@ export default function PushNotificationScreen() {
               <View style={[styles.divider, { backgroundColor: palette.border }]} />
 
               <View style={styles.section}>
-                <Text style={[styles.label, { color: palette.sub }]}>Message</Text>
                 {!bodyContent.english && !bodyContent.urdu ? (
                   <Text style={[styles.englishText, { color: palette.text }]}>No message body</Text>
                 ) : (
-                  <ScrollView
-                    style={styles.messageScroll}
-                    contentContainerStyle={styles.messageScrollContent}
-                    nestedScrollEnabled
-                    showsVerticalScrollIndicator
-                  >
+                  <View style={styles.messageScrollContent}>
                     {bodyContent.english ? (
-                      <View style={[styles.languageBlock, { borderColor: palette.border, backgroundColor: palette.badge }]}>
-                        <Text style={[styles.languageBlockLabel, { color: palette.sub }]}>English</Text>
+                      <View style={styles.languageBlock}>
                         <Text style={[styles.englishText, { color: palette.text }]} selectable>{bodyContent.english}</Text>
                       </View>
                     ) : null}
                     {bodyContent.urdu ? (
-                      <View style={[styles.languageBlock, { borderColor: palette.border, backgroundColor: palette.badge }]}>
-                        <Text style={[styles.languageBlockLabel, { color: palette.sub }]}>اردو</Text>
+                      <View style={styles.languageBlock}>
                         <Text style={[styles.urduText, { color: palette.text }]} selectable>{bodyContent.urdu}</Text>
                       </View>
                     ) : null}
-                  </ScrollView>
+                  </View>
                 )}
               </View>
 
               {message.imageUrl ? (
                 <View style={styles.section}>
-                  <Text style={[styles.label, { color: palette.sub }]}>Image</Text>
                   <TouchableOpacity
                     activeOpacity={0.85}
                     style={[styles.imagePreviewWrap, { borderColor: palette.border, backgroundColor: palette.badge }]}
@@ -429,12 +410,12 @@ export default function PushNotificationScreen() {
                     <Image
                       source={{ uri: message.imageUrl }}
                       style={styles.imagePreview}
-                      contentFit="cover"
+                      contentFit="contain"
                       transition={120}
                     />
                     <View style={styles.imagePreviewOverlay}>
-                      <MaterialIcons name="zoom-in" size={16} color="#FFFFFF" />
-                      <Text style={styles.imagePreviewOverlayText}>Tap to open and zoom</Text>
+                      <MaterialIcons name="zoom-in" size={16} color="#ffffff" />
+                      <Text style={styles.imagePreviewOverlayText}>Tap to enlarge</Text>
                     </View>
                   </TouchableOpacity>
                 </View>
@@ -449,7 +430,7 @@ export default function PushNotificationScreen() {
                   }}
                 >
                   <MaterialIcons name="open-in-new" size={16} color={palette.text} />
-                  <Text style={[styles.linkButtonText, { color: palette.text }]}>Open link - لنک کھولیں</Text>
+                  <Text style={[styles.linkButtonText, { color: palette.text }]}>Open link</Text>
                 </TouchableOpacity>
               ) : null}
 
@@ -488,7 +469,7 @@ export default function PushNotificationScreen() {
             <View style={styles.viewerHeader}>
               <Text numberOfLines={2} style={styles.viewerTitle}>Image preview</Text>
               <TouchableOpacity style={styles.viewerCloseBtn} onPress={closeImageViewer} activeOpacity={0.8}>
-                <MaterialIcons name="close" size={22} color="#FFFFFF" />
+                <MaterialIcons name="close" size={22} color="#ffffff" />
               </TouchableOpacity>
             </View>
 
@@ -521,13 +502,13 @@ export default function PushNotificationScreen() {
             <Text style={styles.viewerHint}>Pinch to zoom, drag to pan, and double-tap to reset.</Text>
             <View style={styles.viewerControls}>
               <TouchableOpacity style={styles.viewerControlBtn} onPress={() => applyViewerScale(imageSavedZoomScale.value - 0.35)} activeOpacity={0.8}>
-                <MaterialIcons name="remove" size={22} color="#E8F0FF" />
+                <MaterialIcons name="remove" size={22} color="#f5f3ec" />
               </TouchableOpacity>
               <TouchableOpacity style={[styles.viewerControlBtn, styles.viewerControlBtnPrimary]} onPress={resetImageTransform} activeOpacity={0.8}>
-                <MaterialIcons name="center-focus-weak" size={18} color="#FFFFFF" />
+                <MaterialIcons name="center-focus-weak" size={18} color="#ffffff" />
               </TouchableOpacity>
               <TouchableOpacity style={styles.viewerControlBtn} onPress={() => applyViewerScale(imageSavedZoomScale.value + 0.35)} activeOpacity={0.8}>
-                <MaterialIcons name="add" size={22} color="#E8F0FF" />
+                <MaterialIcons name="add" size={22} color="#f5f3ec" />
               </TouchableOpacity>
             </View>
           </View>
@@ -541,88 +522,35 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  content: {
-    paddingHorizontal: Spacing.md,
-    gap: 12,
-  },
-  header: {
-    marginBottom: 2,
-    gap: 4,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: 0.2,
-  },
-  subtitle: {
-    fontSize: 13,
-    fontWeight: '500',
-    lineHeight: 18,
-  },
+  content: { gap: 12, paddingHorizontal: 16, paddingTop: 16 },
   card: {
     borderWidth: 1,
     borderRadius: Radius.lg,
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 12,
-    gap: 10,
+    padding: 16,
+    gap: 14,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingBottom: 2,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  empty: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: '600',
-  },
+  empty: { fontSize: 16, lineHeight: 23 },
   section: {
     gap: 4,
   },
   languageBlocksWrap: {
     gap: 8,
   },
-  messageScroll: {
-    maxHeight: 320,
-  },
   messageScrollContent: {
     gap: 8,
   },
-  languageBlock: {
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 4,
-  },
-  languageBlockLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  label: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
+  languageBlock: { gap: 4 },
+  englishTitle: { fontFamily: Fonts.heading, fontSize: 23, lineHeight: 32 },
   englishText: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '700',
+    fontSize: 16.5,
+    lineHeight: 25,
   },
   urduText: {
-    fontSize: 16,
-    lineHeight: 28,
+    fontSize: 19,
+    lineHeight: 42,
     textAlign: 'right',
-    fontFamily: 'System',
+    writingDirection: 'rtl',
+    fontFamily: 'UrduNastaliq',
   },
   divider: {
     height: 1,
@@ -632,7 +560,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     borderWidth: 1,
     borderRadius: Radius.md,
-    minHeight: 42,
+    minHeight: 44,
     paddingHorizontal: 10,
     paddingVertical: 8,
     flexDirection: 'row',
@@ -640,8 +568,8 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   linkButtonText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 14.5,
+    fontWeight: '600',
   },
   linkListWrap: {
     gap: 6,
@@ -649,7 +577,7 @@ const styles = StyleSheet.create({
   linkRow: {
     borderWidth: 1,
     borderRadius: Radius.md,
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: 10,
     paddingVertical: 7,
     flexDirection: 'row',
@@ -658,7 +586,7 @@ const styles = StyleSheet.create({
   },
   linkRowText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
   },
   imagePreviewWrap: {
@@ -679,20 +607,20 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: 'rgba(2, 10, 24, 0.72)',
+    borderRadius: Radius.md,
+    backgroundColor: 'rgba(0,0,0,0.72)',
   },
   imagePreviewOverlayText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '600',
   },
   viewerRoot: {
     flex: 1,
   },
   viewerBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(4, 8, 18, 0.96)',
+    backgroundColor: 'rgba(0,0,0,0.96)',
     paddingTop: 48,
     paddingBottom: 26,
     paddingHorizontal: 12,
@@ -708,16 +636,16 @@ const styles = StyleSheet.create({
     minHeight: 46,
   },
   viewerTitle: {
-    color: '#F6FAFF',
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 21,
     flex: 1,
   },
   viewerCloseBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.15)',
@@ -736,12 +664,12 @@ const styles = StyleSheet.create({
   },
   viewerImageFrame: {
     borderRadius: Radius.md,
-    backgroundColor: '#0F1A2D',
+    backgroundColor: '#12201b',
     overflow: 'hidden',
   },
   viewerHint: {
-    color: '#BFD0E8',
-    fontSize: 12,
+    color: '#dcd8ca',
+    fontSize: 13.5,
     textAlign: 'center',
   },
   viewerControls: {
@@ -762,7 +690,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.22)',
   },
   viewerControlBtnPrimary: {
-    backgroundColor: 'rgba(106,174,255,0.34)',
-    borderColor: 'rgba(106,174,255,0.65)',
+    backgroundColor: 'rgba(154,211,187,0.34)',
+    borderColor: 'rgba(154,211,187,0.65)',
   },
 });

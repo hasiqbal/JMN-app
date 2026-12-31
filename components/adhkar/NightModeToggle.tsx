@@ -3,9 +3,10 @@
  * Switch-style Day/Night toggle used in headers.
  */
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
+import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Colors } from '@/constants/theme';
+import { Colors, Radius } from '@/constants/theme';
 
 interface Props {
   nightMode: boolean;
@@ -46,7 +47,7 @@ export function NightModeToggle({ nightMode, onToggle, size = 'md' }: Props) {
           <MaterialIcons
             name={nightMode ? 'nights-stay' : 'wb-sunny'}
             size={isSm ? 11 : 13}
-            color={nightMode ? '#C0D8FF' : '#8A6A08'}
+            color={nightMode ? '#ebe7d9' : '#85601a'}
           />
         </View>
       </View>
@@ -71,7 +72,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: Radius.md,
     borderWidth: 1,
   },
   containerSm: {
@@ -80,26 +81,25 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   containerNight: {
-    backgroundColor: '#0D1E3C',
-    borderColor: '#2A4A7A',
+    backgroundColor: '#1a2b25',
+    borderColor: '#1f6852',
   },
   containerDay: {
     backgroundColor: Colors.primarySoft,
     borderColor: Colors.border,
   },
   sideLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    fontSize: 13,
+    fontWeight: '600',
   },
   sideLabelSm: {
-    fontSize: 9,
+    fontSize: 12.5,
   },
   sideLabelActiveDay: {
-    color: '#1D4D2A',
+    color: '#17413a',
   },
   sideLabelActiveNight: {
-    color: '#C0D8FF',
+    color: '#ebe7d9',
   },
   sideLabelInactive: {
     color: Colors.textSubtle,
@@ -118,13 +118,13 @@ const styles = StyleSheet.create({
     height: 18,
   },
   trackDay: {
-    backgroundColor: '#FFF7D6',
-    borderColor: '#E8D8A2',
+    backgroundColor: '#f0ecdf',
+    borderColor: '#f3dba0',
     alignItems: 'flex-start',
   },
   trackNight: {
-    backgroundColor: '#13294E',
-    borderColor: '#35558B',
+    backgroundColor: '#12352f',
+    borderColor: '#1f6852',
     alignItems: 'flex-end',
   },
   thumb: {
@@ -140,9 +140,9 @@ const styles = StyleSheet.create({
     borderRadius: 7,
   },
   thumbDay: {
-    backgroundColor: '#FFF1B3',
+    backgroundColor: '#f3e7c4',
   },
   thumbNight: {
-    backgroundColor: '#0D1E3C',
+    backgroundColor: '#1a2b25',
   },
 });

@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, useWindowDimensions, type NativeSyntheticEvent, type TextLayoutEventData } from 'react-native';
-import { Radius } from '@/constants/theme';
+import { View, StyleSheet, useWindowDimensions, type NativeSyntheticEvent, type TextLayoutEventData } from 'react-native';
+import { Text } from '@/components/ui/Text';
+import { Fonts, Radius } from '@/constants/theme';
 import { GuideType, pickPalette } from './palette';
 import { shouldRenderAutoTransliteration, transliterationFromText } from './arabic';
 import type { RecitationBlockData } from '@/howtoguides/types';
@@ -91,27 +92,9 @@ export function RecitationBlock({
   const { width: viewportWidth } = useWindowDimensions();
   const P = pickPalette(nightMode);
   const pilotMode = learningMode === 'salah-pilot';
-  const blockTone = pilotMode
-    ? {
-      backgroundColor: nightMode ? '#0D1A2E' : '#F7FBF8',
-      borderColor: nightMode ? '#2B476A' : '#C8DDCD',
-    }
-    : { backgroundColor: P.surface, borderColor: P.border };
-  const labelTone = pilotMode
-    ? { color: nightMode ? '#9CCBFF' : '#2F6B50' }
-    : { color: P.textMuted };
-  const translitTone = pilotMode
-    ? {
-      backgroundColor: nightMode ? '#11243C' : '#EDF5EF',
-      borderTopColor: nightMode ? '#2B476A' : '#C8DDCD',
-    }
-    : { backgroundColor: P.surfaceAlt, borderTopColor: P.border };
-  const footerBadgeTone = pilotMode
-    ? {
-      borderColor: nightMode ? '#35587D' : '#BFD4C3',
-      backgroundColor: nightMode ? '#152A45' : '#EAF4ED',
-    }
-    : { borderColor: P.border, backgroundColor: P.surfaceAlt };
+  const blockTone = { backgroundColor: P.surface, borderColor: P.border };
+  const labelTone = { color: P.accent };
+  const translitTone = { borderTopColor: P.border };
 
   // If manual transliteration wasn't provided, synthesize one from the Arabic.
   const effectiveTranslit =
@@ -155,7 +138,7 @@ export function RecitationBlock({
   }, [arabic, denseLayout, pilotMode]);
 
   const baseArabicFontSize = GuideType.arabicSize + (pilotMode ? 2 : 0) + (denseLayout ? -2 : 0);
-  const baseArabicLineHeight = GuideType.arabicLineHeight + (pilotMode ? 4 : 0) + (denseLayout ? -6 : 0);
+  const baseArabicLineHeight = GuideType.arabicLineHeight + (pilotMode ? 4 : 0) + (denseLayout ? -4 : 0);
   const minArabicFontSize = getArabicMinFontSize(viewportWidth, denseLayout);
   const maxAllowedShrink = Math.max(baseArabicFontSize - minArabicFontSize, 0);
 
@@ -168,10 +151,8 @@ export function RecitationBlock({
       const fontSize = baseArabicFontSize - effectiveShrink;
       return {
         fontSize,
-        lineHeight: Math.max(
-          baseArabicLineHeight - (effectiveShrink * 2),
-          fontSize + 7,
-        ),
+        // The marks above and below the letters need about twice the letter height.
+        lineHeight: baseArabicLineHeight - effectiveShrink * 2,
       };
     },
     [arabicLineShrink, baseArabicFontSize, baseArabicLineHeight, maxAllowedShrink],
@@ -196,18 +177,15 @@ export function RecitationBlock({
     <View
       style={[
         styles.block,
-        pilotMode && styles.blockPilot,
         blockTone,
       ]}
     >
       {/* 1. Label */}
       <View style={[
         styles.labelWrap,
-        pilotMode && styles.labelWrapPilot,
-        denseLayout && styles.labelWrapDense,
         { borderBottomColor: blockTone.borderColor },
       ]}>
-        <Text style={[styles.label, labelTone]}>{resolvedLabel.toUpperCase()}</Text>
+        <Text style={[styles.label, labelTone]}>{resolvedLabel}</Text>
       </View>
 
       {/* 2. Intro prose (if any) */}
@@ -220,7 +198,6 @@ export function RecitationBlock({
       {/* 3. Arabic — the honored center */}
       <View style={[
         styles.arabicZone,
-        pilotMode && styles.arabicZonePilot,
         denseLayout && styles.arabicZoneDense,
         { backgroundColor: blockTone.backgroundColor },
       ]}>
@@ -246,8 +223,6 @@ export function RecitationBlock({
         <View
           style={[
             styles.translitZone,
-            denseLayout && styles.translitZoneDense,
-            translitVeryLong && styles.translitZoneLong,
             translitTone,
           ]}
         >
@@ -256,7 +231,6 @@ export function RecitationBlock({
               key={`tl-${idx}`}
               style={[
                 styles.translitText,
-                denseLayout && styles.translitTextDense,
                 translitVeryLong && styles.translitTextLong,
                 { color: P.textSub },
               ]}
@@ -269,10 +243,10 @@ export function RecitationBlock({
 
       {/* 5. Meaning */}
       {displayMeaning && displayMeaning.length > 0 ? (
-        <View style={[styles.meaningZone, denseLayout && styles.meaningZoneDense, { borderTopColor: blockTone.borderColor }]}> 
-          <Text style={[styles.meaningLabel, pilotMode && styles.meaningLabelPilot, labelTone]}>MEANING</Text>
+        <View style={[styles.meaningZone, { borderTopColor: blockTone.borderColor }]}> 
+          <Text style={[styles.meaningLabel, labelTone]}>Meaning</Text>
           {displayMeaning.map((line, idx) => (
-            <Text key={`mn-${idx}`} style={[styles.meaningText, denseLayout && styles.meaningTextDense, { color: P.text }]}>
+            <Text key={`mn-${idx}`} style={[styles.meaningText, { color: P.text }]}>
               {line}
             </Text>
           ))}
@@ -281,176 +255,32 @@ export function RecitationBlock({
 
       {/* 6. Repeat / source / flag footer */}
       {metadataBadges.length > 0 ? (
-        <View style={[styles.footerZone, pilotMode && styles.footerZonePilot, denseLayout && styles.footerZoneDense, { borderTopColor: blockTone.borderColor }]}> 
-          {metadataBadges.map((badge, index) => (
-            <View key={`badge-${index}`} style={[styles.footerBadge, pilotMode && styles.footerBadgePilot, footerBadgeTone]}> 
-              <Text style={[styles.footerBadgeText, { color: P.textSub }]}>{badge}</Text>
-            </View>
-          ))}
-        </View>
+        <Text style={[styles.footer, { borderTopColor: P.border, color: P.textSub }]}>{metadataBadges.join('\n')}</Text>
       ) : null}
     </View>
   );
 }
 
+const line = { borderTopWidth: StyleSheet.hairlineWidth } as const;
+
 const styles = StyleSheet.create({
-  block: {
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    overflow: 'hidden',
-    alignSelf: 'stretch',
-  },
-  blockPilot: {
-    borderRadius: Radius.sm,
-    marginHorizontal: 0,
-  },
-  labelWrap: {
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  labelWrapPilot: {
-    paddingTop: 12,
-    paddingBottom: 9,
-  },
-  labelWrapDense: {
-    paddingTop: 9,
-    paddingBottom: 7,
-    paddingHorizontal: 12,
-  },
-  label: {
-    fontSize: GuideType.labelSize,
-    fontWeight: '700',
-    letterSpacing: GuideType.labelLetterSpacing,
-  },
-  introZone: {
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  introText: {
-    fontSize: GuideType.bodySize,
-    lineHeight: GuideType.bodyLineHeight,
-  },
-  arabicZone: {
-    paddingHorizontal: 18,
-    paddingVertical: 22,
-    gap: 10,
-  },
-  arabicZonePilot: {
-    paddingVertical: 24,
-    gap: 12,
-  },
-  arabicZoneDense: {
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    gap: 6,
-  },
-  arabicText: {
-    fontFamily: 'IndopakNastaleeq',
-    writingDirection: 'rtl',
-    textAlign: 'center',
-    fontSize: GuideType.arabicSize,
-    lineHeight: GuideType.arabicLineHeight,
-  },
-  arabicTextPilot: {
-    fontSize: GuideType.arabicSize + 2,
-    lineHeight: GuideType.arabicLineHeight + 4,
-  },
-  arabicTextDense: {
-    fontSize: GuideType.arabicSize - 2,
-    lineHeight: GuideType.arabicLineHeight - 6,
-  },
-  translitZone: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    gap: 4,
-  },
-  translitZoneDense: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    gap: 3,
-  },
-  translitZoneLong: {
-    paddingHorizontal: 12,
-  },
-  translitText: {
-    fontSize: GuideType.transliterationSize,
-    lineHeight: GuideType.transliterationLineHeight,
-    fontStyle: 'italic',
-    textAlign: 'center',
-    alignSelf: 'stretch',
-    width: '100%',
-    paddingHorizontal: 2,
-  },
-  translitTextDense: {
-    fontSize: GuideType.transliterationSize - 1.5,
-    lineHeight: GuideType.transliterationLineHeight - 1,
-  },
-  translitTextLong: {
-    lineHeight: GuideType.transliterationLineHeight,
-  },
-  meaningZone: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    gap: 4,
-  },
-  meaningZoneDense: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    gap: 3,
-  },
-  meaningLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-    marginBottom: 2,
-  },
-  meaningLabelPilot: {
-    letterSpacing: 1.3,
-  },
-  meaningText: {
-    fontSize: GuideType.meaningSize,
-    lineHeight: GuideType.meaningLineHeight,
-    textAlign: 'left',
-  },
-  meaningTextDense: {
-    fontSize: GuideType.meaningSize - 0.5,
-    lineHeight: GuideType.meaningLineHeight - 3,
-  },
-  footerZone: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  footerZonePilot: {
-    gap: 7,
-  },
-  footerZoneDense: {
-    paddingVertical: 7,
-    gap: 5,
-  },
-  footerBadge: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  footerBadgePilot: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  footerBadgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
+  block: { alignSelf: 'stretch', borderRadius: Radius.md, borderWidth: 1, overflow: 'hidden' },
+  labelWrap: { paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  label: { fontFamily: Fonts.semibold, fontSize: 15, lineHeight: 22 },
+  introZone: { paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  introText: { fontSize: GuideType.bodySize, lineHeight: GuideType.bodyLineHeight },
+  arabicZone: { gap: 8, paddingHorizontal: 14, paddingVertical: 14 },
+  arabicZoneDense: { gap: 4, paddingVertical: 10 },
+  arabicText: { fontFamily: 'IndopakNastaleeq', writingDirection: 'rtl', textAlign: 'center', fontSize: GuideType.arabicSize, lineHeight: GuideType.arabicLineHeight },
+  arabicTextPilot: { fontSize: GuideType.arabicSize + 2, lineHeight: GuideType.arabicLineHeight + 4 },
+  arabicTextDense: { fontSize: GuideType.arabicSize - 2, lineHeight: GuideType.arabicLineHeight - 4 },
+  translitZone: { ...line, gap: 4, paddingHorizontal: 14, paddingVertical: 12 },
+  translitText: { alignSelf: 'stretch', fontSize: GuideType.transliterationSize, lineHeight: GuideType.transliterationLineHeight, fontStyle: 'italic', textAlign: 'center' },
+  translitTextLong: { textAlign: 'left' },
+  meaningZone: { ...line, gap: 4, paddingHorizontal: 14, paddingVertical: 12 },
+  meaningLabel: { fontFamily: Fonts.semibold, fontSize: 15, lineHeight: 22 },
+  meaningText: { fontSize: GuideType.meaningSize, lineHeight: GuideType.meaningLineHeight },
+  footer: { ...line, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14.5, lineHeight: 22 },
 });
 
 RecitationBlock.displayName = 'RecitationBlock';

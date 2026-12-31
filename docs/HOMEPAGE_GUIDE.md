@@ -64,6 +64,24 @@ payments and fixed monthly ones.
 | Payment journey | `hooks/useDonationFlow.ts`, `components/home/DonationCheckout.tsx` |
 | Return from Stripe | `app/+native-intent.ts` |
 
+## The rest of the app
+
+Every other screen takes its colours, lettering and controls from the same place, so a change here shows everywhere.
+
+| What | Where |
+| --- | --- |
+| Colours (day and night), fonts, corners, spacing, touch size | `constants/theme.ts`, which follows `constants/homepageConfig.ts` |
+| Ordinary text and text boxes | `components/ui/Text.tsx`. Use these, not React Native's. They also draw ﷺ clearly |
+| Title bar and its buttons | `components/ui/ScreenHeader.tsx` |
+| Side-by-side choices and chips | `components/ui/Choice.tsx` |
+| On and off switch | `components/ui/Switch.tsx` |
+| Picture behind words | `components/ui/Photo.tsx` |
+| Calendar page | `components/prayer/MonthlyCalendarSection.tsx`, `components/prayer/CalendarDay.tsx` |
+| Coming Jamaat change, shown when a prayer is tapped | `services/jamaatChanges.ts` |
+| Full verse or hadith | `SacredReadingSheet` in `components/prayer/SacredContentModule.tsx` |
+
+Arabic and Urdu need taller lines than English or their marks are cut off: about twice the letter size for the Indo-Pak font, and 2.1 to 2.2 times for Urdu Nastaliq.
+
 ## Text on Android
 
 Android can measure these fonts slightly narrower than it draws them, and then cuts off the

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import ChevronRight from 'lucide-react-native/dist/esm/icons/chevron-right';
 import { HOMEPAGE, type PagePalette } from '@/constants/homepageConfig';
 import { font, PAGE_MAX_SCALE } from '@/components/home/homeText';

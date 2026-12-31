@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { BackHandler, View, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import ArrowLeft from 'lucide-react-native/dist/esm/icons/arrow-left';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Reanimated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { Colors } from '@/constants/theme';
+import { Colors, Night, Radius } from '@/constants/theme';
 import { useNightMode } from '@/hooks/useNightMode';
 import {
   fetchPageTafsirById,
@@ -25,11 +27,11 @@ import { SURAH_NAMES } from '@/components/stream/streamConfig';
 import { getCachedQuranPageUri } from '@/services/quranPageCacheService';
 
 const NIGHT = {
-  bg: '#0A0F1E',
-  text: '#EEF3FC',
-  textSub: '#93B4D8',
-  panel: '#101829',
-  border: '#1E2D47',
+  bg: Night.bg,
+  text: Night.text,
+  textSub: Night.textSub,
+  panel: Night.surface,
+  border: Night.borderStrong,
 };
 
 const DEFAULT_TRANSLATION_ID_BY_LANG: Record<'en' | 'ur', number> = {
@@ -232,7 +234,7 @@ function buildTafsirParagraphs(text: string, language: ContentLanguage): string[
 export default function QuranReaderScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const { nightMode } = useNightMode();
   const params = useLocalSearchParams();
 
@@ -316,7 +318,7 @@ export default function QuranReaderScreen() {
 
   const [page, setPage] = useState(activeRange.start);
   const N = nightMode ? NIGHT : null;
-  const quranTintOverlay = nightMode ? 'rgba(255, 239, 196, 0.06)' : 'rgba(255, 239, 196, 0.14)';
+  const quranTintOverlay = nightMode ? 'rgba(243,231,196,0.06)' : 'rgba(243,231,196,0.14)';
   const mushafTotalPages = useMemo(() => getMushafTotalPages(mushaf), [mushaf]);
   const apiPageNumber = page + 1;
   const displayOffset = mushaf === '16line' ? 1 : 0;
@@ -327,7 +329,6 @@ export default function QuranReaderScreen() {
   const [showContentPanel, setShowContentPanel] = useState(false);
   const [contentMode, setContentMode] = useState<ContentMode>('translation');
   const [contentLang, setContentLang] = useState<ContentLanguage>('en');
-  const [toggleLabelLang, setToggleLabelLang] = useState<ContentLanguage>('en');
   const [showSourcePicker, setShowSourcePicker] = useState(false);
   const [showTranslit, setShowTranslit] = useState(false);
   const [isLoadingPanelContent, setIsLoadingPanelContent] = useState(false);
@@ -589,13 +590,6 @@ export default function QuranReaderScreen() {
   }, [initialContentLang, initialContentMode, openContentPanelParam]);
 
   useEffect(() => {
-    const intervalId = setInterval(() => {
-      setToggleLabelLang((prev) => (prev === 'en' ? 'ur' : 'en'));
-    }, 4000);
-    return () => clearInterval(intervalId);
-  }, []);
-
-  useEffect(() => {
     setShowSourcePicker(false);
   }, [contentMode, contentLang]);
 
@@ -823,7 +817,8 @@ export default function QuranReaderScreen() {
   const translationFallback = contentLang === 'ur' ? 'ترجمہ جلد دستیاب ہوگا۔' : 'Translation coming soon.';
   const tafsirFallback = contentLang === 'ur' ? 'تفسیر جلد دستیاب ہوگی۔' : 'Tafsir coming soon.';
   const contentPanelHeight = Math.min(windowHeight * 0.9, windowHeight - insets.top - 12);
-  const toggleButtonLabel = toggleLabelLang === 'ur' ? 'ترجمہ / تفسیر' : 'Translation / Tafsir';
+  // It follows the chosen language and stays still, so nothing moves while someone is reading.
+  const toggleButtonLabel = contentLang === 'ur' ? 'ترجمہ / تفسیر' : windowWidth < 350 ? 'Translation' : 'Translation / Tafsir';
   const sourceListHeight = contentLang === 'ur' ? 62 : 52;
   const getTranslationOptionLabel = (option: QuranTranslationResource) =>
     contentLang === 'ur'
@@ -840,17 +835,17 @@ export default function QuranReaderScreen() {
   const canZoomOut = tafsirFontScale > TAFSIR_FONT_MIN + 0.001;
   const canZoomIn = tafsirFontScale < TAFSIR_FONT_MAX - 0.001;
   const previewFadeColors: readonly [string, string] = N
-    ? ['rgba(16,24,41,0)', 'rgba(16,24,41,0.96)']
+    ? ['rgba(18,32,27,0)', 'rgba(18,32,27,0.96)']
     : ['rgba(255,255,255,0)', 'rgba(255,255,255,0.96)'];
   const scaledPreviewTextStyle = contentLang === 'ur'
-    ? { fontSize: Math.round(19 * tafsirFontScale), lineHeight: Math.round(32 * tafsirFontScale) }
-    : { fontSize: Math.round(13 * tafsirFontScale), lineHeight: Math.round(22 * tafsirFontScale) };
+    ? { fontSize: Math.round(19 * tafsirFontScale), lineHeight: Math.round(42 * tafsirFontScale) }
+    : { fontSize: Math.round(15.5 * tafsirFontScale), lineHeight: Math.round(24 * tafsirFontScale) };
   const scaledTafsirTextStyle = contentLang === 'ur'
-    ? { fontSize: Math.round(22 * tafsirFontScale), lineHeight: Math.round(42 * tafsirFontScale) }
-    : { fontSize: Math.round(15 * tafsirFontScale), lineHeight: Math.round(27 * tafsirFontScale) };
+    ? { fontSize: Math.round(22 * tafsirFontScale), lineHeight: Math.round(48 * tafsirFontScale) }
+    : { fontSize: Math.round(16.5 * tafsirFontScale), lineHeight: Math.round(28 * tafsirFontScale) };
   const scaledTafsirMetaStyle = contentLang === 'ur'
-    ? { fontSize: Math.round(18 * Math.max(0.9, tafsirFontScale * 0.95)), lineHeight: Math.round(30 * Math.max(0.9, tafsirFontScale * 0.95)) }
-    : { fontSize: Math.round(12 * Math.max(0.92, tafsirFontScale * 0.95)), lineHeight: Math.round(17 * Math.max(0.92, tafsirFontScale * 0.95)) };
+    ? { fontSize: Math.round(18 * Math.max(0.9, tafsirFontScale * 0.95)), lineHeight: Math.round(40 * Math.max(0.9, tafsirFontScale * 0.95)) }
+    : { fontSize: Math.round(14 * Math.max(0.92, tafsirFontScale * 0.95)), lineHeight: Math.round(20 * Math.max(0.92, tafsirFontScale * 0.95)) };
 
   const imageGestures = useMemo(
     () => Gesture.Simultaneous(
@@ -926,23 +921,25 @@ export default function QuranReaderScreen() {
       <View
         style={[styles.viewerPanel, N && { backgroundColor: N.panel, borderColor: N.border }]}
       >
-        <View style={[styles.topOverlay, { top: insets.top + 8 }, N && { backgroundColor: 'rgba(16,24,41,0.72)', borderColor: N.border }]}> 
+        <View style={[styles.topOverlay, { top: insets.top + 8 }]}> 
         <TouchableOpacity
           onPress={goBackFromReader}
-          style={[styles.backBtn, N && { borderColor: N.border }]}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          style={styles.backBtn}
           activeOpacity={0.8}
         >
-          <Text style={[styles.backBtnText, N && { color: N.text }]}>Back</Text>
+          <ArrowLeft color="#ffffff" size={23} strokeWidth={1.75} />
         </TouchableOpacity>
         <View style={styles.headerTextWrap}>
-          <Text style={[styles.sub, N && { color: N.textSub }]}>Pages {displayStart}-{displayEnd}</Text>
+          <Text style={styles.sub}>{`Page ${displayPage}`}</Text>
+          <Text style={styles.range}>{`Pages ${displayStart}–${displayEnd}`}</Text>
         </View>
         <View style={{ flex: 1 }} />
         <TouchableOpacity
           style={[
             styles.translateToggleBtn,
-            toggleLabelLang === 'ur' && styles.translateToggleBtnUrdu,
-            N && { borderColor: N.border },
+            contentLang === 'ur' && styles.translateToggleBtnUrdu,
             showContentPanel && styles.translateToggleBtnActive,
           ]}
           onPress={() => setShowContentPanel((prev) => !prev)}
@@ -950,8 +947,7 @@ export default function QuranReaderScreen() {
         >
           <Text style={[
             styles.translateToggleText,
-            toggleLabelLang === 'ur' && styles.translateToggleTextUrdu,
-            N && { color: N.text },
+            contentLang === 'ur' && styles.translateToggleTextUrdu,
             showContentPanel && styles.translateToggleTextActive,
           ]}>
             {toggleButtonLabel}
@@ -972,8 +968,8 @@ export default function QuranReaderScreen() {
           </Reanimated.View>
         ) : isLoadingPageImage ? (
           <View style={styles.emptyWrap}>
-            <ActivityIndicator size="large" color={N ? '#9FC8FF' : '#4B7BE5'} />
-            <Text style={[styles.emptyTitle, N && { color: N.text }]}>Downloading Quran page...</Text>
+            <ActivityIndicator size="large" color={N ? '#f3e7c4' : '#9ad3bb'} />
+            <Text style={[styles.emptyTitle, N && { color: N.text }]}>Opening the page…</Text>
             <Text style={[styles.emptySub, N && { color: N.textSub }]}>Page: {displayPage}</Text>
           </View>
         ) : (
@@ -983,10 +979,6 @@ export default function QuranReaderScreen() {
             <Text style={[styles.emptySub, N && { color: N.textSub }]}>Requested page: {displayPage}</Text>
           </View>
         )}
-
-        <View style={[styles.bottomOverlay, N && { backgroundColor: 'rgba(16,24,41,0.72)', borderColor: N.border }]}>
-          <Text style={[styles.pageText, N && { color: N.textSub }]}>Page {displayPage}</Text>
-        </View>
 
         {showContentPanel ? (
           <View style={styles.contentOverlayWrap}>
@@ -1025,45 +1017,45 @@ export default function QuranReaderScreen() {
 
               <View style={styles.selectorRow}>
                 <TouchableOpacity
-                  style={[styles.selectorChip, contentMode === 'translation' && styles.selectorChipActive]}
+                  style={[styles.selectorChip, N && styles.chipNight, contentMode === 'translation' && styles.selectorChipActive]}
                   onPress={() => setContentMode('translation')}
                 >
-                  <Text style={[styles.selectorChipText, contentMode === 'translation' && styles.selectorChipTextActive]}>Translation</Text>
+                  <Text style={[styles.selectorChipText, N && styles.chipTextNight, contentMode === 'translation' && styles.selectorChipTextActive]}>Translation</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.selectorChip, contentMode === 'tafsir' && styles.selectorChipActive]}
+                  style={[styles.selectorChip, N && styles.chipNight, contentMode === 'tafsir' && styles.selectorChipActive]}
                   onPress={() => setContentMode('tafsir')}
                 >
-                  <Text style={[styles.selectorChipText, contentMode === 'tafsir' && styles.selectorChipTextActive]}>Tafsir</Text>
+                  <Text style={[styles.selectorChipText, N && styles.chipTextNight, contentMode === 'tafsir' && styles.selectorChipTextActive]}>Tafsir</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.selectorChip, contentLang === 'en' && styles.selectorChipActive]}
+                  style={[styles.selectorChip, N && styles.chipNight, contentLang === 'en' && styles.selectorChipActive]}
                   onPress={() => setContentLang('en')}
                 >
-                  <Text style={[styles.selectorChipText, contentLang === 'en' && styles.selectorChipTextActive]}>English</Text>
+                  <Text style={[styles.selectorChipText, N && styles.chipTextNight, contentLang === 'en' && styles.selectorChipTextActive]}>English</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.selectorChip, contentLang === 'ur' && styles.selectorChipActive]}
+                  style={[styles.selectorChip, N && styles.chipNight, contentLang === 'ur' && styles.selectorChipActive]}
                   onPress={() => setContentLang('ur')}
                 >
-                  <Text style={[styles.selectorChipText, contentLang === 'ur' && styles.selectorChipTextActive]}>اردو</Text>
+                  <Text style={[styles.selectorChipText, N && styles.chipTextNight, contentLang === 'ur' && styles.selectorChipTextActive]}>اردو</Text>
                 </TouchableOpacity>
                 {contentMode === 'translation' ? (
                   <TouchableOpacity
-                    style={[styles.selectorChip, showTranslit && styles.selectorChipActive]}
+                    style={[styles.selectorChip, N && styles.chipNight, showTranslit && styles.selectorChipActive]}
                     onPress={() => setShowTranslit((prev) => !prev)}
                   >
-                    <Text style={[styles.selectorChipText, showTranslit && styles.selectorChipTextActive]}>Translit</Text>
+                    <Text style={[styles.selectorChipText, N && styles.chipTextNight, showTranslit && styles.selectorChipTextActive]}>Transliteration</Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
 
               <View style={styles.sourceToggleRow}>
                 <TouchableOpacity
-                  style={[styles.sourcePickerBtn, showSourcePicker && styles.sourcePickerBtnActive]}
+                  style={[styles.sourcePickerBtn, N && styles.chipNight, showSourcePicker && styles.sourcePickerBtnActive]}
                   onPress={() => setShowSourcePicker((prev) => !prev)}
                 >
-                  <Text style={[styles.sourcePickerBtnText, showSourcePicker && styles.sourcePickerBtnTextActive]}>
+                  <Text style={[styles.sourcePickerBtnText, N && styles.chipTextNight, showSourcePicker && styles.sourcePickerBtnTextActive]}>
                     {contentMode === 'translation'
                       ? (contentLang === 'ur' ? 'مترجم منتخب کریں' : 'Select Translation')
                       : (contentLang === 'ur' ? 'تفسیر منتخب کریں' : 'Select Tafsir')}
@@ -1098,7 +1090,7 @@ export default function QuranReaderScreen() {
                     </TouchableOpacity>
                   </View>
                 ) : null}
-                {isLoadingSources ? <ActivityIndicator size="small" color="#3FAE5A" /> : null}
+                {isLoadingSources ? <ActivityIndicator size="small" color={N ? Night.accent : Colors.primary} /> : null}
               </View>
 
               {showSourcePicker ? (
@@ -1118,7 +1110,7 @@ export default function QuranReaderScreen() {
                         return (
                           <TouchableOpacity
                             key={`tr-${opt.id}`}
-                            style={[styles.sourceChip, selected && styles.sourceChipActive]}
+                            style={[styles.sourceChip, N && styles.chipNight, selected && styles.sourceChipActive]}
                             onPress={() => {
                               setSelectedTranslationIdByLang((prev) => ({ ...prev, [contentLang]: opt.id }));
                               setShowSourcePicker(false);
@@ -1127,6 +1119,7 @@ export default function QuranReaderScreen() {
                             <Text
                               style={[
                                 styles.sourceChipText,
+                                N && styles.chipTextNight,
                                 contentLang === 'ur' && styles.sourceChipTextUrdu,
                                 selected && styles.sourceChipTextActive,
                               ]}
@@ -1141,7 +1134,7 @@ export default function QuranReaderScreen() {
                         return (
                           <TouchableOpacity
                             key={`tf-${opt.id}`}
-                            style={[styles.sourceChip, selected && styles.sourceChipActive]}
+                            style={[styles.sourceChip, N && styles.chipNight, selected && styles.sourceChipActive]}
                             onPress={() => {
                               setSelectedTafsirIdsByLang((prev) => {
                                 const current = prev[contentLang] ?? [];
@@ -1155,6 +1148,7 @@ export default function QuranReaderScreen() {
                             <Text
                               style={[
                                 styles.sourceChipText,
+                                N && styles.chipTextNight,
                                 contentLang === 'ur' && styles.sourceChipTextUrdu,
                                 selected && styles.sourceChipTextActive,
                               ]}
@@ -1180,8 +1174,8 @@ export default function QuranReaderScreen() {
               >
                 {isLoadingPanelContent ? (
                   <View style={styles.loadingWrap}>
-                    <ActivityIndicator size="small" color="#3FAE5A" />
-                    <Text style={[styles.loadingText, N && { color: N.textSub }]}>Loading page content...</Text>
+                    <ActivityIndicator size="small" color={N ? Night.accent : Colors.primary} />
+                    <Text style={[styles.loadingText, N && { color: N.textSub }]}>Loading…</Text>
                   </View>
                 ) : contentMode === 'translation' ? (
                   hasTranslationRows ? (
@@ -1372,53 +1366,48 @@ const styles = StyleSheet.create({
     zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
     borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    paddingRight: 7,
+    backgroundColor: 'rgba(18,53,47,0.92)',
   },
   backBtn: {
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  backBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#274638',
-  },
-  headerTextWrap: {
-    marginLeft: 10,
-  },
-  sub: {
-    fontSize: 12,
-    color: '#E2E8F0',
-  },
-  translateToggleBtn: {
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  translateToggleBtnUrdu: {
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    minHeight: 40,
+    width: 50,
+    height: 54,
+    alignItems: 'center',
     justifyContent: 'center',
   },
+  headerTextWrap: {
+    width: 130,
+  },
+  sub: {
+    fontSize: 15.5,
+    lineHeight: 21,
+    fontWeight: '600',
+    color: '#ffffff',
+  },
+  range: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#d6e2dc',
+  },
+  translateToggleBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: Radius.sm,
+    paddingHorizontal: 12,
+    backgroundColor: Colors.goldButton,
+  },
+  translateToggleBtnUrdu: {
+    minHeight: 44,
+  },
   translateToggleBtnActive: {
-    backgroundColor: '#4FE948',
-    borderColor: '#4FE948',
+    backgroundColor: '#ffffff',
   },
   translateToggleText: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#E2E8F0',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '600',
+    color: Colors.goldButtonText,
   },
   translateToggleTextUrdu: {
     fontFamily: 'UrduNastaliq',
@@ -1429,7 +1418,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'center',
   } as any,
   translateToggleTextActive: {
-    color: '#0B2817',
+    color: Colors.goldButtonText,
   },
   viewerPanel: {
     flex: 1,
@@ -1456,33 +1445,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   emptyTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: Colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#ffffff',
     textAlign: 'center',
   },
   emptySub: {
     marginTop: 6,
-    fontSize: 12,
-    color: Colors.textSubtle,
+    fontSize: 13.5,
+    color: '#d6e2dc',
     textAlign: 'center',
-  },
-  bottomOverlay: {
-    position: 'absolute',
-    left: 10,
-    right: 10,
-    bottom: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 12,
-    paddingVertical: 6,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-  },
-  pageText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#E2E8F0',
   },
   contentOverlayWrap: {
     ...StyleSheet.absoluteFillObject,
@@ -1497,7 +1469,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderTopWidth: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.background,
     overflow: 'hidden',
   },
   contentPanelHeader: {
@@ -1515,10 +1487,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   contentNavBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(79,233,72,0.2)',
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: 'rgba(154,211,187,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1527,25 +1499,27 @@ const styles = StyleSheet.create({
   },
   contentNavBtnText: {
     fontSize: 16,
-    fontWeight: '800',
-    color: '#1D5A2A',
+    fontWeight: '600',
+    color: '#1f6852',
   },
   contentPanelPage: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#4A5568',
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#58645c',
   },
   contentCloseBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#C7D8CE',
-    borderRadius: 999,
+    borderColor: '#dcd8ca',
+    borderRadius: Radius.md,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
   contentCloseBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#3E5F4D',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#3c5148',
   },
   selectorRow: {
     flexDirection: 'row',
@@ -1555,24 +1529,26 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   selectorChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#A3C5AB',
-    borderRadius: 999,
+    borderColor: '#a9b9b0',
+    borderRadius: Radius.md,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    backgroundColor: '#F8FCF9',
+    backgroundColor: '#ffffff',
   },
   selectorChipActive: {
-    backgroundColor: '#4FE948',
-    borderColor: '#4FE948',
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   selectorChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#2F5B40',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#1f6852',
   },
   selectorChipTextActive: {
-    color: '#0B2817',
+    color: '#ffffff',
   },
   sourceToggleRow: {
     flexDirection: 'row',
@@ -1582,24 +1558,26 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   sourcePickerBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#8DB79B',
-    borderRadius: 999,
+    borderColor: '#a9b9b0',
+    borderRadius: Radius.md,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#F5FBF7',
+    backgroundColor: '#fbf8ef',
   },
   sourcePickerBtnActive: {
-    backgroundColor: '#4FE948',
-    borderColor: '#4FE948',
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   sourcePickerBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#24573A',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#1f6852',
   },
   sourcePickerBtnTextActive: {
-    color: '#0B2817',
+    color: '#ffffff',
   },
   tafsirZoomGroup: {
     flexDirection: 'row',
@@ -1607,18 +1585,18 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tafsirZoomLabel: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '700',
-    color: '#5A6F63',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+    color: '#58645c',
   },
   tafsirZoomBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#8DB79B',
-    backgroundColor: '#F5FBF7',
+    borderColor: '#a9b9b0',
+    backgroundColor: '#fbf8ef',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1627,9 +1605,9 @@ const styles = StyleSheet.create({
   },
   tafsirZoomBtnText: {
     fontSize: 16,
-    lineHeight: 18,
-    fontWeight: '800',
-    color: '#24573A',
+    lineHeight: 23,
+    fontWeight: '600',
+    color: '#1f6852',
   },
   sourceListRow: {
     gap: 8,
@@ -1644,21 +1622,23 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(0,0,0,0.06)',
   },
   sourceChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#9EC0A7',
-    borderRadius: 999,
-    backgroundColor: '#F8FCF9',
+    borderColor: '#a9b9b0',
+    borderRadius: Radius.md,
+    backgroundColor: '#ffffff',
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
   sourceChipActive: {
-    backgroundColor: '#4FE948',
-    borderColor: '#4FE948',
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   sourceChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#2D5B3C',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#1f6852',
   },
   sourceChipTextUrdu: {
     fontFamily: 'UrduNastaliq',
@@ -1667,13 +1647,20 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   } as any,
   sourceChipTextActive: {
-    color: '#0B2817',
+    color: '#ffffff',
+  },
+  chipNight: {
+    backgroundColor: Night.surfaceAlt,
+    borderColor: Night.borderStrong,
+  },
+  chipTextNight: {
+    color: Night.text,
   },
   performanceHint: {
     paddingHorizontal: 12,
     paddingBottom: 6,
-    fontSize: 11,
-    color: '#557767',
+    fontSize: 13,
+    color: '#58645c',
     fontWeight: '600',
   },
   contentBodyScroll: {
@@ -1697,8 +1684,8 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   loadingText: {
-    fontSize: 12,
-    color: '#5A6F63',
+    fontSize: 13.5,
+    color: '#58645c',
     fontWeight: '600',
   },
   verseRow: {
@@ -1718,19 +1705,19 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(79,233,72,0.22)',
+    backgroundColor: 'rgba(154,211,187,0.22)',
     marginTop: 2,
   },
   verseNumberText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#1E5F30',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#1f6852',
   },
   verseText: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 20,
-    color: '#1F2937',
+    fontSize: 16,
+    lineHeight: 25,
+    color: '#12352f',
     fontWeight: '500',
   },
   verseTextUrdu: {
@@ -1743,15 +1730,15 @@ const styles = StyleSheet.create({
   } as any,
   translitText: {
     marginTop: 4,
-    fontSize: 12,
+    fontSize: 15,
     fontStyle: 'italic',
-    lineHeight: 18,
-    color: '#6B7280',
+    lineHeight: 19,
+    color: '#6f776f',
   },
   fallbackText: {
     paddingVertical: 16,
-    fontSize: 13,
-    color: '#6B7280',
+    fontSize: 14.5,
+    color: '#6f776f',
     fontWeight: '600',
   },
   fallbackTextUrdu: {
@@ -1766,9 +1753,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   tafsirTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#1E3A2E',
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#12352f',
     marginBottom: 4,
   },
   tafsirTitleUrdu: {
@@ -1780,9 +1767,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0,
   } as any,
   tafsirVerseMeta: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#4B5563',
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#58645c',
     marginBottom: 4,
   },
   tafsirVerseMetaUrdu: {
@@ -1797,7 +1784,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.08)',
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#ffffff',
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 8,
@@ -1817,15 +1804,15 @@ const styles = StyleSheet.create({
     width: 18,
     textAlign: 'center',
     fontSize: 18,
-    fontWeight: '700',
-    color: '#4B5563',
-    lineHeight: 20,
+    fontWeight: '600',
+    color: '#58645c',
+    lineHeight: 25,
   },
   tafsirPreviewText: {
     marginTop: 6,
-    fontSize: 13,
+    fontSize: 14.5,
     lineHeight: 22,
-    color: '#6B7280',
+    color: '#6f776f',
     fontWeight: '500',
     textAlign: 'left',
   },
@@ -1860,8 +1847,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(12,74,110,0.2)',
-    backgroundColor: 'rgba(236,253,245,0.85)',
+    borderColor: 'rgba(31,104,82,0.2)',
+    backgroundColor: 'rgba(245,243,236,0.85)',
   },
   tafsirAyahArabicQuoteText: {
     textAlign: 'right',
@@ -1869,14 +1856,14 @@ const styles = StyleSheet.create({
     fontFamily: 'MarwanIndoPak',
     fontSize: 24,
     lineHeight: 44,
-    color: '#0F172A',
+    color: '#12201b',
     letterSpacing: 0,
   } as any,
   tafsirAyahQuoteTranslation: {
     marginTop: 8,
-    fontSize: 13,
+    fontSize: 14.5,
     lineHeight: 21,
-    color: '#4B5563',
+    color: '#58645c',
     fontWeight: '500',
     textAlign: 'left',
   },
@@ -1891,9 +1878,8 @@ const styles = StyleSheet.create({
   tafsirBodyText: {
     fontSize: 15,
     lineHeight: 27,
-    color: '#1F2937',
+    color: '#12352f',
     fontWeight: '400',
-    letterSpacing: 0.12,
     textAlign: 'left',
   },
   tafsirBodyTextUrdu: {
@@ -1912,32 +1898,34 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   nextAyahBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     marginTop: 10,
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     borderWidth: 1,
-    borderColor: 'rgba(44,106,80,0.35)',
-    borderRadius: 999,
+    borderColor: 'rgba(31,104,82,0.35)',
+    borderRadius: Radius.md,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    backgroundColor: 'rgba(44,106,80,0.08)',
+    backgroundColor: 'rgba(31,104,82,0.08)',
   },
   nextAyahBtnUrdu: {
     alignSelf: 'flex-end',
     flexDirection: 'row-reverse',
   },
   nextAyahBtnText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '700',
-    color: '#2C6A50',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+    color: '#1f6852',
   },
   nextAyahBtnArrow: {
     fontSize: 15,
-    lineHeight: 15,
-    fontWeight: '800',
-    color: '#2C6A50',
+    lineHeight: 21,
+    fontWeight: '600',
+    color: '#1f6852',
   },
 });

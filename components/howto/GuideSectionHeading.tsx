@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Radius } from '@/constants/theme';
 import { pickPalette } from './palette';
@@ -49,7 +50,7 @@ export function GuideSectionHeading({
       )}
       <MaterialIcons
         name={expanded ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
-        size={18}
+        size={22}
         color={P.textMuted}
       />
     </TouchableOpacity>
@@ -61,6 +62,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    minHeight: 52,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: Radius.sm,
@@ -72,9 +74,9 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    fontSize: 16.5,
+    lineHeight: 23,
+    fontWeight: '600',
   },
   titleArabic: {
     fontFamily: 'UrduNastaliq',
@@ -82,7 +84,8 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     textAlign: 'right',
     letterSpacing: 0,
-    lineHeight: 22,
+    fontSize: 18,
+    lineHeight: 40,
   },
 });
 

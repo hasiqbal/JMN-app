@@ -1,8 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 import { MaterialIcons } from '@expo/vector-icons';
 
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Night, Radius, Spacing } from '@/constants/theme';
 import type { NightPaletteType } from './types';
 
 type Props = {
@@ -20,11 +21,8 @@ type Props = {
 
 export function ChapterIntro({ chapter, chapterUrdu, chapterArabic, entryTitle, lineCount, contentType = 'qaseedah', isOpen, onToggle, isPoem, night }: Props) {
   const isNaat = contentType === 'naat';
-  const accent = night
-    ? (isNaat ? 'rgba(130, 189, 237, 0.88)' : 'rgba(133, 204, 165, 0.88)')
-    : (isNaat ? 'rgba(33, 102, 153, 0.74)' : 'rgba(40, 122, 77, 0.72)');
-  const typeInk = night ? (isNaat ? '#cfe9ff' : '#d2f5de') : (isNaat ? '#1c5d8d' : '#1f6a43');
-  const subtleText = night ? night.textMuted : Colors.textSubtle;
+  const typeInk = night ? Night.gold : Colors.goldInk;
+  const subtleText = night ? Night.textSub : Colors.textSecondary;
   const unitLabel = isPoem ? (lineCount === 1 ? 'verse' : 'verses') : (lineCount === 1 ? 'line' : 'verses');
   const normalizeLabel = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
   const showEntryTitleInMeta = normalizeLabel(chapter) !== normalizeLabel(entryTitle);
@@ -32,13 +30,13 @@ export function ChapterIntro({ chapter, chapterUrdu, chapterArabic, entryTitle, 
   if (!isPoem) {
     return (
       <TouchableOpacity
-        style={[styles.pill, night && { backgroundColor: '#1f5a36' }]}
+        style={[styles.pill, night && { backgroundColor: Colors.primary }]}
         activeOpacity={0.85}
         onPress={onToggle}
       >
         <View style={styles.pillSpacer} />
         <View style={styles.pillCenter}>
-          <Text style={styles.pillTitle} numberOfLines={1}>{chapter}</Text>
+          <Text style={styles.pillTitle}>{chapter}</Text>
           {chapterArabic ? <Text style={styles.pillArabic}>{chapterArabic}</Text> : null}
           {chapterUrdu ? <Text style={styles.pillUrdu}>{chapterUrdu}</Text> : null}
           <Text style={styles.pillMeta}>{lineCount} {unitLabel}{metaLabel ? ` • ${metaLabel}` : ''}</Text>
@@ -52,17 +50,16 @@ export function ChapterIntro({ chapter, chapterUrdu, chapterArabic, entryTitle, 
     <TouchableOpacity
       style={[
         styles.wrap,
-        night && { backgroundColor: 'rgba(255, 253, 247, 0.02)' },
+        night && { backgroundColor: 'rgba(255,255,255,0.02)' },
       ]}
       activeOpacity={0.85}
       onPress={onToggle}
     >
       <View style={styles.rowMain}>
-        <View style={[styles.rowAccent, { backgroundColor: accent }]} />
 
         <View style={styles.contentWrap}>
           <View style={styles.metaRow}>
-            <Text style={[styles.metaType, { color: typeInk }]}>{isNaat ? 'NAAT' : 'QASEEDAH'}</Text>
+            <Text style={[styles.metaType, { color: typeInk }]}>{isNaat ? 'Naat' : 'Qaseedah'}</Text>
             <Text style={[styles.metaDot, { color: subtleText }]}>•</Text>
             <Text style={[styles.metaCount, { color: subtleText }]}>{lineCount} {unitLabel}</Text>
           </View>
@@ -90,20 +87,20 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#033308',
-    borderRadius: 999,
+    backgroundColor: Colors.forest,
+    borderRadius: Radius.md,
     paddingVertical: 14,
     paddingHorizontal: 16,
     marginVertical: 6,
     marginHorizontal: Spacing.md,
   },
   pillSpacer: { width: 22 },
-  pillCenter: { flex: 1, alignItems: 'center', gap: 2 },
+  pillCenter: { flex: 1, gap: 2 },
   pillIcon: { width: 22 },
-  pillTitle: { color: '#ffffff', fontSize: 18, fontWeight: '700', letterSpacing: 0.3, textAlign: 'center' },
-  pillArabic: { color: '#ffffff', fontFamily: 'IndopakNastaleeq', fontSize: 20, writingDirection: 'rtl', textAlign: 'center' },
-  pillUrdu: { color: '#ffffff', fontFamily: 'UrduNastaliq', fontSize: 19, writingDirection: 'rtl', textAlign: 'center' },
-  pillMeta: { color: 'rgba(255,255,255,0.75)', fontSize: 11, fontWeight: '600' },
+  pillTitle: { color: '#ffffff', fontSize: 18, lineHeight: 26, fontFamily: Fonts.semibold, textAlign: 'center' },
+  pillArabic: { color: '#ffffff', fontFamily: 'IndopakNastaleeq', fontSize: 21, lineHeight: 44, writingDirection: 'rtl', textAlign: 'center' },
+  pillUrdu: { color: '#ffffff', fontFamily: 'UrduNastaliq', fontSize: 19, lineHeight: 42, writingDirection: 'rtl', textAlign: 'center' },
+  pillMeta: { color: '#d6e2dc', fontSize: 14, lineHeight: 20, textAlign: 'center' },
   wrap: {
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.md,
@@ -112,12 +109,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-  },
-  rowAccent: {
-    width: 5,
-    borderRadius: 999,
-    minHeight: 58,
-    marginTop: 2,
   },
   contentWrap: {
     flex: 1,
@@ -128,53 +119,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
-  metaType: {
-    fontSize: 10,
-    letterSpacing: 1.4,
-    fontWeight: '800',
-  },
+  metaType: { fontFamily: Fonts.semibold, fontSize: 14, lineHeight: 19 },
   metaDot: {
-    fontSize: 13,
-    lineHeight: 14,
+    fontSize: 14.5,
+    lineHeight: 21,
   },
-  metaCount: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
+  metaCount: { fontSize: 14, lineHeight: 19 },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
   },
-  chapter: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    letterSpacing: 0.1,
-    textAlign: 'left',
-  },
-  chapterUrdu: {
-    fontFamily: 'UrduNastaliq',
-    fontSize: 20,
-    color: Colors.textPrimary,
-    textAlign: 'left',
-    marginTop: 1,
-    writingDirection: 'rtl',
-  },
-  chapterArabic: {
-    fontFamily: 'IndopakNastaleeq',
-    fontSize: 21,
-    color: Colors.textPrimary,
-    textAlign: 'left',
-    marginTop: 1,
-    writingDirection: 'rtl',
-  },
+  chapter: { flex: 1, fontFamily: Fonts.semibold, fontSize: 19, lineHeight: 27, color: Colors.textPrimary },
+  chapterUrdu: { fontFamily: 'UrduNastaliq', fontSize: 20, lineHeight: 44, color: Colors.textPrimary, writingDirection: 'rtl', textAlign: 'right' },
+  chapterArabic: { fontFamily: 'IndopakNastaleeq', fontSize: 22, lineHeight: 46, color: Colors.textPrimary, writingDirection: 'rtl', textAlign: 'right' },
   meta: {
-    fontSize: 11,
+    fontSize: 13,
     color: Colors.textSubtle,
-    letterSpacing: 0.15,
     fontWeight: '500',
     marginTop: 2,
   },

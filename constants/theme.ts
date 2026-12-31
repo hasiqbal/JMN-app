@@ -1,56 +1,91 @@
-export const Colors = {
-  // Brand
-  primary: '#3FAE5A',
-  primaryLight: '#6FC285',
-  primarySoft: '#E6F4EA',
-  accent: '#3FAE5A',
-  headerBg: '#EAF3ED',
+import { HOMEPAGE } from '@/constants/homepageConfig';
 
-  // Surface
-  background: '#ECF4EE',
-  surface: '#FFFFFF',
-  surfaceAlt: '#F0F7F3',
-  surfaceElevated: '#FBF8F1', // cream parchment for devotional modals/cards
-  border: '#D7E3DB',
-  navBackground: '#E7F1EA',
+/**
+ * The app's design values. The homepage is the source: these names carry its colours,
+ * lettering and shapes to every other screen. Change a colour in homepageConfig.ts, not here.
+ */
+const { board, colours, page, text } = HOMEPAGE;
+
+export const Colors = {
+  // Greens
+  forest: colours.emerald, // headings, selected items, main buttons
+  forestDeep: colours.giving,
+  primary: board.current, // emerald: active states, links, switches
+  primaryLight: '#4f8f78',
+  primarySoft: '#e3ebe1',
+  accent: board.current,
+
+  // Surfaces
+  background: page.light.background,
+  headerBg: page.light.background,
+  surface: page.light.sheet,
+  surfaceAlt: '#f0ecdf',
+  surfaceElevated: board.ivory,
+  band: page.light.band,
+  border: page.light.line,
+  borderStrong: page.light.cardLine,
+  navBackground: page.light.menu,
 
   // Text
-  textPrimary: '#1F2A24',
-  textSecondary: '#6B7A72',
-  textSubtle: '#9AA09A',
-  textInverse: '#FFFFFF',
+  textPrimary: page.light.text,
+  textSecondary: page.light.softText,
+  textSubtle: '#6f776f',
+  textInverse: '#ffffff',
 
-  // Semantic
-  success: '#3FAE5A',
-  warning: '#E9A840',
-  error: '#C0392B',
+  // Meaning
+  success: board.current,
+  warning: '#a8782a',
+  error: '#a33a2c',
+  errorSoft: '#f6e4de',
 
-  // Prayer time specific
-  prayerActive: '#3FAE5A',
-  prayerNext: '#E6F4EA',
-  prayerPassed: '#E3E8E4',
+  // Prayer times
+  prayerActive: board.current,
+  prayerNext: board.next,
+  prayerPassed: page.light.band,
 
-  // Devotional / spiritual accents — used for Qaseedah & Naat ornaments,
-  // chorus labels, modal chrome, and the "illuminated" feel throughout the
-  // devotional reader. Deliberately kept out of CTAs so the signal stays sacred.
-  gold: '#B8860B',
-  goldSoft: '#F3E6B8',
-  goldInk: '#8A6A1F',
-  goldHairline: 'rgba(184, 134, 11, 0.28)',
+  // Gold, for Fridays, ornaments and the main donate buttons
+  goldButton: colours.gold,
+  goldButtonText: colours.goldText,
+  goldOnGreen: colours.goldLight,
+  gold: colours.goldDeep,
+  goldSoft: board.next,
+  goldInk: page.light.pinned,
+  goldHairline: '#a57c2847',
 
-  // Rich-text highlight (portal ==highlight== spans).
-  highlight: '#FEF3C7',
-  highlightInk: '#78350F',
+  // ==highlighted== words from the portal
+  highlight: '#f6e7ad',
+  highlightInk: '#5c4212',
+  chorusBg: board.next,
 
-  // Chorus / verse accents.
-  chorusBg: '#F8F2E2',
+  // Qaseedah and Naat labels
+  qaseedahChip: '#e3ebe1',
+  qaseedahInk: board.current,
+  qaseedahInkDark: colours.emerald,
+  naatChip: board.next,
+  naatInk: page.light.pinned,
+};
 
-  // Type tint tokens for qaseedah vs naat badges & rails.
-  qaseedahChip: '#DCFCE7',
-  qaseedahInk: '#0F766E',
-  qaseedahInkDark: '#12713B',
-  naatChip: '#E0F2FE',
-  naatInk: '#0369A1',
+/** Dark mode, in the same greens as the homepage's dark mode. */
+export const Night = {
+  bg: page.dark.background,
+  surface: page.dark.sheet,
+  surfaceAlt: page.dark.card,
+  border: page.dark.line,
+  borderStrong: page.dark.cardLine,
+  text: page.dark.text,
+  textSub: page.dark.softText,
+  textMuted: '#8a9c92',
+  accent: page.dark.accent,
+  gold: colours.gold,
+};
+
+export const Fonts = {
+  regular: text.regular,
+  medium: text.medium,
+  semibold: text.bold,
+  bold: text.strong,
+  heading: text.serif,
+  headingStrong: text.serifBold,
 };
 
 export const Spacing = {
@@ -64,22 +99,28 @@ export const Spacing = {
 
 export const Radius = {
   sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
+  md: 10,
+  lg: 12,
+  xl: 14,
   full: 999,
 };
 
+/** Line icons: size and stroke, as on the homepage. */
+export const Icon = { size: 22, small: 18, stroke: 1.75 };
+
+/** The least a button may measure in either direction. */
+export const TOUCH = 48;
+
 export const Typography = {
-  displayLarge: { fontSize: 28, fontWeight: '700' as const, lineHeight: 36 },
-  displayMedium: { fontSize: 22, fontWeight: '700' as const, lineHeight: 30 },
-  titleLarge: { fontSize: 20, fontWeight: '600' as const, lineHeight: 28 },
-  titleMedium: { fontSize: 18, fontWeight: '600' as const, lineHeight: 26 },
-  titleSmall: { fontSize: 16, fontWeight: '600' as const, lineHeight: 22 },
-  bodyLarge: { fontSize: 16, fontWeight: '400' as const, lineHeight: 26 },
-  bodyMedium: { fontSize: 14, fontWeight: '400' as const, lineHeight: 22 },
-  bodySmall: { fontSize: 12, fontWeight: '400' as const, lineHeight: 18 },
-  labelLarge: { fontSize: 14, fontWeight: '600' as const },
-  labelMedium: { fontSize: 12, fontWeight: '600' as const },
+  displayLarge: { fontFamily: Fonts.heading, fontSize: 26, lineHeight: 34 },
+  displayMedium: { fontFamily: Fonts.heading, fontSize: 22, lineHeight: 30 },
+  titleLarge: { fontFamily: Fonts.heading, fontSize: 20, lineHeight: 28 },
+  titleMedium: { fontFamily: Fonts.semibold, fontSize: 17, lineHeight: 24 },
+  titleSmall: { fontFamily: Fonts.semibold, fontSize: 16, lineHeight: 22 },
+  bodyLarge: { fontFamily: Fonts.regular, fontSize: 16, lineHeight: 25 },
+  bodyMedium: { fontFamily: Fonts.regular, fontSize: 15, lineHeight: 22 },
+  bodySmall: { fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },
+  labelLarge: { fontFamily: Fonts.semibold, fontSize: 15, lineHeight: 20 },
+  labelMedium: { fontFamily: Fonts.semibold, fontSize: 13, lineHeight: 18 },
   arabic: { fontSize: 22, fontWeight: '400' as const, lineHeight: 38 },
 };

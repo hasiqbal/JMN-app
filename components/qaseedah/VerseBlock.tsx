@@ -1,7 +1,8 @@
 import React from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/Text';
 
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts, Radius } from '@/constants/theme';
 import { ArabicTextBlock } from './ArabicTextBlock';
 import { TransliterationBlock } from './TransliterationBlock';
 import { TranslationBlock } from './TranslationBlock';
@@ -15,8 +16,6 @@ import type {
 } from './types';
 
 type VerseLanguageKey = 'arabic' | 'transliteration' | 'english' | 'urdu';
-
-const SERIF_FONT = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia' });
 
 type Props = {
   role: VerseRole;
@@ -36,8 +35,8 @@ type Props = {
 };
 
 function verseLabelFor(role: VerseRole, verseNumber?: number): string {
-  if (role === 'opening-chorus') return 'Opening Chorus';
-  if (role === 'closing-chorus') return 'Closing Chorus';
+  if (role === 'opening-chorus') return 'Opening chorus';
+  if (role === 'closing-chorus') return 'Closing chorus';
   if (verseNumber) return `Verse ${verseNumber}`;
   return 'Verse';
 }
@@ -122,7 +121,7 @@ export function VerseBlock({
         <Text
           style={[
             styles.chapterLabel,
-            night && { color: night.textMuted },
+            night && { color: night.textSub },
           ]}
           numberOfLines={2}
         >
@@ -137,7 +136,7 @@ export function VerseBlock({
           style={[
             styles.label,
             styles.chorusLabel,
-            night && { color: night.textMuted },
+            night && { color: night.textSub },
             night && { color: night.gold ?? night.accent },
           ]}
         >
@@ -157,12 +156,12 @@ export function VerseBlock({
       {languageOrder.map((key) => languageBlocks[key])}
 
       {isAutoTranslated ? (
-        <Text style={[styles.hint, night && { color: night.textMuted }]}>auto-assisted translation</Text>
+        <Text style={[styles.hint, night && { color: night.textSub }]}>auto-assisted translation</Text>
       ) : null}
 
       {nothingVisible ? (
-        <Text style={[styles.hint, night && { color: night.textMuted }]}>
-          All layers are hidden. Enable one from the preferences above.
+        <Text style={[styles.hint, night && { color: night.textSub }]}>
+          Choose a language above to show the words.
         </Text>
       ) : null}
     </View>
@@ -180,15 +179,15 @@ const styles = StyleSheet.create({
     gap: 11,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(184, 134, 11, 0.28)',
-    backgroundColor: 'rgba(255, 253, 247, 0.86)',
+    borderColor: 'rgba(165,124,40,0.28)',
+    backgroundColor: Colors.surface,
   },
   wrapNight: {
-    borderColor: 'rgba(230, 194, 112, 0.24)',
-    backgroundColor: 'rgba(17, 28, 50, 0.72)',
+    borderColor: 'rgba(224,185,94,0.24)',
+    backgroundColor: 'rgba(26,43,37,0.72)',
   },
   chorusWrap: {
-    borderRadius: 16,
+    borderRadius: Radius.md,
     paddingVertical: 16,
     paddingHorizontal: 12,
     borderWidth: 1,
@@ -196,31 +195,26 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.chorusBg,
   },
   chorusOrnament: {
-    fontSize: 14,
+    fontSize: 15,
     color: Colors.gold,
     opacity: 0.75,
     marginBottom: -6,
   },
   label: {
-    fontSize: 10,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
     color: Colors.textSubtle,
   },
   verseNumeral: {
-    fontFamily: SERIF_FONT,
-    fontStyle: 'italic',
-    fontSize: 16,
+    fontFamily: Fonts.heading,
+    fontSize: 18,
+    lineHeight: 25,
     color: Colors.goldInk,
-    letterSpacing: 0.5,
     fontWeight: '400',
-    opacity: 0.85,
   },
   chapterLabel: {
-    fontSize: 10,
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: '600',
     color: Colors.textSubtle,
     textAlign: 'center',
@@ -228,11 +222,12 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     alignSelf: 'stretch',
     paddingHorizontal: 4,
-    opacity: 0.82,
     marginBottom: -1,
   },
   chorusLabel: {
-    color: Colors.gold,
+    fontSize: 15,
+    lineHeight: 21,
+    color: Colors.goldInk,
   },
   section: {
     width: '100%',
@@ -243,7 +238,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   hint: {
-    fontSize: 10,
+    fontSize: 13,
     color: Colors.textSubtle,
     fontStyle: 'italic',
     marginTop: 4,
