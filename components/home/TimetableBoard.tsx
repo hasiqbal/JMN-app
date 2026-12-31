@@ -156,6 +156,7 @@ function Extras({ extras, tomorrow, twoTone, sizes }: { extras: HomeExtra[]; tom
 function Panel({ panel, sizes }: { panel: HomePanel; sizes: Sizes }) {
   // More than two jamaats, or very large text, need the words above the times.
   const many = panel.times.length > 2 || sizes.large;
+  const spread = panel.times.length > 2; // Eid: one even row
   return (
     <View
       accessible
@@ -168,9 +169,9 @@ function Panel({ panel, sizes }: { panel: HomePanel; sizes: Sizes }) {
       </View>
       <View style={styles.panelTimes}>
         {panel.times.map((entry) => (
-          <View key={`${entry.label}${entry.time}`} style={{ width: sizes.column }}>
-            <Text {...limit} style={styles.panelLabel}>{entry.label}</Text>
-            <Text {...limit} style={[styles.panelTime, tabular]}>{entry.time}</Text>
+          <View key={`${entry.label}${entry.time}`} style={spread ? styles.panelEven : { width: sizes.column }}>
+            <Text {...limit} style={[styles.panelLabel, spread && styles.panelLeft]}>{entry.label}</Text>
+            <Text {...limit} style={[styles.panelTime, tabular, spread && styles.panelLeft]}>{entry.time}</Text>
           </View>
         ))}
       </View>
@@ -271,7 +272,9 @@ const styles = StyleSheet.create({
   panelWords: { flex: 1, paddingRight: 4 },
   panelTitle: { ...font.serif, color: colours.goldLight, fontSize: 18, lineHeight: 25, includeFontPadding: false },
   panelDay: { ...plain.medium, color: '#d6e2dc', fontSize: 14, lineHeight: 19 },
-  panelTimes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', rowGap: 6 },
+  panelTimes: { flexDirection: 'row', justifyContent: 'flex-end' },
+  panelEven: { flex: 1 },
+  panelLeft: { textAlign: 'left' },
   panelLabel: { ...plain.medium, color: board.headings, fontSize: 14, lineHeight: 19, textAlign: 'right' },
   panelTime: { ...plain.bold, color: '#ffffff', fontSize: 21, lineHeight: 26, textAlign: 'right' },
 });
