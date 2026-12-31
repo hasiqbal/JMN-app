@@ -35,6 +35,8 @@ function getDateLine(now: Date, hijriDate: string | undefined) {
   return { gregorian: `${part({ weekday: 'short' })} ${part({ day: 'numeric' })} ${part({ month: 'short' })}`, hijri };
 }
 
+/** Friday (or Eid) prayers set out one by one, for the new timetables. */
+export type HomePanel = { title: string; day: string; times: { label: string; time: string }[] };
 export type HomeNotice = { label: string; times: string };
 const listTimes = (times: readonly string[]) => times.join('  ·  ');
 
@@ -85,7 +87,23 @@ export function useHomePrayer() {
       notice = { label: 'Jummah tomorrow', times: listTimes(jumuahTomorrow) };
     }
 
+    const dayName = (date: Date) => date.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' });
+    const list = (name: string, times: readonly string[]) => times.map((time, i) => ({ label: times.length > 1 ? `${name} ${i + 1}` : name, time }));
+    const nextDay = addLondonCalendarDays(now, 1);
+    let panel: HomePanel | null = null;
+    if (notice) {
+      const isToday = !!eidToday && !started('Dhuhr');
+      const isEid = isToday || (!!eidTomorrow && started('Maghrib'));
+      const eidName = isToday ? eidToday : eidTomorrow;
+      panel = isEid && eidName
+        ? { title: `${EID_NAMES[eidName]} ${isToday ? 'today' : 'tomorrow'}`, day: dayName(isToday ? now : nextDay), times: list('Jamaat', timesFor(eidName)) }
+        : { title: 'Jummah tomorrow', day: dayName(nextDay), times: list('Jummah', jumuahTomorrow ?? []) };
+    } else if (jumuah && !started('Asr')) {
+      panel = { title: 'Jummah today', day: dayName(now), times: list('Jummah', jumuah) };
+    }
+
     return {
+      panel,
       moment: getHomeMoment({ prayers: today.prayers, tomorrow: tomorrow?.prayers, now, jumuah, eid }),
       today: getHomeTable(today.prayers, now, jumuah),
       tomorrow: tomorrow ? getHomeTable(tomorrow.prayers, null, jumuahTomorrow) : null,

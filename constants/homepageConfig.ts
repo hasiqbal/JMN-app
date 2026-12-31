@@ -30,7 +30,12 @@ type Sky = {
 
 export type ReminderFrequency = 'weekly' | 'fridays' | 'monthly';
 
+/** 'classic' = the approved green timetable. 'ivory' and 'twoTone' are the two designs under review. */
+export type TimetableDesign = 'classic' | 'ivory' | 'twoTone';
+
 export const HOMEPAGE = {
+  timetableDesign: 'classic' as TimetableDesign,
+
   /** The emerald base never changes with the prayer time. */
   colours: {
     emerald: '#17413a', // timetable, active menu item, chosen amounts
@@ -144,6 +149,23 @@ export const HOMEPAGE = {
     giving: [78, 90], // donation area
     /** Tallest the picture may grow on large phones, compared with the screen width. */
     tallestPicture: 1.05,
+  },
+
+  /** The 'ivory' and 'twoTone' timetables. They keep their size and let the page scroll. */
+  board: {
+    giving: 116, // donation area
+    row: 52,
+    heading: 40,
+    ivory: '#f8f4e8',
+    ink: '#13301f', // names and times on ivory
+    softInk: '#4a5f54', // Sunrise, and a time that has gone
+    line: '#17413a26',
+    tomorrow: '#1f6a50', // "+24h" on ivory
+    current: '#1f6852', // band behind the current prayer
+    next: '#f3e7c4', // band behind the next prayer
+    accent: '#e0b95e', // gold edge and "Current"
+    headings: '#e6d6a4',
+    tile: '#ffffff12',
   },
 
   text: {

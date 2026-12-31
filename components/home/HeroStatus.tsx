@@ -68,12 +68,12 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
         </Text>
         <View style={[styles.side, { paddingBottom: mainTime * 0.12 }]}>
           {moment.inProgress || moment.target ? (
-            <Text {...text} adjustsFontSizeToFit numberOfLines={1} style={[styles.text, styles.countdown]}>
+            <Text {...text} adjustsFontSizeToFit numberOfLines={1} style={[styles.text, styles.countdown, { fontSize: layout.sideText }]}>
               {moment.target && !moment.inProgress ? <>In <Countdown key={moment.target.getTime()} target={moment.target} /></> : 'Jamaat now'}
             </Text>
           ) : null}
           {moment.line ? (
-            <Text {...text} numberOfLines={2} style={[styles.text, styles.next]}>
+            <Text {...text} numberOfLines={2} style={[styles.text, styles.next, { fontSize: layout.sideText }]}>
               {moment.line} {moment.lineStrong}
             </Text>
           ) : null}
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   time: { fontVariant: ['lining-nums'], marginLeft: -SHADOW_ROOM - 2 },
   // The column, not each line, reaches out for the shadow, so the text keeps its full width.
   side: { flex: 1, marginHorizontal: -SHADOW_ROOM },
-  countdown: { fontSize: HOMEPAGE.text.countdown, lineHeight: 24, textAlign: 'right', marginHorizontal: 0 },
-  next: { fontSize: HOMEPAGE.text.nextLine, lineHeight: 21, textAlign: 'right', marginHorizontal: 0 },
+  countdown: { lineHeight: 24, textAlign: 'right', marginHorizontal: 0 },
+  next: { lineHeight: 23, textAlign: 'right', marginHorizontal: 0 },
   message: { fontSize: 18, lineHeight: 25, paddingTop: SHADOW_ROOM + 12 },
 });

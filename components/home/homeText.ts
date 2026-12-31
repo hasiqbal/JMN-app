@@ -21,6 +21,13 @@ export const font = {
   serifBold: { fontFamily: serifBold } as TextStyle,
 };
 
+/** The phone's own font, as on the original timetable. */
+const own = Platform.select({ ios: 'System', android: 'sans-serif', default: 'Roboto, system-ui, sans-serif' });
+export const plain = {
+  medium: { fontFamily: own, fontWeight: '500' } as TextStyle,
+  bold: { fontFamily: own, fontWeight: '700' } as TextStyle,
+};
+
 /** Space around the letters, so the shadow is not cut off in a visible box. It takes up no room. */
 export const SHADOW_ROOM = 10;
 const room: TextStyle = {

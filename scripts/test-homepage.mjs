@@ -136,3 +136,20 @@ test('donation pop-up rules', () => {
   assert.equal(ask('2027-01-29T10:00Z', { lastDonatedAt: +t('2026-12-29T10:00Z') }), 'friday', '30 days later');
   assert.equal(ask('2026-12-29T10:00Z', { checkoutStartedAt: +t('2026-12-29T09:30Z') }), null, 'back from paying');
 });
+
+test('next prayer, and tomorrow\'s Fajr once Isha has begun', () => {
+  const next = (clock) => {
+    const found = view.getNextRow(view.getHomeTable(day(TUE), createLondonDateTime(TUE, clock)).rows);
+    return `${found.key}${found.tomorrow ? ' tomorrow' : ''}`;
+  };
+  const expected = { '00:00': 'Fajr', '06:12': 'Fajr', '06:13': 'Dhuhr', '08:30': 'Dhuhr', '12:09': 'Dhuhr', '12:10': 'Asr', '14:08': 'Maghrib', '15:58': 'Isha', '18:05': 'Isha', '18:06': 'Fajr tomorrow', '23:59': 'Fajr tomorrow' };
+  for (const [clock, name] of Object.entries(expected)) assert.equal(next(clock), name, clock);
+});
+
+test('the next change of jamaat, across the end of the year', () => {
+  const days = [1, 2, 3].map((n) => ({ date: addLondonCalendarDays(FRI, n - 2), prayers: day(FRI).map((p) => (n === 3 && p.name === 'Asr' ? { ...p, iqamah: '14:45' } : p)) }));
+  const change = view.findJamaatChange('Asr', '14:30', days);
+  assert.equal(change.time, '14:45');
+  assert.equal(change.date, days[2].date);
+  assert.equal(view.findJamaatChange('Dhuhr', '13:00', days), null);
+});

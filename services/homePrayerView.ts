@@ -273,6 +273,30 @@ export function getHomeTable(
   return { rows, extras };
 }
 
+/**
+ * The next of the five daily prayers. Once Isha has begun that is tomorrow's Fajr,
+ * so its row must stress tomorrow's time and not the one that has gone.
+ */
+export function getNextRow(rows: readonly HomeRow[]): { key: string; tomorrow: boolean } | null {
+  const daily = rows.filter((row) => (DAILY as readonly string[]).includes(row.key));
+  if (!daily.length) return null;
+  const next = daily.find((row) => row.state === 'upcoming');
+  return next ? { key: next.key, tomorrow: false } : { key: 'Fajr', tomorrow: true };
+}
+
+/** The first later day on which a prayer's jamaat is at a different time. `days` starts from tomorrow. */
+export function findJamaatChange(
+  prayer: string,
+  jamaat: string,
+  days: readonly { date: Date; prayers: readonly TimetableEntry[] }[],
+): { date: Date; time: string } | null {
+  for (const day of days) {
+    const time = find(day.prayers, prayer)?.iqamah;
+    if (isClock(time) && time !== jamaat) return { date: day.date, time };
+  }
+  return null;
+}
+
 /** Every jamaat today, used to keep the donation pop-up away from them. */
 export function getJamaatMoments(
   prayers: readonly TimetableEntry[],

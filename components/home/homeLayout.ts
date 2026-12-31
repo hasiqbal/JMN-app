@@ -27,6 +27,8 @@ export type HomeLayout = {
   currentRow: number;
   tableHeader: number;
   givingHeight: number;
+  /** Size of the countdown and the line under it. */
+  sideText: number;
   masjid: { left: number; top: number; width: number; height: number };
   sky: { left: number; top: number; width: number; height: number };
 };
@@ -64,13 +66,15 @@ export function getHomeLayout(params: {
   const below = (show.donationButtons ? givingHeight : 0)
     + tableHeader + row * 5 + currentRow + (EXTRAS_HEIGHT + extraRowHeight) * tableScale
     + (show.sponsor ? sponsor.stripHeight : 0);
+  const roomy = HOMEPAGE.timetableDesign !== 'classic';
   const words = topInset + headerHeight + (title * 1.35 + mainTime) * wordScale;
-  const pictureHeight = Math.round(Math.max(
+  const masjidHeight = width * PICTURE_RATIO;
+  // The new timetables keep their size, so the whole front of the masjid can always show.
+  const pictureHeight = Math.round(roomy ? words - 18 + masjidHeight * (GROUND - DOME_TOP) : Math.max(
     words + width * LEAST_PICTURE,
     Math.min(height - below, topInset + width * hero.tallestPicture),
   ));
 
-  const masjidHeight = width * PICTURE_RATIO;
   // Stand the building on the bottom edge. On short screens keep its dome just clear of the
   // time and the countdown, which leave the middle free, and let the lower floor go instead.
   const top = Math.max(pictureHeight - masjidHeight * GROUND, words - 18 - masjidHeight * DOME_TOP);
@@ -83,7 +87,8 @@ export function getHomeLayout(params: {
     row,
     currentRow,
     tableHeader,
-    givingHeight,
+    givingHeight: roomy ? HOMEPAGE.board.giving * tableScale : givingHeight,
+    sideText: roomy ? 17.5 : HOMEPAGE.text.countdown,
     masjid: { left: 0, top, width, height: masjidHeight },
     sky: { left: 0, top: 0, width, height: (top + masjidHeight * ROOF) / HORIZON },
   };

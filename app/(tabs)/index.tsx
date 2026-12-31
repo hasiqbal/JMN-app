@@ -16,10 +16,12 @@ import { HomeHeader } from '@/components/home/HomeHeader';
 import { getHomeLayout } from '@/components/home/homeLayout';
 import { MasjidBackdrop } from '@/components/home/MasjidBackdrop';
 import { EXTRAS_TOMORROW_HEIGHT, hasPastExtra, NOTICE_HEIGHT, PrayerTable, SECOND_JAMAAT_HEIGHT } from '@/components/home/PrayerTable';
+import { PrayerSheet, type PrayerDetails } from '@/components/home/PrayerSheet';
 import { QuickLinks } from '@/components/home/QuickLinks';
 import { RegularGiving } from '@/components/home/RegularGiving';
 import { getReminderItems, ReminderReader, useViewInQuran } from '@/components/home/ReminderReader';
 import { SponsorStrip } from '@/components/home/SponsorStrip';
+import { TimetableBoard } from '@/components/home/TimetableBoard';
 import { WirdBand } from '@/components/home/WirdBand';
 import { getPagePalette, HOMEPAGE } from '@/constants/homepageConfig';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -28,10 +30,15 @@ import { useDonationFlow } from '@/hooks/useDonationFlow';
 import { useDonationReminder } from '@/hooks/useDonationReminder';
 import { useHomePrayer } from '@/hooks/useHomePrayer';
 import { useHomeWidgetSync } from '@/hooks/useHomeWidgetSync';
-import { getLondonDateParts } from '@/services/londonTime';
+import { findJamaatChange, getNextRow } from '@/services/homePrayerView';
+import { addLondonCalendarDays, getLondonDateParts } from '@/services/londonTime';
+import { getPrayerTimesFromTimetable } from '@/services/prayerService';
 import { fetchAnnouncements, type AnnouncementRow } from '@/services/contentService';
 
 const { show, colours } = HOMEPAGE;
+const design = HOMEPAGE.timetableDesign;
+/** How far ahead the prayer sheet looks for a change of jamaat. */
+const CHANGE_DAYS = 45;
 const isLondonNight = (now: Date) => {
   const { hour } = getLondonDateParts(now);
   return hour < 7 || hour >= 19;
@@ -107,12 +114,38 @@ export default function HomeScreen() {
     setTimeout(() => navigation.setParams({ openDonation: undefined, donationResult: undefined }), 0);
   }, [cancel, donationResult, navigation, openDonation, openDonationSheet, succeed]);
 
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const showReminder = useCallback((variant: 'standard' | 'friday') => openDonationSheet({ variant }), [openDonationSheet]);
   useDonationReminder({
-    ready: isFocused && !donation.isOpen && !reading && !openDonation && !donationResult,
+    ready: isFocused && !donation.isOpen && !reading && !openKey && !openDonation && !donationResult,
     jamaats: view?.jamaats ?? null,
     onShow: showReminder,
   });
+
+  // ── A prayer's own sheet (new timetables only) ──
+  const closePrayer = useCallback(() => setOpenKey(null), []);
+  // Worked out from the live view, so an open sheet follows new times and a new day.
+  const prayer = useMemo((): PrayerDetails | null => {
+    const key = openKey;
+    const row = key ? view?.today.rows.find((entry) => entry.key === key) : undefined;
+    if (!key || !view || !row) return null;
+    const next = getNextRow(view.today.rows);
+    // Maghrib moves daily with the sunset, and Jummah has its own times, so neither is a "change".
+    const settled = key !== 'Maghrib' && !row.secondJamaat;
+    const today = new Date();
+    const days = settled ? Array.from({ length: CHANGE_DAYS }, (_, i) => addLondonCalendarDays(today, i + 1))
+      .map((date) => ({ date, prayers: getPrayerTimesFromTimetable(date)?.prayers ?? [] })) : [];
+    const change = findJamaatChange(key, row.jamaat, days);
+    return {
+      row,
+      tomorrow: view.tomorrow?.rows.find((entry) => entry.key === key),
+      status: row.state === 'current' ? 'Current prayer' : next?.key === key ? `Next prayer${next.tomorrow ? ', tomorrow' : ''}` : '',
+      change: change && {
+        time: change.time,
+        day: change.date.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'long' }),
+      },
+    };
+  }, [openKey, view]);
 
   // ── Refreshing and scrolling ──
   const [refreshing, setRefreshing] = useState(false);
@@ -176,7 +209,19 @@ export default function HomeScreen() {
             <HeroStatus error={error} layout={layout} moment={view?.moment ?? null} />
           </View>
           {show.donationButtons ? <GivingRow height={layout.givingHeight} onChoose={chooseDonation} /> : null}
-          <PrayerTable layout={layout} notice={view?.notice ?? null} today={view?.today ?? null} tomorrow={view?.tomorrow ?? null} />
+          {design === 'classic' ? (
+            <PrayerTable layout={layout} notice={view?.notice ?? null} today={view?.today ?? null} tomorrow={view?.tomorrow ?? null} />
+          ) : (
+            <TimetableBoard
+              design={design}
+              fontScale={fontScale}
+              onOpenPrayer={setOpenKey}
+              panel={view?.panel ?? null}
+              today={view?.today ?? null}
+              tomorrow={view?.tomorrow ?? null}
+              width={width}
+            />
+          )}
         </View>
         {show.sponsor ? <SponsorStrip /> : null}
 
@@ -198,6 +243,7 @@ export default function HomeScreen() {
       />
 
       <ReminderReader hadith={dailySunnah} nightMode={darkMode} onClose={closeReading} open={reading} verse={dailyQuran} />
+      <PrayerSheet details={prayer} onClose={closePrayer} onReminders={() => { closePrayer(); openSettings(); }} />
       <DonationSheet {...donation.sheet} palette={palette} />
       <DonationCheckout {...donation.checkout} />
     </View>
