@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: HOMEPAGE.spacing.side, paddingVertical: 18,
   },
   words: { flex: 1 },
-  title: { ...font.serif, fontSize: 20, lineHeight: 28 },
-  message: { ...font.regular, fontSize: 17, lineHeight: 23, marginTop: 1 },
+  title: { ...font.serif, fontSize: 21, lineHeight: 28 },
+  message: { ...font.regular, fontSize: 16, lineHeight: 23, marginTop: 1 },
   pressed: { opacity: 0.5 },
 });

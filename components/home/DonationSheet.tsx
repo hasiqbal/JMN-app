@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ActivityIndicator, Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
+  ActivityIndicator, Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
 import Heart from 'lucide-react-native/dist/esm/icons/heart';
@@ -9,8 +9,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HOMEPAGE, type PagePalette } from '@/constants/homepageConfig';
 import { font } from '@/components/home/homeText';
 import { PressScale } from '@/components/home/PressScale';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useSheetMotion } from '@/hooks/useSheetMotion';
 import { getOptionAmount, getOptionLabel, isCustomOption, sortOptions } from '@/services/donationOptionView';
+import { tick } from '@/services/touchFeedback';
 import type { AppDonationOption } from '@/services/donationService';
 import type { DonationFrequency } from '@/constants/donationTypes';
 
@@ -55,7 +56,15 @@ function describe(option: AppDonationOption | null): string {
   if (isCustomOption(option)) return 'You choose the amount on Stripe’s secure page.';
   const amount = getOptionAmount(option);
   const name = amount === null ? option.title : `£${amount}`;
-  return `${name}${option.frequency === 'monthly' ? ' every month' : ', one time'}. You confirm securely on Stripe.`;
+  return `${name}${option.frequency === 'monthly' ? ' every month' : ', one time'}. You confirm on Stripe.`;
+}
+
+/** The amount and how often, on the button itself, so nobody commits by surprise. */
+function buttonLabel(option: AppDonationOption | null): string {
+  if (!option) return popup.donateLabel;
+  const amount = isCustomOption(option) ? null : getOptionAmount(option);
+  if (amount === null) return 'Choose amount on Stripe';
+  return option.frequency === 'monthly' ? `Donate £${amount} every month` : `Donate £${amount} once`;
 }
 
 /** The donation pop-up. Nothing is charged here: Stripe takes the payment after its own confirmation. */
@@ -63,35 +72,7 @@ export function DonationSheet(props: Props) {
   const { visible, variant, thanks, onClose, options, frequency, selected } = props;
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
-  const reducedMotion = useReducedMotion();
-  const [open] = React.useState(() => new Animated.Value(0));
-  const [drag] = React.useState(() => new Animated.Value(0));
-  const [mounted, setMounted] = React.useState(visible);
-  if (visible && !mounted) setMounted(true);
-
-  React.useEffect(() => {
-    if (!mounted) return;
-    if (visible) drag.setValue(0);
-    Animated.timing(open, {
-      toValue: visible ? 1 : 0,
-      duration: reducedMotion ? 120 : visible ? 380 : 230,
-      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.quad),
-      useNativeDriver: true,
-    }).start(({ finished }) => { if (finished && !visible) setMounted(false); });
-  }, [drag, mounted, open, reducedMotion, visible]);
-
-  const closeRef = React.useRef(onClose);
-  React.useEffect(() => { closeRef.current = onClose; }, [onClose]);
-  // Pull the picture down to close.
-  const [pan] = React.useState(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, move) => move.dy > 6 && move.dy > Math.abs(move.dx),
-    onPanResponderMove: (_, move) => drag.setValue(Math.max(0, move.dy)),
-    onPanResponderRelease: (_, move) => {
-      if (move.dy > 90 || move.vy > 0.8) closeRef.current();
-      else Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 3 }).start();
-    },
-    onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
-  }));
+  const { mounted, dimStyle, sheetStyle, dragHandlers } = useSheetMotion(visible, onClose);
 
   const friday = variant === 'friday' || !!thanks;
   const look = friday ? FRIDAY : standardLook(props.palette);
@@ -105,7 +86,7 @@ export function DonationSheet(props: Props) {
 
   return (
     <Modal visible={mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <Animated.View style={[StyleSheet.absoluteFill, styles.dim, { opacity: open }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dimStyle]}>
         <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={onClose} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <Animated.View
@@ -113,14 +94,10 @@ export function DonationSheet(props: Props) {
         style={[styles.sheet, {
           backgroundColor: look.sheet,
           maxHeight: window.height - insets.top - 12,
-          opacity: reducedMotion ? open : 1,
-          transform: [{
-            translateY: reducedMotion ? 0 : Animated.add(drag, open.interpolate({ inputRange: [0, 1], outputRange: [window.height * 0.85, 0] })),
-          }],
-        }]}
+        }, sheetStyle]}
       >
         <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-          <View {...pan.panHandlers} style={{ height: pictureHeight, overflow: 'hidden' }}>
+          <View {...dragHandlers} style={{ height: pictureHeight, overflow: 'hidden' }}>
             <Image
               source={friday ? popup.friday.picture : popup.picture}
               style={StyleSheet.absoluteFill}
@@ -168,7 +145,7 @@ export function DonationSheet(props: Props) {
                         key={value}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: on }}
-                        onPress={() => props.onFrequency(value)}
+                        onPress={() => { tick(); props.onFrequency(value); }}
                         style={[styles.toggleItem, on && { backgroundColor: look.controlOn }]}
                       >
                         <Text maxFontSizeMultiplier={1.3} style={[styles.toggleText, { color: on ? look.controlOnText : look.controlText }]}>
@@ -191,7 +168,7 @@ export function DonationSheet(props: Props) {
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
                         disabled={props.busy}
-                        onPress={() => props.onSelect(option)}
+                        onPress={() => { tick(); props.onSelect(option); }}
                         outerStyle={{ width: long ? '100%' : `${100 / columns}%` }}
                         style={[
                           styles.amount,
@@ -224,7 +201,7 @@ export function DonationSheet(props: Props) {
                 >
                   {props.busy
                     ? <ActivityIndicator color={colours.goldText} />
-                    : <Text maxFontSizeMultiplier={1.3} style={styles.donateText}>{popup.donateLabel}</Text>}
+                    : <Text maxFontSizeMultiplier={1.3} style={styles.donateText}>{buttonLabel(selected)}</Text>}
                 </PressScale>
                 <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.later, pressed && styles.pressed]}>
                   <Text maxFontSizeMultiplier={1.3} style={[styles.laterText, { color: look.link }]}>{popup.dismissLabel}</Text>
@@ -249,21 +226,21 @@ const styles = StyleSheet.create({
     width: '100%', maxWidth: 560, marginHorizontal: 'auto',
   },
   body: { paddingHorizontal: spacing.side, paddingTop: 19 },
-  title: { ...font.serif, fontSize: 24, lineHeight: 33, paddingRight: 8 },
-  text: { ...font.regular, fontSize: 18, lineHeight: 25, marginTop: 4 },
+  title: { ...font.serif, fontSize: 25.5, lineHeight: 33, paddingRight: 8 },
+  text: { ...font.regular, fontSize: 16.5, lineHeight: 25, marginTop: 4 },
   toggle: { flexDirection: 'row', minHeight: 50, borderRadius: 9, padding: 4, marginTop: 15 },
   toggleItem: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
-  toggleText: { ...font.regular, fontSize: 17 },
+  toggleText: { ...font.regular, fontSize: 16 },
   amounts: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, borderWidth: 1, borderRadius: 8, overflow: 'hidden' },
   amount: { minHeight: 52, marginLeft: -1, marginTop: -1, borderLeftWidth: 1, borderTopWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  amountText: { ...font.regular, fontSize: 19, textAlign: 'center' },
-  amountSmall: { fontSize: 17.5 },
-  note: { ...font.regular, fontSize: 16, lineHeight: 22, textAlign: 'center', marginTop: 12, marginBottom: 12 },
+  amountText: { ...font.regular, fontSize: 17, textAlign: 'center' },
+  amountSmall: { fontSize: 16 },
+  note: { ...font.regular, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 12, marginBottom: 12 },
   donate: { minHeight: 52, borderRadius: 8, backgroundColor: colours.gold, alignItems: 'center', justifyContent: 'center' },
   donateOff: { opacity: 0.5 },
-  donateText: { ...font.bold, color: colours.goldText, fontSize: 19 },
+  donateText: { ...font.bold, color: colours.goldText, fontSize: 17 },
   later: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  laterText: { ...font.regular, fontSize: 17 },
+  laterText: { ...font.regular, fontSize: 16 },
   close: {
     position: 'absolute', top: 14, right: 14, width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff',
     alignItems: 'center', justifyContent: 'center',
@@ -272,10 +249,10 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   thanks: { alignItems: 'center', paddingTop: 6 },
   thanksTitle: { color: colours.goldLight, fontSize: 30, lineHeight: 37, marginTop: 6, textAlign: 'center' },
-  thanksText: { color: '#ffffff', fontSize: 18, lineHeight: 26, textAlign: 'center' },
+  thanksText: { color: '#ffffff', fontSize: 16.5, lineHeight: 26, textAlign: 'center' },
   details: { alignSelf: 'stretch', marginTop: 18, borderTopWidth: 1, borderTopColor: '#ffffff30' },
   detail: { minHeight: 43, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderBottomWidth: 1, borderBottomColor: '#ffffff30' },
-  detailLabel: { ...font.regular, color: '#c9dcd2', fontSize: 16.5 },
-  detailValue: { ...font.bold, color: '#ffffff', fontSize: 16.5, flexShrink: 1, textAlign: 'right' },
+  detailLabel: { ...font.regular, color: '#c9dcd2', fontSize: 15.5 },
+  detailValue: { ...font.bold, color: '#ffffff', fontSize: 15.5, flexShrink: 1, textAlign: 'right' },
   stretch: { alignSelf: 'stretch', width: '100%' },
 });

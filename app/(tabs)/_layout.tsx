@@ -51,7 +51,8 @@ import {
   buildPrayerNotificationsForPrayers,
 } from '@/services/prayerNotificationPlanner';
 import { routeFromPushNotificationData } from '@/services/pushNotificationRouting';
-import { subscribePrayerNotificationRefresh } from '@/services/prayerNotificationRefreshBus';
+import { getPrayersWithoutReminders } from '@/services/prayerReminderChoices';
+import { requestPrayerNotificationRefresh, subscribePrayerNotificationRefresh } from '@/services/prayerNotificationRefreshBus';
 import { syncPushTokenWithBackend, YOUTUBE_LIVE_NOTIFY_KEY } from '@/services/pushRegistrationService';
 import { subscribeTabBarHidden } from '@/services/tabBarVisibility';
 import {
@@ -136,6 +137,7 @@ export default function TabLayout() {
   const { isLive, transitionedToLive } = useJmnLiveStatus();
   const [tabBarHidden, setTabBarHidden] = useState(false);
   const schedulingPrayerNotificationsRef = useRef(false);
+  const rescheduleRef = useRef(false);
   const schedulingAdhkarNotificationsRef = useRef(false);
   const prayerPermissionRequestedRef = useRef(false);
   const handledNotificationIdsRef = useRef<Set<string>>(new Set());
@@ -531,7 +533,12 @@ export default function TabLayout() {
   }, []);
 
   const schedulePrayerNotifications = useCallback(async () => {
-    if (Platform.OS === 'web' || schedulingPrayerNotificationsRef.current) return;
+    if (Platform.OS === 'web') return;
+    if (schedulingPrayerNotificationsRef.current) {
+      // A choice changed part-way through, so run once more afterwards.
+      rescheduleRef.current = true;
+      return;
+    }
 
     const Notifications = await getNotificationsModule();
     if (!Notifications) return;
@@ -589,7 +596,9 @@ export default function TabLayout() {
       );
 
       const prayerRows = dayData.flatMap((data) => data?.prayers ?? []);
-      const rawPlanned = buildPrayerNotificationsForPrayers(prayerRows, now);
+      const turnedOff = await getPrayersWithoutReminders();
+      const rawPlanned = buildPrayerNotificationsForPrayers(prayerRows, now)
+        .filter((item) => !turnedOff.includes(item.data.prayerName));
       const seen = new Set<string>();
       const planned = rawPlanned.filter((item) => {
         const key = `${item.data.type}:${item.data.prayerName}:${item.fireAt.toISOString()}`;
@@ -677,6 +686,10 @@ export default function TabLayout() {
       // Ignore transient scheduling failures; next refresh will retry.
     } finally {
       schedulingPrayerNotificationsRef.current = false;
+      if (rescheduleRef.current) {
+        rescheduleRef.current = false;
+        requestPrayerNotificationRefresh();
+      }
     }
   }, [clearScheduledPrayerNotifications, ensurePrayerNotificationPermission]);
 

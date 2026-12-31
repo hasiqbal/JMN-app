@@ -1,7 +1,7 @@
 import { Platform, type TextStyle } from 'react-native';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 
-const { regular, bold, serif, serifBold } = HOMEPAGE.text;
+const { regular, medium, bold, strong, serif, serifBold } = HOMEPAGE.text;
 
 /** The words over the sky are already large, so they grow the least. */
 export const FIXED_AREA_MAX_SCALE = 1.15;
@@ -16,16 +16,11 @@ export const PAGE_MAX_SCALE = 1.5;
  */
 export const font = {
   regular: { fontFamily: regular } as TextStyle,
+  medium: { fontFamily: medium } as TextStyle,
   bold: { fontFamily: bold } as TextStyle,
+  strong: { fontFamily: strong } as TextStyle,
   serif: { fontFamily: serif } as TextStyle,
   serifBold: { fontFamily: serifBold } as TextStyle,
-};
-
-/** The phone's own font, as on the original timetable. */
-const own = Platform.select({ ios: 'System', android: 'sans-serif', default: 'Roboto, system-ui, sans-serif' });
-export const plain = {
-  medium: { fontFamily: own, fontWeight: '500' } as TextStyle,
-  bold: { fontFamily: own, fontWeight: '700' } as TextStyle,
 };
 
 /** Space around the letters, so the shadow is not cut off in a visible box. It takes up no room. */

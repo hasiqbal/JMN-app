@@ -134,8 +134,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: HOMEPAGE.page.light.line,
   },
   action: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
-  actionText: { ...font.regular, color: HOMEPAGE.colours.emerald, fontSize: 16 },
+  actionText: { ...font.regular, color: HOMEPAGE.colours.emerald, fontSize: 15 },
   page: { flex: 1 },
   loading: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: '#ffffff' },
-  loadingText: { ...font.regular, color: HOMEPAGE.page.light.softText, fontSize: 16 },
+  loadingText: { ...font.regular, color: HOMEPAGE.page.light.softText, fontSize: 15 },
 });

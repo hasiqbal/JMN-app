@@ -5,7 +5,7 @@
  */
 import { createLondonDateTime, getLondonDateKey } from './londonTime';
 
-export type SkyKey = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+export type SkyKey = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 
 export type TimetableEntry = { name: string; time: string; iqamah: string; timeDate: Date };
 
@@ -41,6 +41,7 @@ export type HomeExtra = { key: string; label: string; time: string; current: boo
 
 export const JAMAAT_IN_PROGRESS_MINUTES = 15;
 const MAKROOH_MINUTES_BEFORE_MAGHRIB = 20;
+const SUNRISE_LIGHT_MINUTES = 60;
 const DUHA_MINUTES_AFTER_SUNRISE = 55;
 const MINUTE = 60_000;
 const DAILY = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
@@ -92,7 +93,7 @@ function dayEvents(
   return events.sort((a, b) => a.at.getTime() - b.at.getTime() || (a.kind === 'begins' ? -1 : 1));
 }
 
-/** Which of the five pictures suits this moment. Daylight before Dhuhr uses the Dhuhr sky. */
+/** Which of the six pictures suits this moment. The golden light lasts an hour, then it is day. */
 export function getSky(prayers: readonly TimetableEntry[], now: Date): SkyKey {
   const at = (name: string) => find(prayers, name)?.timeDate;
   const reached = (name: string) => {
@@ -102,6 +103,8 @@ export function getSky(prayers: readonly TimetableEntry[], now: Date): SkyKey {
   if (reached('Isha')) return 'isha';
   if (reached('Maghrib')) return 'maghrib';
   if (reached('Asr')) return 'asr';
+  const sunrise = at('Sunrise');
+  if (sunrise && now >= sunrise && now.getTime() < sunrise.getTime() + SUNRISE_LIGHT_MINUTES * MINUTE) return 'sunrise';
   if (reached('Sunrise') || reached('Dhuhr')) return 'dhuhr';
   return reached('Fajr') ? 'fajr' : 'isha';
 }
@@ -157,7 +160,7 @@ export function getHomeMoment(params: {
   }
 
   // On Fridays the jamaat matters more than the start of the prayer, all morning.
-  const isMorning = !!last && ['Ishraq', 'Eid'].includes(last.period) && sky === 'dhuhr';
+  const isMorning = !!last && ['Ishraq', 'Eid'].includes(last.period) && ['sunrise', 'dhuhr'].includes(sky);
   let focus = upcoming[0];
   if (focus && jumuah?.length && focus.title === 'Jummah' && focus.kind === 'begins' && isMorning) {
     focus = upcoming.find((event) => event.period === 'Jummah' && event.kind === 'jamaat') ?? focus;

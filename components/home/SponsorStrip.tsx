@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   pressed: { backgroundColor: '#f1f1ee' },
-  label: { ...font.regular, color: '#4d5a52', fontSize: 14, minWidth: 146, textAlign: 'right' },
+  label: { ...font.regular, color: '#4d5a52', fontSize: 13, minWidth: 146, textAlign: 'right' },
 });

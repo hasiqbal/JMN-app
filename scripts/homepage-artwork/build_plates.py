@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
-ROOT, OUT = sys.argv[1], sys.argv[2]
+ROOT, OUT = sys.argv[1], sys.argv[-1]
 X0, X1, Y1 = 174, 2104, 1312            # crop of the 2253x1499 render
 W, H = 1290, 1800                       # 430 x 600 pt @3x
 S = W / (X1 - X0)

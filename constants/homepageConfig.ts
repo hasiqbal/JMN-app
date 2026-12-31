@@ -12,7 +12,7 @@
  */
 import type { ImageSourcePropType } from 'react-native';
 
-export type SkyName = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+export type SkyName = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 
 type Sky = {
   sky: ImageSourcePropType;
@@ -30,11 +30,11 @@ type Sky = {
 
 export type ReminderFrequency = 'weekly' | 'fridays' | 'monthly';
 
-/** 'classic' = the approved green timetable. 'ivory' and 'twoTone' are the two designs under review. */
-export type TimetableDesign = 'classic' | 'ivory' | 'twoTone';
+/** 'ivory' = Concept AC. 'classic' = the earlier all-green timetable. */
+export type TimetableDesign = 'classic' | 'ivory';
 
 export const HOMEPAGE = {
-  timetableDesign: 'classic' as TimetableDesign,
+  timetableDesign: 'ivory' as TimetableDesign,
 
   /** The emerald base never changes with the prayer time. */
   colours: {
@@ -83,7 +83,7 @@ export const HOMEPAGE = {
     },
   },
 
-  /** One set of pictures per prayer. All fifteen share the same framing, so only the light changes. */
+  /** One set of pictures per time of day. All share the same framing, so only the light changes. */
   skies: {
     fajr: {
       sky: require('@/assets/images/home/sky-fajr.webp'),
@@ -92,25 +92,34 @@ export const HOMEPAGE = {
       skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      above: '#23264f',
+      above: '#36466a',
+    },
+    sunrise: {
+      sky: require('@/assets/images/home/sky-sunrise.webp'),
+      masjid: require('@/assets/images/home/masjid-sunrise.webp'),
+      light: require('@/assets/images/home/light-sunrise.webp'),
+      skyBrightness: 1,
+      masjidBrightness: 1,
+      lightStrength: 1,
+      above: '#636f81',
     },
     dhuhr: {
       sky: require('@/assets/images/home/sky-dhuhr.webp'),
       masjid: require('@/assets/images/home/masjid-dhuhr.webp'),
       light: null,
-      skyBrightness: 0.92, // keeps the white words readable
+      skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      above: '#23517f',
+      above: '#2c4264',
     },
     asr: {
       sky: require('@/assets/images/home/sky-asr.webp'),
       masjid: require('@/assets/images/home/masjid-asr.webp'),
-      light: require('@/assets/images/home/light-asr.webp'),
-      skyBrightness: 0.8, // keeps the white words readable
+      light: null,
+      skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      above: '#3e6a87',
+      above: '#566c80',
     },
     maghrib: {
       sky: require('@/assets/images/home/sky-maghrib.webp'),
@@ -119,7 +128,7 @@ export const HOMEPAGE = {
       skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      above: '#34274f',
+      above: '#5f5563',
     },
     isha: {
       sky: require('@/assets/images/home/sky-isha.webp'),
@@ -128,7 +137,7 @@ export const HOMEPAGE = {
       skyBrightness: 1,
       masjidBrightness: 1,
       lightStrength: 1,
-      above: '#070c1f',
+      above: '#090f1f',
     },
   } satisfies Record<SkyName, Sky> as Record<SkyName, Sky>,
   /** How long one sky takes to melt into the next, in milliseconds. */
@@ -140,9 +149,9 @@ export const HOMEPAGE = {
    * timetable and sponsor always stay on the first screen.
    */
   hero: {
-    header: [46, 54], // masjid name and date
-    title: [19, 21], // "Asr Jamaat"
-    mainTime: [54, 64],
+    header: [50, 58], // masjid name and date
+    title: [20, 22], // "Asr Jamaat"
+    mainTime: [52, 58],
     row: [37, 39], // each line of the timetable
     currentRow: [38, 42], // the current prayer
     tableHeader: [24, 30],
@@ -151,10 +160,10 @@ export const HOMEPAGE = {
     tallestPicture: 1.05,
   },
 
-  /** The 'ivory' and 'twoTone' timetables. They keep their size and let the page scroll. */
+  /** The 'ivory' timetable. It keeps its size and lets the page scroll. */
   board: {
-    giving: 116, // donation area
-    row: 52,
+    giving: 118, // donation area
+    row: 53,
     heading: 40,
     ivory: '#f8f4e8',
     ink: '#13301f', // names and times on ivory
@@ -169,19 +178,21 @@ export const HOMEPAGE = {
   },
 
   text: {
-    countdown: 16.5,
-    nextLine: 16.5,
-    row: 19,
-    prayerName: 17.5,
-    tomorrow: 15,
-    menu: 13,
+    countdown: 16,
+    nextLine: 15.5,
+    row: 17.5,
+    prayerName: 18,
+    tomorrow: 13.5,
+    menu: 12.5,
     /** Fonts, loaded in app/_layout.tsx. */
-    /** Times, dates, buttons and reading text. */
-    regular: 'Gudea-Regular',
-    bold: 'Gudea-Bold',
+    /** Times, dates, buttons and reading text, from lightest to heaviest. */
+    regular: 'Inter-Regular',
+    medium: 'Inter-Medium',
+    bold: 'Inter-SemiBold',
+    strong: 'Inter-Bold',
     /** Names and headings. */
-    serif: 'LibreCaslonText-Regular',
-    serifBold: 'LibreCaslonText-Bold',
+    serif: 'SourceSerif4-Medium',
+    serifBold: 'SourceSerif4-SemiBold',
     arabic: 'IndopakNastaleeq',
     urdu: 'UrduNastaliq',
   },

@@ -60,6 +60,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   cell: { flex: 1, minHeight: 106, alignItems: 'center', paddingTop: 16, paddingBottom: 13, gap: 8 },
   divider: { position: 'absolute', left: 0, top: 24, bottom: 24, width: StyleSheet.hairlineWidth },
-  label: { ...font.regular, alignSelf: 'stretch', textAlign: 'center', fontSize: 16.5, lineHeight: 20 },
+  label: { ...font.regular, alignSelf: 'stretch', textAlign: 'center', fontSize: 15.5, lineHeight: 20 },
   pressed: { opacity: 0.5 },
 });

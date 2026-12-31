@@ -12,7 +12,7 @@ export const HomeHeader = React.memo(function HomeHeader({ height, gregorian, hi
     <View style={[styles.row, { height }]}>
       <Image source={HOMEPAGE.emblem} style={styles.emblem} contentFit="contain" tintColor="#ffffff" />
       <View style={styles.text}>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={FIXED_AREA_MAX_SCALE} numberOfLines={1} style={styles.name}>
+        <Text accessibilityRole="header" adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={FIXED_AREA_MAX_SCALE} numberOfLines={1} style={styles.name}>
           Jami&apos; Masjid Noorani
         </Text>
         <Text
@@ -42,10 +42,10 @@ export const HomeHeader = React.memo(function HomeHeader({ height, gregorian, hi
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingBottom: 4 },
-  emblem: { width: 31, height: 39 },
-  text: { flex: 1, marginLeft: 11, minWidth: 0 },
-  name: { ...font.serif, ...skyShadow, color: '#ffffff', fontSize: 16.5, lineHeight: 21 },
-  date: { ...font.regular, ...skyShadow, color: '#ffffff', fontSize: 14.5, lineHeight: 19 },
+  emblem: { width: 35, height: 44 },
+  text: { flex: 1, marginLeft: 9, minWidth: 0 },
+  name: { ...font.serif, ...skyShadow, color: '#ffffff', fontSize: 19, lineHeight: 25 },
+  date: { ...font.medium, ...skyShadow, color: '#ffffff', fontSize: 13.5, lineHeight: 19 },
   dot: { color: '#ffffffb0', fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }) },
   settings: { width: 48, height: 48, marginRight: -10, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   pressed: { backgroundColor: '#ffffff26' },

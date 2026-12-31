@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { AlertProvider, InAppBannerProvider } from '@/template';
 import { runInitialTranslationWarmup } from '@/services/translationWarmupService';
 import { prewarmQaseedahAndHowToCaches } from '@/services/contentService';
@@ -27,16 +28,25 @@ LogBox.ignoreLogs([
   'Cannot pipe to a closed or destroyed stream',
 ]);
 
+// Text drawn before its font has loaded is measured with the wrong letters, so its ends can be cut off.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function RootLayout() {
-  useFonts({
+  const [fontsLoaded, fontsFailed] = useFonts({
     IndopakNastaleeq: require('@/assets/fonts/IndopakNastaleeq.ttf'),
     UrduNastaliq: require('@/assets/fonts/UrduNastaliq.ttf'),
     UrduNastaliqBold: require('@/assets/fonts/UrduNastaliqBold.ttf'),
-    'Gudea-Regular': require('@/assets/fonts/Gudea-Regular.ttf'),
-    'Gudea-Bold': require('@/assets/fonts/Gudea-Bold.ttf'),
-    'LibreCaslonText-Regular': require('@/assets/fonts/LibreCaslonText-Regular.ttf'),
-    'LibreCaslonText-Bold': require('@/assets/fonts/LibreCaslonText-Bold.ttf'),
+    'Inter-Regular': require('@/assets/fonts/Inter-Regular.ttf'),
+    'Inter-Medium': require('@/assets/fonts/Inter-Medium.ttf'),
+    'Inter-SemiBold': require('@/assets/fonts/Inter-SemiBold.ttf'),
+    'Inter-Bold': require('@/assets/fonts/Inter-Bold.ttf'),
+    'SourceSerif4-Medium': require('@/assets/fonts/SourceSerif4-Medium.ttf'),
+    'SourceSerif4-SemiBold': require('@/assets/fonts/SourceSerif4-SemiBold.ttf'),
   });
+  const ready = fontsLoaded || !!fontsFailed;
+  React.useEffect(() => {
+    if (ready) void SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
 
   React.useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -129,6 +139,8 @@ export default function RootLayout() {
       cancelled = true;
     };
   }, []);
+
+  if (!ready) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

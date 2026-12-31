@@ -1,14 +1,17 @@
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import { FIXED_AREA_MAX_SCALE, TABLE_MAX_SCALE } from '@/components/home/homeText';
 
-/** The picture files are 1290 x 1800. The roof meets the sky 70% of the way down. */
-const PICTURE_RATIO = 1800 / 1290;
+/** The frame every picture is drawn in. The masjid files hold only the part from FRAME_TOP down to GROUND. */
+const PICTURE_RATIO = 2160 / 1548;
+const FRAME_TOP = 0.5;
 const DOME_TOP = 0.6;
-const ROOF = 0.7;
+const ROOF = 0.75;
 /** The picture is cut just inside the front wall, so the building stands on the green. */
 const GROUND = 0.957;
-/** Where the horizon glow sits in the sky files. */
-const HORIZON = 0.72;
+/** Where the horizon sits in the sky files, which are square. */
+const HORIZON = 0.86;
+/** How much wider the sky is than the screen, so its clouds have room to move. */
+const SKY_WIDTH = 1.05;
 
 const EXTRAS_HEIGHT = 57;
 /** The least sky and masjid to keep under the words, compared with the screen width. */
@@ -79,6 +82,9 @@ export function getHomeLayout(params: {
   // time and the countdown, which leave the middle free, and let the lower floor go instead.
   const top = Math.max(pictureHeight - masjidHeight * GROUND, words - 18 - masjidHeight * DOME_TOP);
 
+  const horizon = top + masjidHeight * ROOF;
+  const skySize = Math.max(width * SKY_WIDTH, horizon / HORIZON);
+
   return {
     headerHeight,
     pictureHeight,
@@ -88,8 +94,8 @@ export function getHomeLayout(params: {
     currentRow,
     tableHeader,
     givingHeight: roomy ? HOMEPAGE.board.giving * tableScale : givingHeight,
-    sideText: roomy ? 17.5 : HOMEPAGE.text.countdown,
-    masjid: { left: 0, top, width, height: masjidHeight },
-    sky: { left: 0, top: 0, width, height: (top + masjidHeight * ROOF) / HORIZON },
+    sideText: roomy ? 16.5 : HOMEPAGE.text.countdown,
+    masjid: { left: 0, top: top + masjidHeight * FRAME_TOP, width, height: masjidHeight * (GROUND - FRAME_TOP) },
+    sky: { left: width - skySize, top: horizon - skySize * HORIZON, width: skySize, height: skySize },
   };
 }

@@ -3,12 +3,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import type { HomeLayout } from '@/components/home/homeLayout';
 import { FIXED_AREA_MAX_SCALE, font, SHADOW_ROOM, skyShadow, tabular } from '@/components/home/homeText';
+import { useAppActive } from '@/hooks/useAppActive';
 import { formatCountdown, speakCountdown, type HomeMoment } from '@/services/homePrayerView';
 
 /** Keeps its own clock, so only these few characters redraw each second. */
 function Countdown({ target }: { target: Date }) {
+  const active = useAppActive();
   const [now, setNow] = React.useState(() => new Date());
   React.useEffect(() => {
+    if (!active) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       setNow(new Date());
@@ -16,7 +19,7 @@ function Countdown({ target }: { target: Date }) {
     };
     tick();
     return () => clearTimeout(timer);
-  }, [target]);
+  }, [active, target]);
   return <Text style={tabular}>{formatCountdown(target, now)}</Text>;
 }
 
@@ -62,7 +65,7 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
         <Text
           {...text}
           numberOfLines={1}
-          style={[styles.text, styles.time, { fontSize: mainTime, lineHeight: mainTime, letterSpacing: mainTime * -0.025, minWidth: mainTime * 2.55 + SHADOW_ROOM * 2 }]}
+          style={[styles.text, styles.time, { fontSize: mainTime, lineHeight: mainTime, letterSpacing: mainTime * -0.03, minWidth: mainTime * 2.86 + SHADOW_ROOM * 2 }]}
         >
           {moment.time}
         </Text>
@@ -84,14 +87,14 @@ export const HeroStatus = React.memo(function HeroStatus({ moment, layout, error
 });
 
 const styles = StyleSheet.create({
-  text: { ...font.regular, ...skyShadow, color: '#ffffff', includeFontPadding: false },
+  text: { ...font.medium, ...skyShadow, color: '#ffffff', includeFontPadding: false },
   line: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
   title: { ...font.serif, flex: 1.5 },
   status: { flex: 1, fontSize: HOMEPAGE.text.nextLine, textAlign: 'right' },
-  time: { fontVariant: ['lining-nums'], marginLeft: -SHADOW_ROOM - 2 },
+  time: { ...tabular, marginLeft: -SHADOW_ROOM - 2 },
   // The column, not each line, reaches out for the shadow, so the text keeps its full width.
   side: { flex: 1, marginHorizontal: -SHADOW_ROOM },
   countdown: { lineHeight: 24, textAlign: 'right', marginHorizontal: 0 },
-  next: { lineHeight: 23, textAlign: 'right', marginHorizontal: 0 },
-  message: { fontSize: 18, lineHeight: 25, paddingTop: SHADOW_ROOM + 12 },
+  next: { ...tabular, lineHeight: 23, textAlign: 'right', marginHorizontal: 0 },
+  message: { fontSize: 16.5, lineHeight: 25, paddingTop: SHADOW_ROOM + 12 },
 });

@@ -24,6 +24,7 @@ import { SponsorStrip } from '@/components/home/SponsorStrip';
 import { TimetableBoard } from '@/components/home/TimetableBoard';
 import { WirdBand } from '@/components/home/WirdBand';
 import { getPagePalette, HOMEPAGE } from '@/constants/homepageConfig';
+import { useAppActive } from '@/hooks/useAppActive';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useDailyReminders } from '@/hooks/useDailyReminders';
 import { useDonationFlow } from '@/hooks/useDonationFlow';
@@ -32,7 +33,8 @@ import { useHomePrayer } from '@/hooks/useHomePrayer';
 import { useHomeWidgetSync } from '@/hooks/useHomeWidgetSync';
 import { findJamaatChange, getNextRow } from '@/services/homePrayerView';
 import { addLondonCalendarDays, getLondonDateParts } from '@/services/londonTime';
-import { getPrayerTimesFromTimetable } from '@/services/prayerService';
+import { getJumuahInfo, getPrayerTimesFromTimetable } from '@/services/prayerService';
+import { tick } from '@/services/touchFeedback';
 import { fetchAnnouncements, type AnnouncementRow } from '@/services/contentService';
 
 const { show, colours } = HOMEPAGE;
@@ -59,6 +61,7 @@ export default function HomeScreen() {
   const [measuredHeight, setMeasuredHeight] = React.useState<number | null>(null);
   const pageHeight = measuredHeight ?? height - tabBarHeight;
   const isFocused = useIsFocused();
+  const appActive = useAppActive();
   const { darkMode } = useAppTheme();
   const palette = getPagePalette(darkMode);
 
@@ -122,7 +125,8 @@ export default function HomeScreen() {
     onShow: showReminder,
   });
 
-  // ── A prayer's own sheet (new timetables only) ──
+  // ── A prayer's own sheet ──
+  const openPrayer = useCallback((key: string) => { tick(); setOpenKey(key); }, []);
   const closePrayer = useCallback(() => setOpenKey(null), []);
   // Worked out from the live view, so an open sheet follows new times and a new day.
   const prayer = useMemo((): PrayerDetails | null => {
@@ -131,12 +135,21 @@ export default function HomeScreen() {
     if (!key || !view || !row) return null;
     const next = getNextRow(view.today.rows);
     // Maghrib moves daily with the sunset, and Jummah has its own times, so neither is a "change".
-    const settled = key !== 'Maghrib' && !row.secondJamaat;
     const today = new Date();
-    const days = settled ? Array.from({ length: CHANGE_DAYS }, (_, i) => addLondonCalendarDays(today, i + 1))
-      .map((date) => ({ date, prayers: getPrayerTimesFromTimetable(date)?.prayers ?? [] })) : [];
-    const change = findJamaatChange(key, row.jamaat, days);
+    const days = Array.from({ length: CHANGE_DAYS }, (_, i) => addLondonCalendarDays(today, i + 1))
+      .map((date) => ({ date, prayers: getPrayerTimesFromTimetable(date)?.prayers ?? [] }));
+    const change = key === 'Maghrib' || row.secondJamaat ? null : findJamaatChange(key, row.jamaat, days);
+    const week = days.slice(0, 7).flatMap(({ date, prayers }) => {
+      const entry = prayers.find((item) => item.name === key);
+      const jumuah = key === 'Dhuhr' ? getJumuahInfo(date) : null;
+      return entry ? [{
+        day: date.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' }),
+        begins: entry.time,
+        jamaats: jumuah ? [jumuah.jamaat1, jumuah.jamaat2] : [entry.iqamah],
+      }] : [];
+    });
     return {
+      week,
       row,
       tomorrow: view.tomorrow?.rows.find((entry) => entry.key === key),
       status: row.state === 'current' ? 'Current prayer' : next?.key === key ? `Next prayer${next.tomorrow ? ', tomorrow' : ''}` : '',
@@ -203,7 +216,7 @@ export default function HomeScreen() {
         {/* Seen only when the page is pulled down past its top. */}
         <View style={[styles.above, { backgroundColor: sky ? HOMEPAGE.skies[sky].above : colours.emerald }]} />
         <View style={styles.stage}>
-          {sky ? <MasjidBackdrop layout={layout} sky={sky} /> : null}
+          {sky ? <MasjidBackdrop layout={layout} moving={isFocused && appActive} sky={sky} /> : null}
           <View style={[styles.overSky, { height: layout.pictureHeight, paddingTop: insets.top }]}>
             <HomeHeader {...dateLine} height={layout.headerHeight} onOpenSettings={openSettings} />
             <HeroStatus error={error} layout={layout} moment={view?.moment ?? null} />
@@ -213,9 +226,9 @@ export default function HomeScreen() {
             <PrayerTable layout={layout} notice={view?.notice ?? null} today={view?.today ?? null} tomorrow={view?.tomorrow ?? null} />
           ) : (
             <TimetableBoard
-              design={design}
               fontScale={fontScale}
-              onOpenPrayer={setOpenKey}
+              onOpenPrayer={openPrayer}
+              openKey={openKey}
               panel={view?.panel ?? null}
               today={view?.today ?? null}
               tomorrow={view?.tomorrow ?? null}

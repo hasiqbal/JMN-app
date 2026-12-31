@@ -39,12 +39,15 @@ payments and fixed monthly ones.
 
 ## Pictures
 
-- Skies, masjid and light layers: `assets/images/home/`, 1290 x 1800, WebP.
-- All five sets share the same framing. A replacement must keep the masjid in the same
+- `assets/images/home/`, WebP. Skies are 1440 x 1440. Masjid and light layers are 1548 wide and
+  hold only the part of the picture with the building in it.
+- There are six sets: Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha. The sunrise picture shows for an hour.
+- All sets share the same framing. A replacement must keep the masjid in the same
   place, or it will appear to jump when the sky changes.
-- The building comes from the architect's drawings in `assets/images/masjid/`, not photographs.
-- `scripts/homepage-artwork/` holds the scripts that made them. `soften_skies.py` is the last
-  step for the skies and must be run on the original layers, not on its own output.
+- The building is the architect's drawing in `assets/images/masjid/`, relit for each time of day.
+- The skies are photographs from polyhaven.com, free for any use (CC0).
+- `scripts/homepage-artwork/build_header.py` makes every file. Its tables at the top set the
+  photograph, direction, brightness and colour for each time of day.
 - Sponsor logo: transparent PNG. Set `sponsor.logoShape` to its width divided by height.
 
 ## Where things are
@@ -56,6 +59,8 @@ payments and fixed monthly ones.
 | Fitting the top section to a phone | `components/home/homeLayout.ts` |
 | What the top says at each time of day | `services/homePrayerView.ts` |
 | Rules for the donation pop-up | `services/donationReminderRules.ts` |
+| Prayer timetable and its sheet | `components/home/TimetableBoard.tsx`, `components/home/PrayerSheet.tsx` |
+| Reminders turned off for one prayer | `services/prayerReminderChoices.ts` |
 | Payment journey | `hooks/useDonationFlow.ts`, `components/home/DonationCheckout.tsx` |
 | Return from Stripe | `app/+native-intent.ts` |
 

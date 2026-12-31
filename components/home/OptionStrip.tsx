@@ -60,6 +60,6 @@ const styles = StyleSheet.create({
   divider: { position: 'absolute', left: 0, top: 10, bottom: 10, width: 1, backgroundColor: quiet ? '#ffffff2e' : '#15291f40' },
   pressed: { backgroundColor: quiet ? '#ffffff1f' : '#15291f1f' },
   selected: { backgroundColor: colours.ivory },
-  label: { ...font.bold, textAlign: 'center', color: quiet ? colours.goldLight : colours.goldText, fontSize: 16.5, includeFontPadding: false },
+  label: { ...font.bold, textAlign: 'center', color: quiet ? colours.goldLight : colours.goldText, fontSize: 15.5, includeFontPadding: false },
   labelSelected: { color: colours.emerald },
 });

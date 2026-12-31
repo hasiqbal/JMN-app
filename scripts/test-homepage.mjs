@@ -37,8 +37,9 @@ test('an ordinary day, moment by moment', () => {
     '06:13': 'fajr | Fajr Jamaat | 07:30 | in | Next, Sunrise 08:25',
     '07:30': 'fajr | Fajr Jamaat | 07:30 | now | Next, Sunrise 08:25',
     '07:45': 'fajr | Sunrise | 08:25 | in | Next, Dhuhr 12:10',
-    '08:25': 'dhuhr | Ishraq begins | 08:45 | in | Next, Dhuhr 12:10 | No prayer now',
-    '08:45': 'dhuhr | Dhuhr begins | 12:10 | in | Jamaat 13:00',
+    '08:25': 'sunrise | Ishraq begins | 08:45 | in | Next, Dhuhr 12:10 | No prayer now',
+    '09:24': 'sunrise | Dhuhr begins | 12:10 | in | Jamaat 13:00',
+    '09:25': 'dhuhr | Dhuhr begins | 12:10 | in | Jamaat 13:00',
     '11:55': 'dhuhr | Dhuhr begins | 12:10 | in | Jamaat 13:00 | No prayer now',
     '12:10': 'dhuhr | Dhuhr Jamaat | 13:00 | in | Next, Asr 14:08',
     '13:00': 'dhuhr | Dhuhr Jamaat | 13:00 | now | Next, Asr 14:08',
@@ -81,7 +82,7 @@ test('Friday shows both Jummah jamaats', () => {
 test('Eid keeps Fajr Jamaat first, then each Eid jamaat', () => {
   const extra = { eid: ['09:00', '10:00'] };
   assert.equal(say(at('07:00', TUE, extra)), 'fajr | Fajr Jamaat | 07:30 | in | Next, Sunrise 08:25');
-  assert.equal(say(at('08:50', TUE, extra)), 'dhuhr | 1st Eid Jamaat | 09:00 | in | 2nd Jamaat 10:00');
+  assert.equal(say(at('08:50', TUE, extra)), 'sunrise | 1st Eid Jamaat | 09:00 | in | 2nd Jamaat 10:00');
   assert.equal(say(at('09:30', TUE, extra)), 'dhuhr | 2nd Eid Jamaat | 10:00 | in | Next, Dhuhr 12:10');
   assert.equal(say(at('10:30', TUE, extra)), 'dhuhr | Dhuhr begins | 12:10 | in | Jamaat 13:00');
 });

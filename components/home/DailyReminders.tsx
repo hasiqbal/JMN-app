@@ -69,18 +69,18 @@ export const DailyReminders = React.memo(function DailyReminders({ items, palett
 
 const { side } = HOMEPAGE.spacing;
 const styles = StyleSheet.create({
-  title: { ...font.serif, fontSize: 22, lineHeight: 30, paddingHorizontal: side, paddingTop: 22 },
+  title: { ...font.serif, fontSize: 23.5, lineHeight: 30, paddingHorizontal: side, paddingTop: 22 },
   item: { paddingHorizontal: side, paddingTop: 12, paddingBottom: 4 },
   labels: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  label: { ...font.bold, flex: 1.5, fontSize: 16.5, lineHeight: 22 },
+  label: { ...font.bold, flex: 1.5, fontSize: 15.5, lineHeight: 22 },
   urdu: { flex: 1, fontFamily: HOMEPAGE.text.urdu, fontSize: 18, lineHeight: 46, textAlign: 'right', writingDirection: 'rtl' },
   // The marks above and below Indo-Pak Arabic need about twice the letter size.
   arabic: { fontFamily: HOMEPAGE.text.arabic, fontSize: 31, lineHeight: 68, textAlign: 'right', writingDirection: 'rtl', marginTop: 4, marginBottom: 6 },
-  narrator: { ...font.regular, fontSize: 17, lineHeight: 25, marginTop: 4 },
-  text: { ...font.regular, fontSize: 19, lineHeight: 29, marginTop: 4 },
-  source: { ...font.bold, fontSize: 16.5, lineHeight: 23, marginTop: 10 },
+  narrator: { ...font.regular, fontSize: 16, lineHeight: 25, marginTop: 4 },
+  text: { ...font.regular, fontSize: 17, lineHeight: 29, marginTop: 4 },
+  source: { ...font.bold, fontSize: 15.5, lineHeight: 23, marginTop: 10 },
   actions: { flexDirection: 'row', gap: 16, marginTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
   action: { flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center' },
-  actionText: { ...font.bold, flex: 1, fontSize: 16.5, lineHeight: 21 },
+  actionText: { ...font.bold, flex: 1, fontSize: 15.5, lineHeight: 21 },
   pressed: { opacity: 0.6 },
 });

@@ -1,17 +1,12 @@
-"""Crop the generated plates and brand art into the small files the app bundles.
-  python3 build_app_assets.py <repo-root> <plates-dir> <sponsor-logo>
+"""Crop the brand art into the small files the app bundles. The header is made by build_header.py.
+  python3 build_app_assets.py <repo-root> <sponsor-logo>
 """
 import sys
 import numpy as np
 from PIL import Image, ImageOps
 
-ROOT, PLATES, SPONSOR = sys.argv[1:4]
+ROOT, SPONSOR = sys.argv[1:3]
 OUT = f'{ROOT}/assets/images/home/'
-
-# Time-of-day strip behind Project Rebuild: dome, roofline and upper facade.
-for n in ('fajr', 'dhuhr', 'asr', 'maghrib', 'isha'):
-    im = Image.open(f'{PLATES}/masjid-{n}.webp').convert('RGB').crop((0, 985, 1290, 1745))
-    im.resize((780, 460), Image.LANCZOS).save(f'{OUT}masjid-{n}.webp', quality=82, method=6)
 
 # Fundraising picture: the three-quarter view, cropped clear of the parked cars. The architect's own
 # sky and light, only slightly less blue and a little warmer.

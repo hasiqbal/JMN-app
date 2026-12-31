@@ -26,7 +26,7 @@ export const GivingRow = React.memo(function GivingRow({ height, onChoose }: { h
   return (
     <View style={[styles.area, { minHeight: height }]}>
       <View style={styles.heading}>
-        <HandHeart color={colours.gold} size={20} strokeWidth={1.6} />
+        <HandHeart color={colours.gold} size={22} strokeWidth={1.75} />
         <Text {...limit} accessibilityRole="header" adjustsFontSizeToFit style={styles.title}>
           {donation.lead} {donation.title}
         </Text>
@@ -50,7 +50,7 @@ export const GivingRow = React.memo(function GivingRow({ height, onChoose }: { h
 const styles = StyleSheet.create({
   area: { justifyContent: 'center', gap: roomy ? 11 : 6, paddingVertical: roomy ? 14 : 0, paddingHorizontal: spacing.side, backgroundColor: colours.giving },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  title: { ...font.serif, flex: 1, color: '#ffffff', fontSize: roomy ? 18 : 16.5, lineHeight: 25, includeFontPadding: false },
+  title: { ...font.serif, flex: 1, color: '#ffffff', fontSize: roomy ? 20 : 17.5, lineHeight: 25, includeFontPadding: false },
   row: { flexDirection: 'row', alignItems: 'center' },
   // Four equal widths, with a gap before the one that repeats.
   strip: { flex: 3 },
@@ -60,5 +60,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: roomy ? 48 : donation.controlHeight, borderRadius: roomy ? 6 : 8, backgroundColor: colours.gold,
   },
-  monthlyText: { ...font.bold, color: colours.goldText, fontSize: 16.5, textAlign: 'center', includeFontPadding: false },
+  monthlyText: { ...font.bold, color: colours.goldText, fontSize: 15.5, textAlign: 'center', includeFontPadding: false },
 });
