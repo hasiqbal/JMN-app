@@ -40,7 +40,7 @@ import { fetchAnnouncements, type AnnouncementRow } from '@/services/contentServ
 const { show, colours } = HOMEPAGE;
 const design = HOMEPAGE.timetableDesign;
 /** Option A sets Jummah into the donation surface. Option B gives it a band of its own. */
-const stripInside = HOMEPAGE.topDesign === 'architectural' && show.donationButtons;
+const { topDesign } = HOMEPAGE;
 const isLondonNight = (now: Date) => {
   const { hour } = getLondonDateParts(now);
   return hour < 7 || hour >= 19;
@@ -217,11 +217,14 @@ export default function HomeScreen() {
             <HomeHeader {...dateLine} height={layout.headerHeight} onOpenSettings={openSettings} />
             <HeroStatus error={error} fontScale={fontScale} layout={layout} moment={view?.moment ?? null} running={isFocused && appActive} />
           </View>
-          {stripInside ? null : strip}
+          {/* On the foot of the picture, so it takes no room of its own. */}
+          {topDesign === 'picture' ? <View style={[styles.onPicture, { height: layout.pictureHeight }]}>{strip}</View> : null}
+          {topDesign === 'centred' ? strip : null}
           {show.donationButtons ? (
-            <GivingRow height={layout.givingHeight} onChoose={chooseDonation}>{stripInside ? strip : null}</GivingRow>
+            <GivingRow height={layout.givingHeight} onChoose={chooseDonation} />
           ) : null}
           {show.sponsor ? <SponsorStrip /> : null}
+          {topDesign === 'compact' ? strip : null}
           {design === 'classic' ? (
             <PrayerTable layout={layout} today={view?.today ?? null} tomorrow={view?.tomorrow ?? null} />
           ) : (
@@ -264,6 +267,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   above: { position: 'absolute', top: -800, left: 0, right: 0, height: 800 },
   stage: { backgroundColor: colours.emerald, overflow: 'hidden' },
+  onPicture: { position: 'absolute', top: 0, left: 0, right: 0, justifyContent: 'flex-end', pointerEvents: 'none' },
   overSky: { paddingHorizontal: HOMEPAGE.spacing.side },
   statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colours.emerald, pointerEvents: 'none' },
 });

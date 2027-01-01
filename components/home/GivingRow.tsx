@@ -1,6 +1,5 @@
 import React from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import HandHeart from 'lucide-react-native/dist/esm/icons/hand-heart';
 import Repeat from 'lucide-react-native/dist/esm/icons/repeat';
 import { HOMEPAGE } from '@/constants/homepageConfig';
@@ -11,7 +10,7 @@ import { PressScale } from '@/components/home/PressScale';
 export type GivingChoice = { kind: 'amount'; amount: number } | { kind: 'other' } | { kind: 'monthly' };
 
 const { donation, colours, spacing } = HOMEPAGE;
-const panels = HOMEPAGE.topDesign === 'panels';
+const design = HOMEPAGE.topDesign;
 const ONE_OFF: { label: string; hint: string; choice: GivingChoice }[] = [
   ...donation.quickAmounts.map((amount) => ({
     label: `£${amount}`, hint: `Give £${amount} once to ${donation.title}`, choice: { kind: 'amount' as const, amount },
@@ -20,64 +19,50 @@ const ONE_OFF: { label: string; hint: string; choice: GivingChoice }[] = [
 ];
 const MAX_SCALE = 1.15;
 
-type Props = {
-  height: number;
-  onChoose: (choice: GivingChoice) => void;
-  /** Option A only: Jummah, set into the top of the same surface. */
-  children?: React.ReactNode;
-};
+type Props = { height: number; onChoose: (choice: GivingChoice) => void };
 
 /**
  * Project Rebuild. Amounts given once sit together; the monthly gift stands apart in gold.
- * 'architectural' is one green surface with the masjid's metalwork behind it.
- * 'panels' is its own panel under a strip of that metalwork, with quiet green buttons.
+ * 'picture': rounded buttons, with the masjid's metalwork faintly behind.
+ * 'centred': everything on the middle line, four equal buttons.
+ * 'compact': one joined bar.
  */
-export const GivingRow = React.memo(function GivingRow({ height, onChoose, children }: Props) {
+export const GivingRow = React.memo(function GivingRow({ height, onChoose }: Props) {
   const { width, fontScale } = useWindowDimensions();
   // The title and labels must fit a 320pt phone, and a 360pt one with large text.
   const narrow = width / Math.max(1, Math.min(fontScale, MAX_SCALE)) < 350;
   const limit = { maxFontSizeMultiplier: width < 350 ? 1 : MAX_SCALE, numberOfLines: 1 } as const;
+  const centred = design === 'centred';
   return (
     <View style={styles.surface}>
-      {panels ? (
-        <View style={styles.frieze}><Lattice color={colours.gold} id="frieze" opacity={0.5} size={22} /></View>
-      ) : (
-        <>
-          <Lattice color={colours.goldLight} id="screen" opacity={0.085} size={92} />
-          {/* Clears the pattern from behind the words, and lets it show towards the far side. */}
-          <LinearGradient colors={[colours.giving, `${colours.giving}b3`, `${colours.giving}00`]} end={{ x: 1, y: 0.15 }} start={{ x: 0.1, y: 0.9 }} style={styles.clear} />
-          <View style={styles.edge} />
-        </>
-      )}
-      {children}
+      {design === 'picture' ? <Lattice color={colours.goldLight} id="screen" opacity={0.05} size={92} /> : null}
       <View style={[styles.area, { minHeight: height }]}>
         <View style={styles.heading}>
-          <View style={panels && styles.ring}><HandHeart color={colours.gold} size={panels ? 19 : 23} strokeWidth={1.75} /></View>
+          {centred ? <View style={styles.rule} /> : <HandHeart color={colours.gold} size={design === 'compact' ? 19 : 23} strokeWidth={1.75} />}
           <Text {...limit} accessibilityRole="header" adjustsFontSizeToFit style={[styles.title, narrow && styles.titleNarrow]}>
             {donation.lead} {donation.title}
           </Text>
+          {centred ? <View style={styles.rule} /> : null}
         </View>
         <View style={styles.row}>
-          <View style={styles.once}>
-            {ONE_OFF.map(({ label, hint, choice }, index) => (
-              <PressScale
-                key={label}
-                accessibilityLabel={hint}
-                onPress={() => onChoose(choice)}
-                outerStyle={styles.grow}
-                style={[styles.button, panels ? styles.quiet : [styles.outline, index > 0 && styles.joined, index === 0 && styles.first, index === ONE_OFF.length - 1 && styles.last]]}
-              >
-                <Text {...limit} adjustsFontSizeToFit style={[styles.label, { color: panels ? '#ffffff' : colours.goldLight }]}>{label}</Text>
-              </PressScale>
-            ))}
-          </View>
+          {ONE_OFF.map(({ label, hint, choice }) => (
+            <PressScale
+              key={label}
+              accessibilityLabel={hint}
+              onPress={() => onChoose(choice)}
+              outerStyle={styles.grow}
+              style={[styles.button, styles.once]}
+            >
+              <Text {...limit} adjustsFontSizeToFit style={styles.label}>{label}</Text>
+            </PressScale>
+          ))}
           <PressScale
             accessibilityLabel={`Give to ${donation.title} every month`}
             onPress={() => onChoose({ kind: 'monthly' })}
             outerStyle={styles.monthlyArea}
             style={[styles.button, styles.monthly]}
           >
-            <Repeat color={colours.goldText} size={15} strokeWidth={2.2} />
+            <Repeat color={colours.goldText} size={14} strokeWidth={2.2} />
             <Text {...limit} style={styles.monthlyText}>{donation.monthlyLabel}</Text>
           </PressScale>
         </View>
@@ -86,29 +71,54 @@ export const GivingRow = React.memo(function GivingRow({ height, onChoose, child
   );
 });
 
-const RADIUS = panels ? 9 : 5;
+const base = {
+  button: { height: 48, justifyContent: 'center' },
+  title: { ...font.serif, color: '#ffffff', fontSize: 20, lineHeight: 26, includeFontPadding: false },
+  label: { ...font.bold, color: '#ffffff', fontSize: 16, textAlign: 'center', includeFontPadding: false },
+} as const;
+const look = {
+  picture: {
+    area: { gap: 11, paddingTop: 12, paddingBottom: 14 },
+    row: { gap: 8 },
+    button: { borderRadius: 24 },
+    once: { borderWidth: 1, borderColor: '#e6c67f80', backgroundColor: colours.giving },
+    title: { flex: 1 },
+    titleNarrow: { fontSize: 18.5 },
+    label: {},
+  },
+  centred: {
+    area: { gap: 12, paddingTop: 13, paddingBottom: 15 },
+    row: { gap: 8 },
+    button: { borderRadius: 4 },
+    once: { borderWidth: 1, borderColor: '#e6c67fb3' },
+    title: { flexShrink: 1, minWidth: 236, textAlign: 'center' },
+    titleNarrow: { fontSize: 18.5, minWidth: 220 },
+    label: { color: colours.goldLight },
+  },
+  compact: {
+    area: { gap: 7, paddingTop: 9, paddingBottom: 11 },
+    row: { borderRadius: 10, overflow: 'hidden', backgroundColor: '#ffffff1a' },
+    button: { borderRadius: 0 },
+    once: { borderRightWidth: 1, borderRightColor: '#12352f' },
+    title: { ...font.medium, flex: 1, fontSize: 15.5, lineHeight: 21 },
+    titleNarrow: {},
+    label: {},
+  },
+} as const;
+const mine = look[design];
 const styles = StyleSheet.create({
   surface: { backgroundColor: colours.giving, overflow: 'hidden' },
-  edge: { position: 'absolute', top: 0, left: 0, right: 0, height: 1.5, backgroundColor: '#e6c67f8c' },
-  clear: { ...StyleSheet.absoluteFillObject, pointerEvents: 'none' },
-  frieze: { height: 11, overflow: 'hidden', borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#e6c67f66' },
-  area: { justifyContent: 'center', gap: 10, paddingTop: panels ? 9 : 11, paddingBottom: 13, paddingHorizontal: spacing.side },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  ring: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#e6c67f80' },
-  title: { ...font.serif, flex: 1, color: '#ffffff', fontSize: panels ? 20.5 : 20, lineHeight: 26, includeFontPadding: false },
-  titleNarrow: { fontSize: 18.5 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  once: { flex: 1.5, flexDirection: 'row', gap: panels ? 8 : 0 },
+  area: { justifyContent: 'center', paddingHorizontal: spacing.side, ...mine.area },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  rule: { flex: 1, height: 1, backgroundColor: '#e6c67f59' },
+  title: { ...base.title, ...mine.title },
+  titleNarrow: mine.titleNarrow,
+  row: { flexDirection: 'row', alignItems: 'center', ...mine.row },
   grow: { flex: 1 },
-  button: { height: 48, justifyContent: 'center', borderRadius: RADIUS },
-  label: { ...font.bold, fontSize: 16, textAlign: 'center', includeFontPadding: false },
-  quiet: { backgroundColor: '#ffffff17', borderWidth: 1, borderColor: '#f8f4e73d' },
-  // One control with three parts, like the window panes.
-  outline: { borderRadius: 0, borderWidth: 1, borderColor: '#e6c67f8c', backgroundColor: '#17413ab3' },
-  joined: { borderLeftWidth: 0 },
-  first: { borderTopLeftRadius: RADIUS, borderBottomLeftRadius: RADIUS },
-  last: { borderTopRightRadius: RADIUS, borderBottomRightRadius: RADIUS },
-  monthlyArea: { flex: 1 },
+  button: { ...base.button, ...mine.button },
+  once: mine.once,
+  label: { ...base.label, ...mine.label },
+  monthlyArea: { flex: 1.75 },
   monthly: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6, backgroundColor: '#dcbb74' },
   monthlyText: { ...font.bold, color: colours.goldText, fontSize: 15.5, minWidth: 66, includeFontPadding: false },
 });

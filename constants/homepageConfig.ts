@@ -37,13 +37,14 @@ export type TimetableDesign = 'classic' | 'ivory';
 
 /**
  * Jummah and donations under the masjid.
- * 'architectural' = Option A, one green surface. 'panels' = Option B, an ivory strip above its own panel.
+ * 'picture' = Jummah written on the foot of the picture. 'centred' = Jummah on its own line, large and centred.
+ * 'compact' = donations in one bar, and Jummah with the prayer times.
  */
-export type TopDesign = 'architectural' | 'panels';
+export type TopDesign = 'picture' | 'centred' | 'compact';
 
 export const HOMEPAGE = {
   timetableDesign: 'ivory' as TimetableDesign,
-  topDesign: 'panels' as TopDesign,
+  topDesign: 'picture' as TopDesign,
 
   /** The emerald base never changes with the prayer time. */
   colours: {
@@ -182,7 +183,7 @@ export const HOMEPAGE = {
 
   /** The 'ivory' timetable. It keeps its size and lets the page scroll. */
   board: {
-    giving: 110, // donation area
+    giving: { picture: 110, centred: 114, compact: 96 }, // donation area
     row: 53,
     heading: 40,
     ivory: '#f8f4e8',

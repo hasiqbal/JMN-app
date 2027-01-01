@@ -105,7 +105,7 @@ export function getHomeLayout(params: {
     row,
     currentRow,
     tableHeader,
-    givingHeight: roomy ? HOMEPAGE.board.giving * tableScale : givingHeight,
+    givingHeight: roomy ? HOMEPAGE.board.giving[HOMEPAGE.topDesign] * tableScale : givingHeight,
     wordsWidth: width - HOMEPAGE.spacing.side * 2,
     wordsBottom: words,
     space,
