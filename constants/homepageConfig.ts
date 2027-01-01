@@ -151,8 +151,12 @@ export const HOMEPAGE = {
    */
   hero: {
     header: [50, 58], // masjid name and date
-    title: [20, 22], // "Asr Jamaat"
-    mainTime: [52, 58],
+    space: [10, 16], // between the masjid name and the words under it
+    title: [22, 24], // "Asr Jamaat"
+    mainTime: [54, 60],
+    countdown: [20, 22], // "In 9m 37s"
+    footerText: [14.5, 15.5],
+    footer: [36, 42], // the row under the thin line: what follows, and "No prayer now"
     row: [37, 39], // each line of the timetable
     currentRow: [38, 42], // the current prayer
     tableHeader: [24, 30],
@@ -180,7 +184,6 @@ export const HOMEPAGE = {
 
   text: {
     countdown: 16,
-    nextLine: 15.5,
     row: 17.5,
     prayerName: 18,
     tomorrow: 13.5,

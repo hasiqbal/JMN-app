@@ -30,8 +30,12 @@ export type HomeLayout = {
   currentRow: number;
   tableHeader: number;
   givingHeight: number;
-  /** Size of the countdown and the line under it. */
-  sideText: number;
+  /** Space above the words. */
+  space: number;
+  countdown: number;
+  footerText: number;
+  /** Height of the row under the thin line. */
+  footer: number;
   masjid: { left: number; top: number; width: number; height: number };
   sky: { left: number; top: number; width: number; height: number };
 };
@@ -61,6 +65,8 @@ export function getHomeLayout(params: {
   const headerHeight = size(hero.header) * wordScale;
   const title = size(hero.title);
   const mainTime = size(hero.mainTime);
+  const space = size(hero.space);
+  const footer = size(hero.footer) * wordScale;
   const row = size(hero.row) * tableScale;
   const currentRow = size(hero.currentRow) * tableScale;
   const tableHeader = size(hero.tableHeader) * tableScale;
@@ -70,7 +76,7 @@ export function getHomeLayout(params: {
     + tableHeader + row * 5 + currentRow + (EXTRAS_HEIGHT + extraRowHeight) * tableScale
     + (show.sponsor ? sponsor.stripHeight : 0);
   const roomy = HOMEPAGE.timetableDesign !== 'classic';
-  const words = topInset + headerHeight + (title * 1.35 + mainTime) * wordScale;
+  const words = topInset + headerHeight + space + (title * 1.35 + mainTime) * wordScale + footer;
   const masjidHeight = width * PICTURE_RATIO;
   // The new timetables keep their size, so the whole front of the masjid can always show.
   const pictureHeight = Math.round(roomy ? words - 18 + masjidHeight * (GROUND - DOME_TOP) : Math.max(
@@ -94,7 +100,10 @@ export function getHomeLayout(params: {
     currentRow,
     tableHeader,
     givingHeight: roomy ? HOMEPAGE.board.giving * tableScale : givingHeight,
-    sideText: roomy ? 16.5 : HOMEPAGE.text.countdown,
+    space,
+    countdown: size(hero.countdown),
+    footerText: size(hero.footerText),
+    footer,
     masjid: { left: 0, top: top + masjidHeight * FRAME_TOP, width, height: masjidHeight * (GROUND - FRAME_TOP) },
     sky: { left: width - skySize, top: horizon - skySize * HORIZON, width: skySize, height: skySize },
   };
