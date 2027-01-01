@@ -5,6 +5,7 @@ import { shorten } from '@/components/home/homeText';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import { SacredReadingSheet } from '@/components/prayer/SacredContentModule';
 import { translateTextToUrdu } from '@/services/contentService';
+import { fetchPageOfVerse } from '@/services/quranApiService';
 import type { DailyQuranResult } from '@/services/quranReminderService';
 import type { DailySunnahResult } from '@/services/sunnahReminderService';
 
@@ -55,13 +56,10 @@ async function getMushafPage(verse: DailyQuranResult | null): Promise<{ startPag
   const verseKey = (verse?.contextVerseKeys?.[0] ?? verse?.verseKey ?? '').trim();
   if (!verse || !verseKey) return null;
 
-  let page = Number.isFinite(verse.pageNumber) ? Math.max(0, Math.floor(verse.pageNumber) - 1) : 0;
+  // The reader opens the 15-line Quran, where its page 1 is the page of Al-Fatihah, as on quran.com.
+  let page = Number.isFinite(verse.pageNumber) ? Math.max(1, Math.floor(verse.pageNumber)) : 1;
   try {
-    const response = await fetch(`https://api.quran.com/api/v4/verses/by_key/${encodeURIComponent(verseKey)}?fields=page_number&language=en`);
-    if (response.ok) {
-      const found = Number((await response.json())?.verse?.page_number);
-      if (Number.isFinite(found) && found >= 1) page = found - 1;
-    }
+    page = (await fetchPageOfVerse('15line', verseKey)) ?? page;
   } catch {
     // Use the page saved with the reminder when the lookup is unavailable.
   }

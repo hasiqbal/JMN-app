@@ -321,9 +321,11 @@ export default function QuranReaderScreen() {
   const N = nightMode ? NIGHT : null;
   const quranTintOverlay = nightMode ? 'rgba(243,231,196,0.06)' : 'rgba(243,231,196,0.14)';
   const mushafTotalPages = useMemo(() => getMushafTotalPages(mushaf), [mushaf]);
-  const apiPageNumber = page + 1;
   const displayOffset = mushaf === '16line' ? 1 : 0;
-  const displayPage = apiPageNumber + displayOffset;
+  /** The number printed on the page. */
+  const displayPage = page + 1 + displayOffset;
+  // quran.com counts from Al-Fatihah, which is printed as page 2.
+  const apiPageNumber = displayPage - 1;
   // The Juz of the page on screen, so it stays true after swiping out of the Surah that was opened.
   const pageJuz = useMemo(() => {
     let juz = 1;
@@ -399,7 +401,7 @@ export default function QuranReaderScreen() {
   const [translationByVerseKey, setTranslationByVerseKey] = useState<Record<string, string>>({});
   const [tafsirBlocks, setTafsirBlocks] = useState<TafsirBlock[]>([]);
 
-  const pageVersesCacheRef = useRef<Record<number, QuranPageVerse[]>>({});
+  const pageVersesCacheRef = useRef<Record<string, QuranPageVerse[]>>({});
   const pageTranslationCacheRef = useRef<Record<string, Record<string, string>>>({});
   const pageTafsirCacheRef = useRef<Record<string, TafsirBlock>>({});
   const contentBodyScrollRef = useRef<ScrollView | null>(null);
@@ -715,10 +717,10 @@ export default function QuranReaderScreen() {
     const loadPanelContent = async () => {
       setIsLoadingPanelContent(true);
       try {
-        let verses = pageVersesCacheRef.current[apiPageNumber];
+        let verses = pageVersesCacheRef.current[`${mushaf}:${apiPageNumber}`];
         if (!verses) {
-          verses = await fetchPageVerses(apiPageNumber);
-          pageVersesCacheRef.current[apiPageNumber] = verses;
+          verses = await fetchPageVerses(mushaf, apiPageNumber);
+          pageVersesCacheRef.current[`${mushaf}:${apiPageNumber}`] = verses;
         }
         if (cancelled) return;
         setPageVerses(verses);
@@ -730,10 +732,10 @@ export default function QuranReaderScreen() {
             return;
           }
 
-          const cacheKey = `${apiPageNumber}:${contentLang}:${selectedTranslationId}`;
+          const cacheKey = `${mushaf}:${apiPageNumber}:${contentLang}:${selectedTranslationId}`;
           let nextMap = pageTranslationCacheRef.current[cacheKey];
           if (!nextMap) {
-            nextMap = await fetchPageTranslationById(apiPageNumber, selectedTranslationId, contentLang);
+            nextMap = await fetchPageTranslationById(mushaf, apiPageNumber, selectedTranslationId, contentLang);
             pageTranslationCacheRef.current[cacheKey] = nextMap;
           }
           if (cancelled) return;
@@ -742,10 +744,10 @@ export default function QuranReaderScreen() {
         }
 
         const tafsirTranslationId = selectedTranslationIdByLang[contentLang] ?? DEFAULT_TRANSLATION_ID_BY_LANG[contentLang];
-        const tafsirTranslationCacheKey = `${apiPageNumber}:${contentLang}:${tafsirTranslationId}`;
+        const tafsirTranslationCacheKey = `${mushaf}:${apiPageNumber}:${contentLang}:${tafsirTranslationId}`;
         let tafsirTranslationMap = pageTranslationCacheRef.current[tafsirTranslationCacheKey];
         if (!tafsirTranslationMap) {
-          tafsirTranslationMap = await fetchPageTranslationById(apiPageNumber, tafsirTranslationId, contentLang);
+          tafsirTranslationMap = await fetchPageTranslationById(mushaf, apiPageNumber, tafsirTranslationId, contentLang);
           pageTranslationCacheRef.current[tafsirTranslationCacheKey] = tafsirTranslationMap;
         }
         if (cancelled) return;
@@ -758,10 +760,10 @@ export default function QuranReaderScreen() {
 
         const blocks: TafsirBlock[] = [];
         for (const tafsirId of selectedTafsirIds) {
-          const cacheKey = `${apiPageNumber}:${contentLang}:${tafsirId}`;
+          const cacheKey = `${mushaf}:${apiPageNumber}:${contentLang}:${tafsirId}`;
           let cachedBlock = pageTafsirCacheRef.current[cacheKey];
           if (!cachedBlock) {
-            const payload = await fetchPageTafsirById(apiPageNumber, tafsirId, contentLang);
+            const payload = await fetchPageTafsirById(mushaf, apiPageNumber, tafsirId, contentLang);
             cachedBlock = {
               id: tafsirId,
               label: payload.label || `Tafsir ${tafsirId}`,
@@ -782,7 +784,7 @@ export default function QuranReaderScreen() {
     return () => {
       cancelled = true;
     };
-  }, [apiPageNumber, contentLang, contentMode, selectedTafsirIdsByLang, selectedTranslationIdByLang, showContentPanel]);
+  }, [apiPageNumber, contentLang, contentMode, mushaf, selectedTafsirIdsByLang, selectedTranslationIdByLang, showContentPanel]);
 
   const activeTranslationOptions = translationOptionsByLang[contentLang] ?? [];
   const activeTafsirOptions = tafsirOptionsByLang[contentLang] ?? [];

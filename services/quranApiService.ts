@@ -71,6 +71,21 @@ const URDU_TRANSLATOR_NAME_OVERRIDES: Record<number, string> = {
 };
 
 const BASE_URL = 'https://api.quran.com/api/v4';
+
+/** The printed Qurans in the app. Each one breaks its pages at different verses. */
+export type QuranPageLayout = '15line' | '16line';
+
+/** The v4 address only knows the 604-page Madinah Quran. This one takes the Quran as `mushaf`. */
+const PAGES_URL = 'https://api.quran.com/api/qdc';
+const MUSHAF_ID: Record<QuranPageLayout, number> = { '15line': 6, '16line': 7 };
+
+/** The page, counted as quran.com counts it: one less than the number printed on the page. */
+export async function fetchPageOfVerse(layout: QuranPageLayout, verseKey: string): Promise<number | null> {
+  const res = await fetch(`${PAGES_URL}/verses/by_key/${encodeURIComponent(verseKey)}?mushaf=${MUSHAF_ID[layout]}&fields=page_number`);
+  if (!res.ok) return null;
+  const page = Number((await res.json())?.verse?.page_number);
+  return Number.isFinite(page) && page >= 1 ? page : null;
+}
 const TRANSLATION_ID = 131; // Saheeh International
 const QURAN_TRANSLATION_RESOURCE_CACHE_PREFIX = '@quran_trans_resources_v1:';
 const QURAN_TAFSIR_RESOURCE_CACHE_PREFIX = '@quran_tafsir_resources_v2:';
@@ -79,7 +94,7 @@ const QURAN_CHAPTER_TRANSLATION_CACHE_PREFIX = '@quran_chapter_trans_v1:';
 const translationResourcesMemoryCache: Partial<Record<string, QuranTranslationResource[]>> = {};
 const tafsirResourcesMemoryCache: Partial<Record<string, QuranTafsirResource[]>> = {};
 const chapterTranslationMemoryCache: Record<string, Record<number, string>> = {};
-const pageVersesMemoryCache: Record<number, QuranPageVerse[]> = {};
+const pageVersesMemoryCache: Record<string, QuranPageVerse[]> = {};
 const pageTranslationMemoryCache: Record<string, Record<string, string>> = {};
 const pageTafsirMemoryCache: Record<string, { label: string; byVerseKey: Record<string, string> }> = {};
 
@@ -283,14 +298,15 @@ export async function fetchTafsirResources(language = 'en'): Promise<QuranTafsir
   }
 }
 
-async function fetchVersesByPageRaw(pageNumber: number): Promise<any[]> {
+async function fetchVersesByPageRaw(layout: QuranPageLayout, pageNumber: number): Promise<any[]> {
   const out: any[] = [];
   const PER_PAGE = 50;
 
   for (let page = 1; page <= 10; page += 1) {
     const url =
-      `${BASE_URL}/verses/by_page/${pageNumber}` +
-      `?per_page=${PER_PAGE}` +
+      `${PAGES_URL}/verses/by_page/${pageNumber}` +
+      `?mushaf=${MUSHAF_ID[layout]}` +
+      `&per_page=${PER_PAGE}` +
       `&page=${page}` +
       `&fields=verse_key,verse_number,text_indopak,text_uthmani` +
       `&words=true` +
@@ -308,13 +324,14 @@ async function fetchVersesByPageRaw(pageNumber: number): Promise<any[]> {
   return out;
 }
 
-export async function fetchPageVerses(pageNumber: number): Promise<QuranPageVerse[]> {
-  if (pageVersesMemoryCache[pageNumber]) {
-    return pageVersesMemoryCache[pageNumber];
+export async function fetchPageVerses(layout: QuranPageLayout, pageNumber: number): Promise<QuranPageVerse[]> {
+  const cacheKey = `${layout}:${pageNumber}`;
+  if (pageVersesMemoryCache[cacheKey]) {
+    return pageVersesMemoryCache[cacheKey];
   }
 
   try {
-    const verses = await fetchVersesByPageRaw(pageNumber);
+    const verses = await fetchVersesByPageRaw(layout, pageNumber);
     const mapped = verses.map((v) => {
       const verseKey = String(v?.verse_key ?? '');
       const [surahRaw, verseRaw] = verseKey.split(':');
@@ -333,7 +350,7 @@ export async function fetchPageVerses(pageNumber: number): Promise<QuranPageVers
       } as QuranPageVerse;
     }).filter((v) => v.verseKey && Number.isFinite(v.surahNumber) && Number.isFinite(v.verseNumber));
 
-    pageVersesMemoryCache[pageNumber] = mapped;
+    pageVersesMemoryCache[cacheKey] = mapped;
     return mapped;
   } catch {
     return [];
@@ -341,11 +358,12 @@ export async function fetchPageVerses(pageNumber: number): Promise<QuranPageVers
 }
 
 export async function fetchPageTranslationById(
+  layout: QuranPageLayout,
   pageNumber: number,
   translationId: number,
   language = 'en',
 ): Promise<Record<string, string>> {
-  const cacheKey = `${pageNumber}:${translationId}:${language}`;
+  const cacheKey = `${layout}:${pageNumber}:${translationId}:${language}`;
   const memoryHit = pageTranslationMemoryCache[cacheKey];
   if (memoryHit) return memoryHit;
 
@@ -354,8 +372,9 @@ export async function fetchPageTranslationById(
     const PER_PAGE = 50;
     for (let page = 1; page <= 10; page += 1) {
       const url =
-        `${BASE_URL}/verses/by_page/${pageNumber}` +
-        `?per_page=${PER_PAGE}` +
+        `${PAGES_URL}/verses/by_page/${pageNumber}` +
+        `?mushaf=${MUSHAF_ID[layout]}` +
+        `&per_page=${PER_PAGE}` +
         `&page=${page}` +
         `&translations=${translationId}` +
         `&fields=verse_key` +
@@ -384,15 +403,16 @@ export async function fetchPageTranslationById(
 }
 
 export async function fetchPageTafsirById(
+  layout: QuranPageLayout,
   pageNumber: number,
   tafsirId: number,
   language = 'en',
 ): Promise<{ label: string; byVerseKey: Record<string, string> }> {
-  const cacheKey = `${pageNumber}:${tafsirId}:${language}`;
+  const cacheKey = `${layout}:${pageNumber}:${tafsirId}:${language}`;
   const memoryHit = pageTafsirMemoryCache[cacheKey];
   if (memoryHit) return memoryHit;
 
-  const verses = await fetchPageVerses(pageNumber);
+  const verses = await fetchPageVerses(layout, pageNumber);
   if (verses.length === 0) {
     return { label: 'Tafsir', byVerseKey: {} };
   }
