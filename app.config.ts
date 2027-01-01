@@ -18,7 +18,7 @@ const androidWidgetConfig = {
 const base = {
   name: 'JMN',
   slug: 'jmn',
-  version: '10.7',
+  version: '10.8',
   orientation: 'portrait',
   icon: './assets/images/favicon.png',
   scheme: 'jmn',
