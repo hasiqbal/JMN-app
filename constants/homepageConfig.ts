@@ -43,7 +43,7 @@ export type TopDesign = 'architectural' | 'panels';
 
 export const HOMEPAGE = {
   timetableDesign: 'ivory' as TimetableDesign,
-  topDesign: 'architectural' as TopDesign,
+  topDesign: 'panels' as TopDesign,
 
   /** The emerald base never changes with the prayer time. */
   colours: {
