@@ -11,20 +11,16 @@ export type TimetableEntry = { name: string; time: string; iqamah: string; timeD
 
 export type HomeMoment = {
   sky: SkyKey;
-  /** "Asr" in "Asr Jamaat". */
+  /** What is coming: "Asr begins", "Asr Jamaat", "First Jummah". */
   title: string;
-  /** "Jamaat" or "begins". */
-  titleRest: string;
   time: string;
-  /** The countdown runs to this moment. Null while a jamaat is in progress. */
+  /** The countdown runs to this moment. Null when it is not known. */
   target: Date | null;
-  /** The jamaat has just started. */
-  inProgress: boolean;
-  /** "Makrooh time" or "No prayer now", otherwise empty. The timetable shows which prayer is in. */
-  status: string;
-  /** Line under the countdown: the jamaat of the prayer that is coming, or what follows it. */
-  line: string;
-  lineStrong: string;
+  /** The event before it, where the progress line starts. Null when it is not known. */
+  from: Date | null;
+  /** The quieter row under the line: words on the left, a time on the right. */
+  label: string;
+  value: string;
 };
 
 export type HomeRow = {
@@ -39,18 +35,21 @@ export type HomeRow = {
 
 export type HomeExtra = { key: string; label: string; time: string; current: boolean; past: boolean };
 
+/** How long the last Jummah or Eid jamaat stays on screen after it starts. */
 export const JAMAAT_IN_PROGRESS_MINUTES = 15;
 const MAKROOH_MINUTES_BEFORE_MAGHRIB = 20;
 const SUNRISE_LIGHT_MINUTES = 60;
 const DUHA_MINUTES_AFTER_SUNRISE = 55;
 const MINUTE = 60_000;
 const DAILY = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
-const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
+const SHORT_ORDINAL = ['1st', '2nd', '3rd'];
 
 const isClock = (value: string | null | undefined): value is string => /^\d{1,2}:\d{2}$/.test(value ?? '');
 const find = (prayers: readonly TimetableEntry[], name: string) => prayers.find((p) => p.name === name);
 
 type Event = {
+  /** "Asr begins", "Asr Jamaat", "Second Jummah". */
   title: string;
   time: string;
   at: Date;
@@ -59,7 +58,13 @@ type Event = {
   period: string;
 };
 
-/** Every jamaat and prayer start for one day, in order. */
+/** "Jummah" when there is one, otherwise "First Jummah", "Second Jummah"... */
+const numbered = (name: string, index: number, count: number) => (count > 1 ? `${ORDINAL[index] ?? index + 1} ${name}` : name);
+
+/**
+ * Every jamaat and prayer start for one day, in order. On Fridays people come for the jamaats,
+ * so those replace the start of Dhuhr, which is a different time.
+ */
 function dayEvents(
   prayers: readonly TimetableEntry[],
   day: Date,
@@ -72,22 +77,18 @@ function dayEvents(
   };
 
   for (const prayer of prayers) {
-    if (prayer.name === 'Zawaal') continue;
-    const isJumuah = prayer.name === 'Dhuhr' && !!jumuah?.length;
-    events.push({
-      title: isJumuah ? 'Jummah' : prayer.name,
-      time: prayer.time,
-      at: prayer.timeDate,
-      kind: 'begins',
-      period: isJumuah ? 'Jummah' : prayer.name,
-    });
-    if (isJumuah) {
-      jumuah!.forEach((time, i) => jamaat(jumuah!.length > 1 ? `${ORDINAL[i]} Jummah` : 'Jummah', 'Jummah', time));
-    } else if ((DAILY as readonly string[]).includes(prayer.name)) {
-      jamaat(prayer.name, prayer.name, prayer.iqamah);
+    if (prayer.name === 'Zawaal' || !isClock(prayer.time)) continue;
+    if (prayer.name === 'Dhuhr' && jumuah?.length) {
+      jumuah.forEach((time, i) => jamaat(numbered('Jummah', i, jumuah.length), 'Jummah', time));
+      continue;
     }
+    events.push({
+      title: prayer.name === 'Sunrise' ? 'Sunrise' : `${prayer.name} begins`,
+      time: prayer.time, at: prayer.timeDate, kind: 'begins', period: prayer.name,
+    });
+    if ((DAILY as readonly string[]).includes(prayer.name)) jamaat(`${prayer.name} Jamaat`, prayer.name, prayer.iqamah);
   }
-  eid?.forEach((time, i) => jamaat(eid.length > 1 ? `${ORDINAL[i] ?? `${i + 1}th`} Eid` : 'Eid', 'Eid', time));
+  eid?.forEach((time, i) => jamaat(`${numbered('Eid', i, eid.length)} Jamaat`, 'Eid', time));
 
   // A prayer starts before its own jamaat when both are at the same minute (Maghrib).
   return events.sort((a, b) => a.at.getTime() - b.at.getTime() || (a.kind === 'begins' ? -1 : 1));
@@ -109,105 +110,80 @@ export function getSky(prayers: readonly TimetableEntry[], now: Date): SkyKey {
   return reached('Fajr') ? 'fajr' : 'isha';
 }
 
+/**
+ * What the top of the homepage says: always the next event, how far off it is, and the one after.
+ * The countdown, the progress line and the row under it all read the same list of events.
+ */
 export function getHomeMoment(params: {
   prayers: readonly TimetableEntry[];
   tomorrow?: readonly TimetableEntry[] | null;
+  /** Only used before Fajr, when the last event was last night's Isha. */
+  yesterday?: readonly TimetableEntry[] | null;
   now: Date;
   /** Today's Jummah jamaats, on Fridays only. */
   jumuah?: readonly string[] | null;
   /** Today's Eid jamaats, on Eid only. */
   eid?: readonly string[] | null;
+  /** True while the times are still being fetched. */
+  loading?: boolean;
 }): HomeMoment | null {
-  const { prayers, tomorrow, now, jumuah = null, eid = null } = params;
+  const { prayers, tomorrow, yesterday, now, jumuah = null, eid = null, loading = false } = params;
   if (!prayers.length) return null;
 
-  const sky = getSky(prayers, now);
-  const status = describeNow(prayers, now, jumuah);
-  const today = dayEvents(prayers, prayers[0].timeDate, jumuah, eid);
-  const fajrTomorrow = tomorrow && find(tomorrow, 'Fajr');
-  const later = fajrTomorrow ? dayEvents([fajrTomorrow], fajrTomorrow.timeDate, null, null) : [];
-  const events = [...today, ...later];
-
-  const past = events.filter((event) => event.at <= now);
-  const last = past[past.length - 1];
-  const upcoming = events.filter((event) => event.at > now);
-
-  const lastJamaat = [...past].reverse().find((event) => event.kind === 'jamaat');
-  const inProgress = !!lastJamaat
-    && now.getTime() - lastJamaat.at.getTime() < JAMAAT_IN_PROGRESS_MINUTES * MINUTE;
-
-  const describeNext = (after: Date, skipPeriod?: string): Pick<HomeMoment, 'line' | 'lineStrong'> => {
-    const next = events.find((event) => event.at > after
-      && event.title !== 'Ishraq'
-      && (event.period !== skipPeriod || event.kind === 'jamaat'));
-    if (!next) return { line: '', lineStrong: '' };
-    // A second Jummah or Eid jamaat, straight after the first.
-    if (next.kind === 'jamaat' && next.period === skipPeriod) return { line: `${next.title.split(' ')[0]} Jamaat`, lineStrong: next.time };
-    return { line: `Next, ${next.title}`, lineStrong: next.time };
+  const only = (day: readonly TimetableEntry[] | null | undefined, name: string) => {
+    const prayer = day && find(day, name);
+    return prayer ? dayEvents([prayer], prayer.timeDate, null, null) : [];
   };
+  const events = [...only(yesterday, 'Isha'), ...dayEvents(prayers, prayers[0].timeDate, jumuah, eid), ...only(tomorrow, 'Fajr')];
+  const sky = getSky(prayers, now);
+  const index = events.findIndex((event) => event.at > now);
+  const event = events[index];
+  const before = index < 0 ? events[events.length - 1] : events[index - 1];
 
-  if (inProgress && lastJamaat) {
-    return {
-      sky,
-      status,
-      title: lastJamaat.title,
-      titleRest: 'Jamaat',
-      time: lastJamaat.time,
-      target: null,
-      inProgress: true,
-      ...describeNext(now, lastJamaat.period),
-    };
-  }
-
-  // On Fridays the jamaat matters more than the start of the prayer, all morning.
-  const isMorning = !!last && ['Ishraq', 'Eid'].includes(last.period) && ['sunrise', 'dhuhr'].includes(sky);
-  let focus = upcoming[0];
-  if (focus && jumuah?.length && focus.title === 'Jummah' && focus.kind === 'begins' && isMorning) {
-    focus = upcoming.find((event) => event.period === 'Jummah' && event.kind === 'jamaat') ?? focus;
-  }
-  if (!focus) {
+  if (!event) {
     // Tomorrow's times are not on this phone yet, so there is nothing to count down to.
-    return lastJamaat ? {
-      sky,
-      status,
-      title: lastJamaat.period,
-      titleRest: 'Jamaat was',
-      time: lastJamaat.time,
-      target: null,
-      inProgress: false,
-      line: "Tomorrow's times are not available yet",
-      lineStrong: '',
+    return before ? {
+      sky, title: before.title, time: before.time, target: null, from: null, value: '',
+      label: loading ? "Loading tomorrow's times…" : "Tomorrow's times are not available yet",
     } : null;
   }
 
-  const base = {
-    sky,
-    status,
-    title: focus.title,
-    titleRest: focus.kind === 'jamaat' ? 'Jamaat' : focus.title === 'Sunrise' ? '' : 'begins',
-    time: focus.time,
-    target: focus.at,
-    inProgress: false,
-  };
+  return { sky, title: event.title, time: event.time, target: event.at, from: before?.at ?? null, ...describeAfter() };
 
-  // Always about what is coming: never the jamaat of the prayer before it.
-  if (focus.kind === 'jamaat') return { ...base, ...describeNext(focus.at, focus.period) };
-  const ownJamaat = events.find((event) => event.kind === 'jamaat' && event.period === focus.period && event.at >= focus.at);
-  return ownJamaat
-    ? { ...base, line: 'Jamaat', lineStrong: ownJamaat.time }
-    : { ...base, ...describeNext(focus.at) };
+  function describeAfter(): Pick<HomeMoment, 'label' | 'value'> {
+    const maghrib = find(prayers, 'Maghrib');
+    if (maghrib && event.at.getTime() === maghrib.timeDate.getTime()
+      && maghrib.timeDate.getTime() - now.getTime() <= MAKROOH_MINUTES_BEFORE_MAGHRIB * MINUTE) {
+      return { label: 'Makrooh time', value: 'until Maghrib' };
+    }
+    const next = events[index + 1];
+    const dhuhr = find(prayers, 'Dhuhr');
+    // Both Jummah jamaats have their own strip, so the useful time here is the start of Dhuhr.
+    if (dhuhr && event.period === 'Ishraq' && next?.period === 'Jummah') return { label: 'Dhuhr begins', value: dhuhr.time };
+    if (!next) return { label: '', value: '' };
+    return { label: event.kind === 'begins' && next.period === event.period ? 'Jamaat' : next.title, value: next.time };
+  }
 }
 
-/** Times when prayer is not offered, taken from the same rule as the timetable highlight. */
-function describeNow(prayers: readonly TimetableEntry[], now: Date, jumuah: readonly string[] | null): string {
-  const { rows, extras } = getHomeTable(prayers, now, jumuah);
-  const row = rows.find((entry) => entry.state === 'current');
-  const extra = extras.find((entry) => entry.current);
-  if (row?.key === 'Sunrise' || extra?.key === 'Zawaal') return 'No prayer now';
-  const maghrib = find(prayers, 'Maghrib');
-  if (row?.key === 'Asr' && maghrib
-    && maghrib.timeDate.getTime() - now.getTime() <= MAKROOH_MINUTES_BEFORE_MAGHRIB * MINUTE) return 'Makrooh time';
-  return '';
+/** How far the progress line has come, from 0 to 1, or null when that cannot be known. */
+export function getProgress(from: Date | null, target: Date | null, now: number): number | null {
+  if (!from || !target) return null;
+  const length = target.getTime() - from.getTime();
+  const gone = now - from.getTime();
+  if (!(length > 0) || Number.isNaN(gone)) return null;
+  return Math.max(0, Math.min(1, gone / length));
+}
+
+export type OccasionTime = { label: string; time: string; state: 'past' | 'next' | 'later' };
+
+/** Jummah or Eid jamaats one by one, marking those that have gone and the one to come to. Empty once all are over. */
+export function getOccasionTimes(times: readonly string[], day: Date, now: Date): OccasionTime[] {
+  const starts = times.map((time) => createLondonDateTime(day, time).getTime());
+  const over = starts[starts.length - 1] + JAMAAT_IN_PROGRESS_MINUTES * MINUTE;
+  if (!times.length || now.getTime() >= over) return [];
+  const upcoming = starts.findIndex((start) => start > now.getTime());
+  const next = upcoming < 0 ? starts.length - 1 : upcoming;
+  return times.map((time, i) => ({ label: SHORT_ORDINAL[i] ?? `${i + 1}th`, time, state: i < next ? 'past' : i === next ? 'next' : 'later' }));
 }
 
 const addMinutes = (clock: string, minutes: number) => {
@@ -312,26 +288,28 @@ export function getJamaatMoments(
     .map((event) => event.at);
 }
 
-function timeLeft(target: Date, now: Date): { h: number; m: number; s: number } {
-  const seconds = Math.max(0, Math.ceil((target.getTime() - now.getTime()) / 1000));
-  if (seconds < 3600) return { h: 0, m: Math.floor(seconds / 60), s: seconds % 60 };
-  // From an hour upwards the seconds are not shown, so round up to the whole minute.
-  const minutes = Math.ceil(seconds / 60);
-  return { h: Math.floor(minutes / 60), m: minutes % 60, s: 0 };
+export type Countdown = { value: string; unit: 'h' | 'm' | 's' }[];
+
+/** "9h 53m 12s", "43m 12s" or "58s", in parts. Whole seconds left, never below zero. */
+export function getCountdown(target: Date, now: number): Countdown {
+  const left = Math.max(0, Math.ceil((target.getTime() - now) / 1000));
+  const h = Math.floor(left / 3600);
+  const m = Math.floor(left / 60) % 60;
+  const two = (value: number) => String(value).padStart(2, '0');
+  return [
+    ...(h ? [{ value: String(h), unit: 'h' as const }] : []),
+    ...(h || m ? [{ value: h ? two(m) : String(m), unit: 'm' as const }] : []),
+    { value: h || m ? two(left % 60) : String(left), unit: 's' },
+  ];
 }
 
-/** "8m 14s", or "1h 34m" from an hour upwards. */
-export function formatCountdown(target: Date, now: Date): string {
-  const { h, m, s } = timeLeft(target, now);
-  if (h) return m ? `${h}h ${m}m` : `${h}h`;
-  return m ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
-}
-
-/** The same, in full words for screen readers. */
+/** For screen readers, in full words. Only the last minute mentions seconds. */
 export function speakCountdown(target: Date, now: Date): string {
-  const { h, m, s } = timeLeft(target, now);
+  const seconds = Math.max(0, Math.ceil((target.getTime() - now.getTime()) / 1000));
   const part = (value: number, unit: string) => (value ? `${value} ${unit}${value === 1 ? '' : 's'}` : '');
-  return [part(h, 'hour'), part(m, 'minute'), part(s, 'second')].filter(Boolean).join(' ') || 'moments';
+  if (seconds < 60) return part(seconds, 'second') || 'moments';
+  const minutes = Math.ceil(seconds / 60);
+  return [part(Math.floor(minutes / 60), 'hour'), part(minutes % 60, 'minute')].filter(Boolean).join(' ');
 }
 
 export function isSameLondonDay(a: Date, b: Date): boolean {

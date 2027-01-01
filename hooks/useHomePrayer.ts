@@ -3,9 +3,9 @@ import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { usePrayerTimes } from '@/hooks/usePrayerTimes';
 import { fetchEidUlAdha, fetchEidUlFitr } from '@/services/eidService';
 import { getHijriDayNumber, getHijriMonthFromAnyFormat } from '@/services/hijriDateUtils';
-import { getHomeMoment, getHomeTable, getJamaatMoments } from '@/services/homePrayerView';
+import { getHomeMoment, getHomeTable, getJamaatMoments, getOccasionTimes, type OccasionTime } from '@/services/homePrayerView';
 import { addLondonCalendarDays, getLondonDateKey, getLondonWeekday } from '@/services/londonTime';
-import { getJumuahInfo, type PrayerTimesData } from '@/services/prayerService';
+import { getJumuahInfo, getPrayerTimesFromTimetable, type PrayerTimesData } from '@/services/prayerService';
 
 type Eid = 'fitr' | 'adha';
 const EID_NAMES: Record<Eid, string> = { fitr: 'Eid ul Fitr', adha: 'Eid ul Adha' };
@@ -35,15 +35,23 @@ function getDateLine(now: Date, hijriDate: string | undefined) {
   return { gregorian: `${part({ weekday: 'short' })} ${part({ day: 'numeric' })} ${part({ month: 'short' })}`, hijri };
 }
 
-/** Friday (or Eid) prayers set out one by one, for the new timetables. */
-export type HomePanel = { title: string; day: string; times: { label: string; time: string }[] };
-export type HomeNotice = { label: string; times: string };
-const listTimes = (times: readonly string[]) => times.join('  ·  ');
+/** Jummah or Eid, shown above the donation area. */
+export type HomeOccasion = { name: string; when: 'today' | 'tomorrow'; day: string; times: OccasionTime[] };
+const THURSDAY = 4;
+
+function getOccasion(name: string, when: HomeOccasion['when'], times: readonly string[], now: Date): HomeOccasion | null {
+  const date = when === 'today' ? now : addLondonCalendarDays(now, 1);
+  const entries = getOccasionTimes(times, date, now);
+  return entries.length > 0 ? {
+    name, when, times: entries,
+    day: date.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', ''),
+  } : null;
+}
 
 /** Everything the top of the homepage needs, refreshed on the minute. */
 export function useHomePrayer() {
   const now = useMinuteClock();
-  const { data, tomorrowData, error, refresh } = usePrayerTimes({ live: false });
+  const { data, tomorrowData, loading, error, refresh } = usePrayerTimes({ live: false });
   const [eidTimes, setEidTimes] = useState<Record<Eid, string[]>>({ fitr: [], adha: [] });
 
   useEffect(() => {
@@ -62,7 +70,6 @@ export function useHomePrayer() {
   }, []);
 
   const view = useMemo(() => {
-    // Just after midnight the timetable still holds yesterday until it reloads a moment later.
     const today: PrayerTimesData | null = data;
     if (!today) return null;
 
@@ -78,42 +85,33 @@ export function useHomePrayer() {
       return !!start && now >= start;
     };
 
-    let notice: HomeNotice | null = null;
-    if (eidToday && !started('Dhuhr')) {
-      notice = { label: `${EID_NAMES[eidToday]} Jamaat`, times: listTimes(timesFor(eidToday)) };
-    } else if (eidTomorrow && started('Maghrib')) {
-      notice = { label: `${EID_NAMES[eidTomorrow]} tomorrow`, times: listTimes(timesFor(eidTomorrow)) };
-    } else if (jumuahTomorrow && getLondonWeekday(now) === 4 && started('Asr')) {
-      notice = { label: 'Jummah tomorrow', times: listTimes(jumuahTomorrow) };
-    }
-
-    const dayName = (date: Date) => date.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' });
-    const list = (name: string, times: readonly string[]) => times.map((time, i) => ({ label: times.length > 1 ? `${name} ${i + 1}` : name, time }));
-    const nextDay = addLondonCalendarDays(now, 1);
-    let panel: HomePanel | null = null;
-    if (notice) {
-      const isToday = !!eidToday && !started('Dhuhr');
-      const isEid = isToday || (!!eidTomorrow && started('Maghrib'));
-      const eidName = isToday ? eidToday : eidTomorrow;
-      panel = isEid && eidName
-        ? { title: `${EID_NAMES[eidName]} ${isToday ? 'today' : 'tomorrow'}`, day: dayName(isToday ? now : nextDay), times: list('Jamaat', timesFor(eidName)) }
-        : { title: 'Jummah tomorrow', day: dayName(nextDay), times: list('Jummah', jumuahTomorrow ?? []) };
-    } else if (jumuah && !started('Asr')) {
-      panel = { title: 'Jummah today', day: dayName(now), times: list('Jummah', jumuah) };
-    }
+    const eidOccasion = eidToday
+      ? getOccasion(EID_NAMES[eidToday], 'today', timesFor(eidToday), now)
+      : eidTomorrow && started('Maghrib') ? getOccasion(EID_NAMES[eidTomorrow], 'tomorrow', timesFor(eidTomorrow), now) : null;
 
     return {
-      panel,
-      moment: getHomeMoment({ prayers: today.prayers, tomorrow: tomorrow?.prayers, now, jumuah, eid }),
+      eidOccasion,
+      moment: getHomeMoment({
+        prayers: today.prayers,
+        tomorrow: tomorrow?.prayers,
+        yesterday: started('Fajr') ? null : getPrayerTimesFromTimetable(addLondonCalendarDays(now, -1))?.prayers,
+        now, jumuah, eid, loading,
+      }),
       today: getHomeTable(today.prayers, now, jumuah),
       tomorrow: tomorrow ? getHomeTable(tomorrow.prayers, null, jumuahTomorrow) : null,
       jamaats: getJamaatMoments(today.prayers, jumuah, eid),
-      notice,
       hasSecondJamaat: !!jumuah && jumuah.length > 1,
     };
-  }, [data, tomorrowData, now, eidTimes]);
+  }, [data, tomorrowData, loading, now, eidTimes]);
+
+  // Jummah times do not wait for the timetable, so the strip is in its place from the first frame.
+  const jumuahOccasion = useMemo(() => {
+    const today = getJumuah(now);
+    if (today) return getOccasion('Jummah', 'today', today, now);
+    return getLondonWeekday(now) === THURSDAY ? getOccasion('Jummah', 'tomorrow', getJumuah(addLondonCalendarDays(now, 1)) ?? [], now) : null;
+  }, [now]);
 
   const dateLine = useMemo(() => getDateLine(now, data?.hijriDate), [now, data?.hijriDate]);
 
-  return { data, dateLine, error, now, refresh, view, dayKey: getLondonDateKey(now) };
+  return { data, dateLine, error, now, occasion: view?.eidOccasion ?? jumuahOccasion, refresh, view, dayKey: getLondonDateKey(now) };
 }

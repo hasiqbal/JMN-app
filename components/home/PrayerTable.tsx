@@ -3,13 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import type { HomeLayout } from '@/components/home/homeLayout';
 import { TABLE_MAX_SCALE, font, tabular } from '@/components/home/homeText';
-import type { HomeNotice } from '@/hooks/useHomePrayer';
 import type { HomeExtra, HomeRow } from '@/services/homePrayerView';
 
 type Table = { rows: HomeRow[]; extras: HomeExtra[] };
-type Props = { today: Table | null; tomorrow: Table | null; notice: HomeNotice | null; layout: HomeLayout };
+type Props = { today: Table | null; tomorrow: Table | null; layout: HomeLayout };
 
-export const NOTICE_HEIGHT = 27;
 export const SECOND_JAMAAT_HEIGHT = 18;
 /** Room for tomorrow's times under Ishraq, Duha and Zawal. */
 export const EXTRAS_TOMORROW_HEIGHT = 16;
@@ -69,7 +67,7 @@ function Row({ row, tomorrow, line, layout }: { row: HomeRow; tomorrow?: HomeRow
   );
 }
 
-export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, notice, layout }: Props) {
+export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, layout }: Props) {
   const table = today ?? EMPTY;
 
   return (
@@ -110,12 +108,6 @@ export const PrayerTable = React.memo(function PrayerTable({ today, tomorrow, no
         </View>
       ) : null}
 
-      {notice ? (
-        <View accessible style={styles.notice}>
-          <Text {...limit} style={styles.noticeLabel}>{notice.label}</Text>
-          <Text {...limit} adjustsFontSizeToFit style={[styles.noticeTimes, tabular]}>{notice.times}</Text>
-        </View>
-      ) : null}
     </View>
   );
 });
@@ -147,7 +139,4 @@ const styles = StyleSheet.create({
   extraName: { ...font.regular, color: champagne, fontSize: 15.5, lineHeight: 20, includeFontPadding: false },
   extraTime: { ...font.regular, color: '#ffffff', fontSize: 18, lineHeight: 23, includeFontPadding: false },
   extraCurrent: { ...font.bold, color: goldLight },
-  notice: { height: NOTICE_HEIGHT, flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  noticeLabel: { ...font.bold, flex: 1, color: goldLight, fontSize: 16, lineHeight: 21 },
-  noticeTimes: { ...font.bold, color: goldLight, fontSize: 16, lineHeight: 21, flex: 1, textAlign: 'right' },
 });

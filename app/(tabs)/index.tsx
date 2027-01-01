@@ -14,8 +14,9 @@ import { GivingRow, type GivingChoice } from '@/components/home/GivingRow';
 import { HeroStatus } from '@/components/home/HeroStatus';
 import { HomeHeader } from '@/components/home/HomeHeader';
 import { getHomeLayout } from '@/components/home/homeLayout';
+import { JummahStrip } from '@/components/home/JummahStrip';
 import { MasjidBackdrop } from '@/components/home/MasjidBackdrop';
-import { EXTRAS_TOMORROW_HEIGHT, hasPastExtra, NOTICE_HEIGHT, PrayerTable, SECOND_JAMAAT_HEIGHT } from '@/components/home/PrayerTable';
+import { EXTRAS_TOMORROW_HEIGHT, hasPastExtra, PrayerTable, SECOND_JAMAAT_HEIGHT } from '@/components/home/PrayerTable';
 import { PrayerSheet, type PrayerDetails } from '@/components/home/PrayerSheet';
 import { QuickLinks } from '@/components/home/QuickLinks';
 import { RegularGiving } from '@/components/home/RegularGiving';
@@ -38,6 +39,8 @@ import { fetchAnnouncements, type AnnouncementRow } from '@/services/contentServ
 
 const { show, colours } = HOMEPAGE;
 const design = HOMEPAGE.timetableDesign;
+/** Option A sets Jummah into the donation surface. Option B gives it a band of its own. */
+const stripInside = HOMEPAGE.topDesign === 'architectural' && show.donationButtons;
 const isLondonNight = (now: Date) => {
   const { hour } = getLondonDateParts(now);
   return hour < 7 || hour >= 19;
@@ -62,7 +65,7 @@ export default function HomeScreen() {
   const { darkMode } = useAppTheme();
   const palette = getPagePalette(darkMode);
 
-  const { data, dateLine, error, now, refresh: refreshPrayerTimes, view } = useHomePrayer();
+  const { data, dateLine, error, now, occasion, refresh: refreshPrayerTimes, view } = useHomePrayer();
   useHomeWidgetSync(data);
 
   // ── Community updates ──
@@ -168,7 +171,7 @@ export default function HomeScreen() {
     { useNativeDriver: Platform.OS !== 'web' },
   ), [scrollY]);
 
-  const extraRowHeight = (view?.notice ? NOTICE_HEIGHT : 0) + (view?.hasSecondJamaat ? SECOND_JAMAAT_HEIGHT : 0)
+  const extraRowHeight = (view?.hasSecondJamaat ? SECOND_JAMAAT_HEIGHT : 0)
     + (view?.tomorrow && hasPastExtra(view.today.extras) ? EXTRAS_TOMORROW_HEIGHT : 0);
   const layout = useMemo(
     () => getHomeLayout({ width, height: pageHeight, topInset: insets.top, extraRowHeight, fontScale }),
@@ -181,6 +184,8 @@ export default function HomeScreen() {
   const openUpdate = useCallback((id: string) => {
     router.push({ pathname: '/(tabs)/events', params: { announcementId: id } });
   }, [router]);
+
+  const strip = <JummahStrip fontScale={fontScale} occasion={occasion} />;
 
   return (
     <View
@@ -207,21 +212,23 @@ export default function HomeScreen() {
         {/* Seen only when the page is pulled down past its top. */}
         <View style={[styles.above, { backgroundColor: sky ? HOMEPAGE.skies[sky].above : colours.emerald }]} />
         <View style={styles.stage}>
-          {sky ? <MasjidBackdrop layout={layout} moving={isFocused && appActive} sky={sky} /> : null}
+          {sky ? <MasjidBackdrop layout={layout} sky={sky} /> : null}
           <View style={[styles.overSky, { height: layout.pictureHeight, paddingTop: insets.top }]}>
             <HomeHeader {...dateLine} height={layout.headerHeight} onOpenSettings={openSettings} />
-            <HeroStatus error={error} layout={layout} moment={view?.moment ?? null} />
+            <HeroStatus error={error} fontScale={fontScale} layout={layout} moment={view?.moment ?? null} running={isFocused && appActive} />
           </View>
-          {show.donationButtons ? <GivingRow height={layout.givingHeight} onChoose={chooseDonation} /> : null}
+          {stripInside ? null : strip}
+          {show.donationButtons ? (
+            <GivingRow height={layout.givingHeight} onChoose={chooseDonation}>{stripInside ? strip : null}</GivingRow>
+          ) : null}
           {show.sponsor ? <SponsorStrip /> : null}
           {design === 'classic' ? (
-            <PrayerTable layout={layout} notice={view?.notice ?? null} today={view?.today ?? null} tomorrow={view?.tomorrow ?? null} />
+            <PrayerTable layout={layout} today={view?.today ?? null} tomorrow={view?.tomorrow ?? null} />
           ) : (
             <TimetableBoard
               fontScale={fontScale}
               onOpenPrayer={openPrayer}
               openKey={openKey}
-              panel={view?.panel ?? null}
               today={view?.today ?? null}
               tomorrow={view?.tomorrow ?? null}
               width={width}

@@ -9,7 +9,8 @@ Change a value, save, and check the app before releasing.
 | --- | --- |
 | Emerald, gold and other colours | `colours` |
 | Light and dark page colours | `page.light`, `page.dark` |
-| A sky, or how bright or warm it is | `skies.<name>` (`skyBrightness`, `masjidBrightness`, `lightStrength`) |
+| The design of the Jummah and donation area | `topDesign`: `'architectural'` (one green surface) or `'panels'` (ivory Jummah strip, separate donation panel) |
+| A sky, or how bright or warm it is | `skies.<name>` (`skyBrightness`, `masjidBrightness`, `lightStrength`, and `shade` for how dark it is behind the words) |
 | How slowly the sky changes | `skyChangeMs` |
 | Text and row sizes at the top | `hero`, as [small phones, most phones]. The masjid picture takes the height that is left |
 | Typefaces | `text.serif` (names and headings), `text.regular` and `text.bold` (times and everything else) |
@@ -57,7 +58,10 @@ payments and fixed monthly ones.
 | Page order | `app/(tabs)/index.tsx` |
 | Sections | `components/home/` |
 | Fitting the top section to a phone | `components/home/homeLayout.ts` |
-| What the top says at each time of day | `services/homePrayerView.ts` |
+| What the top says, its countdown and its progress | `services/homePrayerView.ts` |
+| Live countdown and progress line | `components/home/CountdownTicker.tsx`, `components/home/ProgressLine.tsx`, `hooks/useEverySecond.ts` |
+| Jummah or Eid strip under the masjid | `components/home/JummahStrip.tsx` |
+| Pattern from the masjid metalwork | `components/home/Lattice.tsx` |
 | Rules for the donation pop-up | `services/donationReminderRules.ts` |
 | Prayer timetable and its sheet | `components/home/TimetableBoard.tsx`, `components/home/PrayerSheet.tsx` |
 | Reminders turned off for one prayer | `services/prayerReminderChoices.ts` |

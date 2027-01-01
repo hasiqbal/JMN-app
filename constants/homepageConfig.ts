@@ -26,6 +26,8 @@ type Sky = {
   lightStrength: number;
   /** Colour seen when the page is pulled down past its top edge. */
   above: string;
+  /** Darkens the sky behind the words, so they read clearly. 0 = not at all. */
+  shade: number;
 };
 
 export type ReminderFrequency = 'weekly' | 'fridays' | 'monthly';
@@ -33,8 +35,15 @@ export type ReminderFrequency = 'weekly' | 'fridays' | 'monthly';
 /** 'ivory' = Concept AC. 'classic' = the earlier all-green timetable. */
 export type TimetableDesign = 'classic' | 'ivory';
 
+/**
+ * Jummah and donations under the masjid.
+ * 'architectural' = Option A, one green surface. 'panels' = Option B, an ivory strip above its own panel.
+ */
+export type TopDesign = 'architectural' | 'panels';
+
 export const HOMEPAGE = {
   timetableDesign: 'ivory' as TimetableDesign,
+  topDesign: 'architectural' as TopDesign,
 
   /** The emerald base never changes with the prayer time. */
   colours: {
@@ -94,6 +103,7 @@ export const HOMEPAGE = {
       masjidBrightness: 1,
       lightStrength: 1,
       above: '#36466a',
+      shade: 0.12,
     },
     sunrise: {
       sky: require('@/assets/images/home/sky-sunrise.webp'),
@@ -103,6 +113,7 @@ export const HOMEPAGE = {
       masjidBrightness: 1,
       lightStrength: 1,
       above: '#636f81',
+      shade: 0.3,
     },
     dhuhr: {
       sky: require('@/assets/images/home/sky-dhuhr.webp'),
@@ -112,6 +123,7 @@ export const HOMEPAGE = {
       masjidBrightness: 1,
       lightStrength: 1,
       above: '#2c4264',
+      shade: 0.2,
     },
     asr: {
       sky: require('@/assets/images/home/sky-asr.webp'),
@@ -121,6 +133,7 @@ export const HOMEPAGE = {
       masjidBrightness: 1,
       lightStrength: 1,
       above: '#566c80',
+      shade: 0.28,
     },
     maghrib: {
       sky: require('@/assets/images/home/sky-maghrib.webp'),
@@ -130,6 +143,7 @@ export const HOMEPAGE = {
       masjidBrightness: 1,
       lightStrength: 1,
       above: '#5f5563',
+      shade: 0.26,
     },
     isha: {
       sky: require('@/assets/images/home/sky-isha.webp'),
@@ -139,6 +153,7 @@ export const HOMEPAGE = {
       masjidBrightness: 1,
       lightStrength: 1,
       above: '#090f1f',
+      shade: 0,
     },
   } satisfies Record<SkyName, Sky> as Record<SkyName, Sky>,
   /** How long one sky takes to melt into the next, in milliseconds. */
@@ -150,13 +165,13 @@ export const HOMEPAGE = {
    * timetable and sponsor always stay on the first screen.
    */
   hero: {
-    header: [50, 58], // masjid name and date
-    space: [10, 16], // between the masjid name and the words under it
+    header: [50, 56], // masjid name and date
+    space: [6, 12], // between the masjid name and the words under it
     title: [22, 24], // "Asr Jamaat"
     mainTime: [54, 60],
-    countdown: [20, 22], // "In 9m 37s"
+    countdown: [21, 23], // "In 9m 37s"
     footerText: [14.5, 15.5],
-    footer: [36, 42], // the row under the thin line: what follows, and "No prayer now"
+    footer: [40, 42], // the progress line and the row under it
     row: [37, 39], // each line of the timetable
     currentRow: [38, 42], // the current prayer
     tableHeader: [24, 30],
@@ -167,7 +182,7 @@ export const HOMEPAGE = {
 
   /** The 'ivory' timetable. It keeps its size and lets the page scroll. */
   board: {
-    giving: 118, // donation area
+    giving: 110, // donation area
     row: 53,
     heading: 40,
     ivory: '#f8f4e8',
@@ -276,11 +291,11 @@ export const HOMEPAGE = {
   sponsor: {
     name: 'Boothtown Car Parts Ltd',
     label: 'Proudly sponsored by',
-    logo: require('@/assets/images/home/sponsor-boothtown.png') as ImageSourcePropType,
+    logo: require('@/assets/images/home/sponsor-boothtown-clear.png') as ImageSourcePropType,
     logoWidth: 146,
     /** Width of the logo file divided by its height. Stops it stretching. */
     logoShape: 732 / 111,
-    stripHeight: 46,
+    stripHeight: 40,
     /** Add a web address, such as 'https://example.com', to make the logo open it. */
     url: '',
   },

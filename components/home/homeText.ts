@@ -31,8 +31,8 @@ const room: TextStyle = {
 
 /** Keeps white text readable over the sky. */
 export const skyShadow: TextStyle = Platform.OS === 'web'
-  ? ({ ...room, textShadow: '0 0 10px #00000080' } as unknown as TextStyle)
-  : { ...room, textShadowColor: 'rgba(0,0,0,0.45)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 };
+  ? ({ ...room, textShadow: '0 0 8px #0000004d' } as unknown as TextStyle)
+  : { ...room, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 };
 
 export const tabular: TextStyle = { fontVariant: ['lining-nums', 'tabular-nums'] };
 

@@ -1,12 +1,13 @@
 import React from 'react';
-import { Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import { FIXED_AREA_MAX_SCALE, font } from '@/components/home/homeText';
 
-/** Always white, in dark mode too, so the sponsor's own colours stay true. */
+/** Always ivory, in dark mode too, so the sponsor's own colours stay true. */
 export const SponsorStrip = React.memo(function SponsorStrip() {
   const { sponsor } = HOMEPAGE;
+  const logoWidth = useWindowDimensions().width < 350 ? sponsor.logoWidth * 0.9 : sponsor.logoWidth;
   const url: string = sponsor.url;
   return (
     <Pressable
@@ -19,7 +20,7 @@ export const SponsorStrip = React.memo(function SponsorStrip() {
       <Text maxFontSizeMultiplier={FIXED_AREA_MAX_SCALE} numberOfLines={1} style={styles.label}>{sponsor.label}</Text>
       <Image
         source={sponsor.logo}
-        style={{ width: sponsor.logoWidth, height: sponsor.logoWidth / sponsor.logoShape }}
+        style={{ width: logoWidth, height: logoWidth / sponsor.logoShape }}
         contentFit="contain"
       />
     </Pressable>
@@ -34,8 +35,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     paddingHorizontal: 12,
-    backgroundColor: '#ffffff',
+    borderTopWidth: 1,
+    borderTopColor: '#a57c284d',
+    backgroundColor: HOMEPAGE.board.ivory,
   },
-  pressed: { backgroundColor: '#f1f1ee' },
+  pressed: { backgroundColor: '#ece6d4' },
   label: { ...font.regular, color: '#4d5a52', fontSize: 13, minWidth: 146, textAlign: 'right' },
 });

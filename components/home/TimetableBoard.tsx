@@ -5,7 +5,6 @@ import Sun from 'lucide-react-native/dist/esm/icons/sun';
 import Sunrise from 'lucide-react-native/dist/esm/icons/sunrise';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import { TABLE_MAX_SCALE, font, tabular } from '@/components/home/homeText';
-import type { HomePanel } from '@/hooks/useHomePrayer';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { getNextRow, type HomeExtra, type HomeRow } from '@/services/homePrayerView';
 
@@ -16,7 +15,6 @@ type Props = {
   fontScale: number;
   today: Table | null;
   tomorrow: Table | null;
-  panel: HomePanel | null;
   /** The prayer whose sheet is open. */
   openKey: string | null;
   onOpenPrayer: (key: string) => void;
@@ -40,7 +38,7 @@ function getSizes(width: number, fontScale: number) {
   const margin = width < 380 ? 8 : 12;
   const edge = width < 380 ? 12 : 15;
   const column = (width < 380 ? 82 : width < 420 ? 90 : 98) * scale;
-  return { scale, large: scale > 1.1, small: width < 400, margin, edge, column, name: width - margin * 2 - edge - column * 2 };
+  return { scale, large: scale > 1.1, margin, edge, column, name: width - margin * 2 - edge - column * 2 };
 }
 type Sizes = ReturnType<typeof getSizes>;
 
@@ -159,41 +157,14 @@ function Extras({ extras, tomorrow, sizes }: { extras: HomeExtra[]; tomorrow?: H
   );
 }
 
-/** Jummah (or Eid). The times stand under Begins and Jamaat, so the eye keeps the same two columns. */
-function Panel({ panel, sizes }: { panel: HomePanel; sizes: Sizes }) {
-  // More than two jamaats, or very large text, need the words above the times.
-  const many = panel.times.length > 2 || sizes.large;
-  const spread = panel.times.length > 2; // Eid: one even row
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${panel.title}, ${panel.day}. ${panel.times.map((entry) => `${entry.label}, ${entry.time}`).join('. ')}`}
-      style={[styles.panel, { paddingHorizontal: sizes.margin + sizes.edge }, many && styles.panelMany]}
-    >
-      <View style={!many && styles.panelWords}>
-        <Text {...limit} adjustsFontSizeToFit style={[styles.panelTitle, sizes.small && !many && { fontSize: 16 }]}>{panel.title}</Text>
-        <Text {...limit} adjustsFontSizeToFit style={styles.panelDay}>{panel.day}</Text>
-      </View>
-      <View style={styles.panelTimes}>
-        {panel.times.map((entry) => (
-          <View key={`${entry.label}${entry.time}`} style={spread ? styles.panelEven : { width: sizes.column }}>
-            <Text {...limit} style={[styles.panelLabel, spread && styles.panelLeft]}>{entry.label}</Text>
-            <Text {...limit} style={[styles.panelTime, tabular, spread && styles.panelLeft]}>{entry.time}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 /** The prayer timetable: ivory on emerald, with tomorrow's times under each time that has gone. */
-export const TimetableBoard = React.memo(function TimetableBoard({ width, fontScale, today, tomorrow, panel, openKey, onOpenPrayer }: Props) {
+export const TimetableBoard = React.memo(function TimetableBoard({ width, fontScale, today, tomorrow, openKey, onOpenPrayer }: Props) {
   const table = today ?? EMPTY;
   const reducedMotion = useReducedMotion();
   const sizes = getSizes(width, fontScale);
   const next = today ? getNextRow(table.rows) : null;
   const statusOf = (row: HomeRow): RowProps['status'] => {
-    if (row.key === 'Sunrise') return null; // Not a prayer. The header says "No prayer now".
+    if (row.key === 'Sunrise') return null; // Not a prayer.
     return row.state === 'current' ? 'current' : next?.key === row.key ? 'next' : null;
   };
 
@@ -226,7 +197,6 @@ export const TimetableBoard = React.memo(function TimetableBoard({ width, fontSc
       </View>
 
       {table.extras.length > 0 ? <Extras extras={table.extras} sizes={sizes} tomorrow={tomorrow?.extras} /> : null}
-      {panel ? <Panel panel={panel} sizes={sizes} /> : null}
     </View>
   );
 });
@@ -263,17 +233,4 @@ const styles = StyleSheet.create({
   extraTime: { ...font.strong, color: '#ffffff', fontSize: 18, lineHeight: 25, marginTop: 2 },
   extraNow: { color: colours.goldLight },
   extraTomorrow: { ...font.medium, color: colours.tomorrow, fontSize: 13, lineHeight: 18 },
-  panel: {
-    flexDirection: 'row', alignItems: 'center', paddingVertical: 13,
-    backgroundColor: colours.giving, borderTopWidth: 1, borderTopColor: '#e6c67f59',
-  },
-  panelMany: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
-  panelWords: { flex: 1, paddingRight: 4 },
-  panelTitle: { ...font.serif, color: colours.goldLight, fontSize: 19, lineHeight: 25, includeFontPadding: false },
-  panelDay: { ...font.regular, color: '#d6e2dc', fontSize: 13.5, lineHeight: 19 },
-  panelTimes: { flexDirection: 'row', justifyContent: 'flex-end' },
-  panelEven: { flex: 1 },
-  panelLeft: { textAlign: 'left' },
-  panelLabel: { ...font.medium, color: board.headings, fontSize: 13.5, lineHeight: 19, textAlign: 'right' },
-  panelTime: { ...font.strong, color: '#ffffff', fontSize: 19, lineHeight: 26, textAlign: 'right' },
 });

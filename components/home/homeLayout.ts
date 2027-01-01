@@ -10,7 +10,9 @@ const ROOF = 0.75;
 const GROUND = 0.957;
 /** Where the horizon sits in the sky files, which are square. */
 const HORIZON = 0.86;
-/** How much wider the sky is than the screen, so its clouds have room to move. */
+/** The spire and dome rise between the two ends of the row under the progress line. */
+const DOME_OVERLAP = 25;
+/** How much wider the sky picture is than the screen. */
 const SKY_WIDTH = 1.05;
 
 const EXTRAS_HEIGHT = 57;
@@ -30,6 +32,10 @@ export type HomeLayout = {
   currentRow: number;
   tableHeader: number;
   givingHeight: number;
+  /** Width of the words and the progress line. */
+  wordsWidth: number;
+  /** Where the words end, from the very top of the screen. */
+  wordsBottom: number;
   /** Space above the words. */
   space: number;
   countdown: number;
@@ -76,17 +82,17 @@ export function getHomeLayout(params: {
     + tableHeader + row * 5 + currentRow + (EXTRAS_HEIGHT + extraRowHeight) * tableScale
     + (show.sponsor ? sponsor.stripHeight : 0);
   const roomy = HOMEPAGE.timetableDesign !== 'classic';
-  const words = topInset + headerHeight + space + (title * 1.35 + mainTime) * wordScale + footer;
+  const words = topInset + headerHeight + space + (title * 1.3 + mainTime) * wordScale + footer;
   const masjidHeight = width * PICTURE_RATIO;
   // The new timetables keep their size, so the whole front of the masjid can always show.
-  const pictureHeight = Math.round(roomy ? words - 18 + masjidHeight * (GROUND - DOME_TOP) : Math.max(
+  const pictureHeight = Math.round(roomy ? words - DOME_OVERLAP + masjidHeight * (GROUND - DOME_TOP) : Math.max(
     words + width * LEAST_PICTURE,
     Math.min(height - below, topInset + width * hero.tallestPicture),
   ));
 
   // Stand the building on the bottom edge. On short screens keep its dome just clear of the
   // time and the countdown, which leave the middle free, and let the lower floor go instead.
-  const top = Math.max(pictureHeight - masjidHeight * GROUND, words - 18 - masjidHeight * DOME_TOP);
+  const top = Math.max(pictureHeight - masjidHeight * GROUND, words - DOME_OVERLAP - masjidHeight * DOME_TOP);
 
   const horizon = top + masjidHeight * ROOF;
   const skySize = Math.max(width * SKY_WIDTH, horizon / HORIZON);
@@ -100,6 +106,8 @@ export function getHomeLayout(params: {
     currentRow,
     tableHeader,
     givingHeight: roomy ? HOMEPAGE.board.giving * tableScale : givingHeight,
+    wordsWidth: width - HOMEPAGE.spacing.side * 2,
+    wordsBottom: words,
     space,
     countdown: size(hero.countdown),
     footerText: size(hero.footerText),
