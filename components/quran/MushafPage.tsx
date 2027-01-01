@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/Text';
 import type { MushafLayout } from '@/constants/mushafJuzPages';
 import { getPageShift } from '@/constants/mushafPageShift';
 import { Colors, Fonts, Night } from '@/constants/theme';
-import { getCachedQuranPageUri } from '@/services/quranPageCacheService';
+import { discardQuranPage, getCachedQuranPageUri } from '@/services/quranPageCacheService';
 
 /** Width of a scanned page divided by its height. */
 const PAGE_SHAPE = 2 / 3;
@@ -21,23 +21,25 @@ type Props = {
   /** Changing this draws the picture again. */
   refresh: number;
   nightMode: boolean;
+  /** The page being looked at. Its neighbours wait until it is here. */
+  urgent: boolean;
   width: number;
   height: number;
 };
 
 /** One page, placed beside its neighbours. The next page is on the left, as in a printed Quran. */
-export const MushafPage = React.memo(function MushafPage({ mushaf, page, printedPage, position, refresh, nightMode, width, height }: Props) {
+export const MushafPage = React.memo(function MushafPage({ mushaf, page, printedPage, position, refresh, nightMode, urgent, width, height }: Props) {
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let left = false;
     setFailed(false);
-    getCachedQuranPageUri(mushaf, page)
+    getCachedQuranPageUri(mushaf, page, urgent)
       .then((next) => { if (!left) setUri(next); })
       .catch(() => { if (!left) setFailed(true); });
     return () => { left = true; };
-  }, [mushaf, page, refresh]);
+  }, [mushaf, page, refresh, urgent]);
 
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: (position.value - page) * width }] }));
   const shift = getPageShift(mushaf, printedPage) * Math.min(width, height * PAGE_SHAPE);
@@ -50,6 +52,8 @@ export const MushafPage = React.memo(function MushafPage({ mushaf, page, printed
           accessibilityLabel={`Quran, page ${printedPage}`}
           contentFit="contain"
           key={refresh}
+          // A damaged file is thrown away, so that the next try fetches a good one.
+          onError={() => { void discardQuranPage(mushaf, page); setUri(null); setFailed(true); }}
           source={{ uri }}
           style={[styles.picture, { transform: [{ translateX: shift }] }]}
         />

@@ -11,11 +11,14 @@ import Reanimated, { FadeIn, FadeOut, runOnJS, useAnimatedStyle, useSharedValue,
 import { Colors, Night, Radius } from '@/constants/theme';
 import { useNightMode } from '@/hooks/useNightMode';
 import {
-  fetchPageTafsirById,
-  fetchPageTranslationById,
-  fetchPageVerses,
+  fetchPageTafsir,
+  fetchPageText,
   fetchTafsirResources,
   fetchTranslationResources,
+  peekPageTafsir,
+  peekPageText,
+  QuranPageTafsir,
+  QuranPageText,
   QuranPageVerse,
   QuranTafsirResource,
   QuranTranslationResource,
@@ -25,6 +28,7 @@ import { TAFSIR_FONT_MAX, TAFSIR_FONT_MIN, TAFSIR_FONT_SCALE_STORAGE_KEY, TAFSIR
 import { MushafPage } from '@/components/quran/MushafPage';
 import { getSurahsOnPage } from '@/constants/surahPages';
 import { saveLastQuranPage } from '@/services/lastQuranPage';
+import { getCachedQuranPageUri } from '@/services/quranPageCacheService';
 import { SURAH_NAMES } from '@/components/stream/streamConfig';
 
 const NIGHT = {
@@ -36,7 +40,8 @@ const NIGHT = {
 };
 
 const DEFAULT_TRANSLATION_ID_BY_LANG: Record<'en' | 'ur', number> = {
-  en: 131,
+  // Saheeh International. quran.com no longer supplies 131, the Clear Quran.
+  en: 20,
   ur: 819,
 };
 
@@ -343,6 +348,8 @@ export default function QuranReaderScreen() {
   const [showSourcePicker, setShowSourcePicker] = useState(false);
   const [showTranslit, setShowTranslit] = useState(false);
   const [isLoadingPanelContent, setIsLoadingPanelContent] = useState(false);
+  const [panelFailed, setPanelFailed] = useState(false);
+  const [panelAttempt, setPanelAttempt] = useState(0);
   const [showBar, setShowBar] = useState(true);
   const [isLoadingSources, setIsLoadingSources] = useState(false);
   const [imageRenderNonce, setImageRenderNonce] = useState(0);
@@ -401,9 +408,6 @@ export default function QuranReaderScreen() {
   const [translationByVerseKey, setTranslationByVerseKey] = useState<Record<string, string>>({});
   const [tafsirBlocks, setTafsirBlocks] = useState<TafsirBlock[]>([]);
 
-  const pageVersesCacheRef = useRef<Record<string, QuranPageVerse[]>>({});
-  const pageTranslationCacheRef = useRef<Record<string, Record<string, string>>>({});
-  const pageTafsirCacheRef = useRef<Record<string, TafsirBlock>>({});
   const contentBodyScrollRef = useRef<ScrollView | null>(null);
   const tafsirAyahOffsetRef = useRef<Record<string, number>>({});
 
@@ -710,81 +714,67 @@ export default function QuranReaderScreen() {
   useEffect(() => {
     if (!showContentPanel) return;
 
-    let cancelled = false;
-    const selectedTranslationId = selectedTranslationIdByLang[contentLang] ?? null;
-    const selectedTafsirIds = selectedTafsirIdsByLang[contentLang] ?? [];
-
-    const loadPanelContent = async () => {
-      setIsLoadingPanelContent(true);
-      try {
-        let verses = pageVersesCacheRef.current[`${mushaf}:${apiPageNumber}`];
-        if (!verses) {
-          verses = await fetchPageVerses(mushaf, apiPageNumber);
-          pageVersesCacheRef.current[`${mushaf}:${apiPageNumber}`] = verses;
-        }
-        if (cancelled) return;
-        setPageVerses(verses);
-
-        if (contentMode === 'translation') {
-          setTafsirBlocks([]);
-          if (!selectedTranslationId) {
-            setTranslationByVerseKey({});
-            return;
-          }
-
-          const cacheKey = `${mushaf}:${apiPageNumber}:${contentLang}:${selectedTranslationId}`;
-          let nextMap = pageTranslationCacheRef.current[cacheKey];
-          if (!nextMap) {
-            nextMap = await fetchPageTranslationById(mushaf, apiPageNumber, selectedTranslationId, contentLang);
-            pageTranslationCacheRef.current[cacheKey] = nextMap;
-          }
-          if (cancelled) return;
-          setTranslationByVerseKey(nextMap);
-          return;
-        }
-
-        const tafsirTranslationId = selectedTranslationIdByLang[contentLang] ?? DEFAULT_TRANSLATION_ID_BY_LANG[contentLang];
-        const tafsirTranslationCacheKey = `${mushaf}:${apiPageNumber}:${contentLang}:${tafsirTranslationId}`;
-        let tafsirTranslationMap = pageTranslationCacheRef.current[tafsirTranslationCacheKey];
-        if (!tafsirTranslationMap) {
-          tafsirTranslationMap = await fetchPageTranslationById(mushaf, apiPageNumber, tafsirTranslationId, contentLang);
-          pageTranslationCacheRef.current[tafsirTranslationCacheKey] = tafsirTranslationMap;
-        }
-        if (cancelled) return;
-        setTranslationByVerseKey(tafsirTranslationMap);
-
-        if (selectedTafsirIds.length === 0) {
-          setTafsirBlocks([]);
-          return;
-        }
-
-        const blocks: TafsirBlock[] = [];
-        for (const tafsirId of selectedTafsirIds) {
-          const cacheKey = `${mushaf}:${apiPageNumber}:${contentLang}:${tafsirId}`;
-          let cachedBlock = pageTafsirCacheRef.current[cacheKey];
-          if (!cachedBlock) {
-            const payload = await fetchPageTafsirById(mushaf, apiPageNumber, tafsirId, contentLang);
-            cachedBlock = {
-              id: tafsirId,
-              label: payload.label || `Tafsir ${tafsirId}`,
-              byVerseKey: payload.byVerseKey,
-            };
-            pageTafsirCacheRef.current[cacheKey] = cachedBlock;
-          }
-          blocks.push(cachedBlock);
-        }
-        if (cancelled) return;
-        setTafsirBlocks(blocks);
-      } finally {
-        if (!cancelled) setIsLoadingPanelContent(false);
-      }
+    const layout = mushaf as MushafMode;
+    const translationId = selectedTranslationIdByLang[contentLang] ?? DEFAULT_TRANSLATION_ID_BY_LANG[contentLang];
+    const tafsirIds = contentMode === 'tafsir' ? selectedTafsirIdsByLang[contentLang] ?? [] : [];
+    const show = (text: QuranPageText, tafsirs: QuranPageTafsir[]) => {
+      setPageVerses(text.verses);
+      setTranslationByVerseKey(text.translations);
+      setTafsirBlocks(tafsirs.map((tafsir, index) => ({
+        id: tafsirIds[index], label: tafsir.label || `Tafsir ${tafsirIds[index]}`, byVerseKey: tafsir.byVerseKey,
+      })));
+      setPanelFailed(false);
+      setIsLoadingPanelContent(false);
     };
 
-    void loadPanelContent();
+    // Already here: show it straight away, with no spinner.
+    const readyText = peekPageText(layout, apiPageNumber, translationId);
+    const readyTafsirs = tafsirIds.map((id) => peekPageTafsir(layout, apiPageNumber, id, contentLang));
+    if (readyText && readyTafsirs.every((tafsir) => tafsir !== null)) {
+      show(readyText, readyTafsirs as QuranPageTafsir[]);
+      return;
+    }
+
+    let cancelled = false;
+    setPanelFailed(false);
+    setIsLoadingPanelContent(true);
+    const load = async () => {
+      try {
+        const text = await fetchPageText(layout, apiPageNumber, translationId);
+        const tafsirs = await Promise.all(tafsirIds.map((id) => fetchPageTafsir(layout, apiPageNumber, id, contentLang, text.verses)));
+        if (!cancelled) show(text, tafsirs);
+      } catch {
+        if (cancelled) return;
+        setPanelFailed(true);
+        setIsLoadingPanelContent(false);
+      }
+    };
+    void load();
     return () => {
       cancelled = true;
     };
-  }, [apiPageNumber, contentLang, contentMode, mushaf, selectedTafsirIdsByLang, selectedTranslationIdByLang, showContentPanel]);
+  }, [apiPageNumber, contentLang, contentMode, mushaf, panelAttempt, selectedTafsirIdsByLang, selectedTranslationIdByLang, showContentPanel]);
+
+  // Once a page is being read, its translation is fetched quietly, and the next one while the panel is open.
+  const quietTranslationId = selectedTranslationIdByLang[contentLang] ?? DEFAULT_TRANSLATION_ID_BY_LANG[contentLang];
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const layout = mushaf as MushafMode;
+      const wanted = showContentPanel ? [apiPageNumber, apiPageNumber + 1] : [apiPageNumber];
+      for (const near of wanted) void fetchPageText(layout, near, quietTranslationId).catch(() => {});
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [apiPageNumber, mushaf, quietTranslationId, showContentPanel]);
+
+  // The pages just ahead are saved too, so turning on does not wait.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      for (const near of [page + 2, page + 3]) {
+        if (near < mushafTotalPages) void getCachedQuranPageUri(mushaf as MushafMode, near).catch(() => {});
+      }
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [mushaf, mushafTotalPages, page]);
 
   const activeTranslationOptions = translationOptionsByLang[contentLang] ?? [];
   const activeTafsirOptions = tafsirOptionsByLang[contentLang] ?? [];
@@ -941,6 +931,7 @@ export default function QuranReaderScreen() {
                 page={near}
                 position={position}
                 printedPage={near + 1 + displayOffset}
+                urgent={near === page}
                 refresh={imageRenderNonce}
                 width={windowWidth}
               />
@@ -1181,6 +1172,13 @@ export default function QuranReaderScreen() {
                   <View style={styles.loadingWrap}>
                     <ActivityIndicator size="small" color={N ? Night.accent : Colors.primary} />
                     <Text style={[styles.loadingText, N && { color: N.textSub }]}>Loading…</Text>
+                  </View>
+                ) : panelFailed ? (
+                  <View style={styles.failedWrap}>
+                    <Text style={[styles.failedText, N && { color: N.text }]}>This could not be loaded. Please check your internet.</Text>
+                    <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} onPress={() => setPanelAttempt((n) => n + 1)} style={[styles.sourceChip, N && styles.chipNight]}>
+                      <Text style={[styles.sourceChipText, N && styles.chipTextNight]}>Try again</Text>
+                    </TouchableOpacity>
                   </View>
                 ) : contentMode === 'translation' ? (
                   hasTranslationRows ? (
@@ -1666,6 +1664,8 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 18,
   },
+  failedWrap: { alignItems: 'center', gap: 14, paddingVertical: 24 },
+  failedText: { fontSize: 15.5, lineHeight: 23, textAlign: 'center', color: Colors.textPrimary },
   loadingText: {
     fontSize: 13.5,
     color: '#58645c',

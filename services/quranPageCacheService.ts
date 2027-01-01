@@ -28,6 +28,43 @@ let hasLoggedLegacySourceWarning = false;
 const inFlightPageDownloads = new Map<string, Promise<string>>();
 const ensuredCacheDirectories = new Set<string>();
 
+/** A download that receives nothing for this long is given up. */
+const STALL_MS = 15_000;
+/** A scan is never smaller than this. An error page is. */
+const SMALLEST_PAGE_BYTES = 40_000;
+
+// Pages being read go first: one on screen, then its neighbours, then the download of the whole Quran.
+let urgentDownloads = 0;
+let readerDownloads = 0;
+let whenQuiet: (() => void)[] = [];
+function announceQuiet() {
+  const waiting = whenQuiet;
+  whenQuiet = [];
+  waiting.forEach((go) => go());
+}
+async function waitWhile(busy: () => boolean) {
+  while (busy()) await new Promise<void>((resolve) => { whenQuiet.push(resolve); });
+}
+
+async function downloadPage(url: string, to: string): Promise<void> {
+  let fail: (error: Error) => void = () => {};
+  const stalled = new Promise<never>((_, reject) => { fail = reject; });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const giveUp = () => { fail(new Error('Download stalled')); void download.cancelAsync().catch(() => {}); };
+  const stillComing = () => { clearTimeout(timer); timer = setTimeout(giveUp, STALL_MS); };
+  const download = FileSystem.createDownloadResumable(url, to, {}, stillComing);
+  stillComing();
+  try {
+    const result = await Promise.race([download.downloadAsync(), stalled]);
+    if (!result) throw new Error('Download stopped');
+    if (result.status !== 200) throw new Error(`Status ${result.status}`);
+    const info = await FileSystem.getInfoAsync(to);
+    if (!info.exists || info.size < SMALLEST_PAGE_BYTES) throw new Error('Not a page');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, '');
 }
@@ -162,7 +199,29 @@ export async function getQuranPreloadState(): Promise<QuranPreloadState | null> 
   }
 }
 
-export async function getCachedQuranPageUri(mushaf: MushafLayout, pageZeroBased: number): Promise<string> {
+/** For the reader. `urgent` is the page on screen; any other waits until that one is here. */
+export async function getCachedQuranPageUri(mushaf: MushafLayout, pageZeroBased: number, urgent = false): Promise<string> {
+  readerDownloads += 1;
+  if (urgent) urgentDownloads += 1;
+  try {
+    if (!urgent) {
+      // The reader asks for several pages in one go, and the one on screen may not be the first.
+      await Promise.resolve();
+      await waitWhile(() => urgentDownloads > 0);
+    }
+    return await savePage(mushaf, pageZeroBased);
+  } finally {
+    readerDownloads -= 1;
+    if (urgent) urgentDownloads -= 1;
+    announceQuiet();
+  }
+}
+
+export async function discardQuranPage(mushaf: MushafLayout, pageZeroBased: number): Promise<void> {
+  await FileSystem.deleteAsync(getCachedPagePath(mushaf, pageZeroBased), { idempotent: true }).catch(() => {});
+}
+
+async function savePage(mushaf: MushafLayout, pageZeroBased: number): Promise<string> {
   const dirPath = `${getRootDirectory()}quran-pages/${mushaf}`;
   const target = getCachedPagePath(mushaf, pageZeroBased);
   const downloadKey = getPageDownloadKey(mushaf, pageZeroBased);
@@ -195,7 +254,7 @@ export async function getCachedQuranPageUri(mushaf: MushafLayout, pageZeroBased:
     for (const remoteUrl of remoteUrls) {
       try {
         await FileSystem.deleteAsync(tempTarget, { idempotent: true });
-        await FileSystem.downloadAsync(remoteUrl, tempTarget);
+        await downloadPage(remoteUrl, tempTarget);
         await FileSystem.deleteAsync(target, { idempotent: true });
         await FileSystem.moveAsync({ from: tempTarget, to: target });
         return target;
@@ -298,7 +357,8 @@ export function runInitialQuranPageWarmup(mode: WarmupMode = 'manual'): Promise<
       for (const layout of layouts) {
         for (let page = 0; page < MUSHAF_TOTAL_PAGES[layout]; page += 1) {
           try {
-            await getCachedQuranPageUri(layout, page);
+            await waitWhile(() => readerDownloads > 0);
+            await savePage(layout, page);
             completedPages += 1;
           } catch {
             // Keep warmup resilient; individual pages can still lazy-download later.

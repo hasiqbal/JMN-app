@@ -5,6 +5,7 @@
  * No API key required for public content endpoints.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { readQuranText, saveQuranText } from '@/services/quranTextStore';
 
 export interface QuranAyah {
   number: number;
@@ -94,9 +95,6 @@ const QURAN_CHAPTER_TRANSLATION_CACHE_PREFIX = '@quran_chapter_trans_v1:';
 const translationResourcesMemoryCache: Partial<Record<string, QuranTranslationResource[]>> = {};
 const tafsirResourcesMemoryCache: Partial<Record<string, QuranTafsirResource[]>> = {};
 const chapterTranslationMemoryCache: Record<string, Record<number, string>> = {};
-const pageVersesMemoryCache: Record<string, QuranPageVerse[]> = {};
-const pageTranslationMemoryCache: Record<string, Record<string, string>> = {};
-const pageTafsirMemoryCache: Record<string, { label: string; byVerseKey: Record<string, string> }> = {};
 
 function getTranslationResourcesCacheKey(language: string): string {
   return `${QURAN_TRANSLATION_RESOURCE_CACHE_PREFIX}${language}`;
@@ -298,43 +296,96 @@ export async function fetchTafsirResources(language = 'en'): Promise<QuranTafsir
   }
 }
 
-async function fetchVersesByPageRaw(layout: QuranPageLayout, pageNumber: number): Promise<any[]> {
-  const out: any[] = [];
-  const PER_PAGE = 50;
+const REQUEST_TIMEOUT_MS = 12_000;
 
-  for (let page = 1; page <= 10; page += 1) {
-    const url =
-      `${PAGES_URL}/verses/by_page/${pageNumber}` +
-      `?mushaf=${MUSHAF_ID[layout]}` +
-      `&per_page=${PER_PAGE}` +
-      `&page=${page}` +
-      `&fields=verse_key,verse_number,text_indopak,text_uthmani` +
-      `&words=true` +
-      `&word_fields=transliteration` +
-      `&language=en`;
-
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`quran.com API error: ${res.status}`);
-    const json = await res.json();
-    const verses: any[] = json?.verses ?? [];
-    out.push(...verses);
-    if (verses.length < PER_PAGE) break;
+/** One address, tried twice. A weak connection ends in an error and never in an endless wait. */
+async function getJson(url: string): Promise<any> {
+  for (let attempt = 1; ; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error(`quran.com API error: ${res.status}`);
+      return await res.json();
+    } catch (error) {
+      if (attempt >= 2) throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
-
-  return out;
 }
 
-export async function fetchPageVerses(layout: QuranPageLayout, pageNumber: number): Promise<QuranPageVerse[]> {
-  const cacheKey = `${layout}:${pageNumber}`;
-  if (pageVersesMemoryCache[cacheKey]) {
-    return pageVersesMemoryCache[cacheKey];
-  }
+/** Results kept while the app is open, then on the phone. The same thing is never asked for twice at once. */
+function createPageStore<T>() {
+  const ready = new Map<string, T>();
+  const waiting = new Map<string, Promise<T>>();
+  return {
+    peek: (key: string) => ready.get(key) ?? null,
+    get(key: string, load: () => Promise<{ value: T; complete: boolean }>): Promise<T> {
+      const known = ready.get(key);
+      if (known) return Promise.resolve(known);
+      const running = waiting.get(key);
+      if (running) return running;
+      const job = (async () => {
+        const saved = await readQuranText<T>(key);
+        if (saved) {
+          ready.set(key, saved);
+          return saved;
+        }
+        const { value, complete } = await load();
+        // Anything with a gap in it is shown, but asked for again next time.
+        if (complete) {
+          ready.set(key, value);
+          void saveQuranText(key, value);
+        }
+        return value;
+      })().finally(() => waiting.delete(key));
+      waiting.set(key, job);
+      return job;
+    },
+  };
+}
 
-  try {
-    const verses = await fetchVersesByPageRaw(layout, pageNumber);
-    const mapped = verses.map((v) => {
+export type QuranPageText = { verses: QuranPageVerse[]; translations: Record<string, string> };
+export type QuranPageTafsir = { label: string; byVerseKey: Record<string, string> };
+
+const pageTexts = createPageStore<QuranPageText>();
+const pageTafsirs = createPageStore<QuranPageTafsir>();
+const pageTextKey = (layout: QuranPageLayout, page: number, translationId: number) => `text:${layout}:${page}:${translationId}`;
+const pageTafsirKey = (layout: QuranPageLayout, page: number, tafsirId: number, language: string) => `tafsir:${layout}:${page}:${tafsirId}:${language}`;
+
+/** The same, if it is already here. */
+export const peekPageText = (layout: QuranPageLayout, page: number, translationId: number) => pageTexts.peek(pageTextKey(layout, page, translationId));
+export const peekPageTafsir = (layout: QuranPageLayout, page: number, tafsirId: number, language: string) => pageTafsirs.peek(pageTafsirKey(layout, page, tafsirId, language));
+
+/** The verses on a printed page with one translation, in a single request. Throws if it cannot be loaded. */
+export function fetchPageText(layout: QuranPageLayout, pageNumber: number, translationId: number): Promise<QuranPageText> {
+  return pageTexts.get(pageTextKey(layout, pageNumber, translationId), async () => {
+    const PER_PAGE = 50;
+    const rows: any[] = [];
+    for (let page = 1; page <= 10; page += 1) {
+      const json = await getJson(
+        `${PAGES_URL}/verses/by_page/${pageNumber}` +
+        `?mushaf=${MUSHAF_ID[layout]}` +
+        `&per_page=${PER_PAGE}` +
+        `&page=${page}` +
+        `&translations=${translationId}` +
+        `&fields=verse_key,verse_number,text_indopak,text_uthmani` +
+        `&words=true` +
+        `&word_fields=transliteration` +
+        `&language=en`,
+      );
+      const verses: any[] = json?.verses ?? [];
+      rows.push(...verses);
+      if (verses.length < PER_PAGE) break;
+    }
+
+    const translations: Record<string, string> = {};
+    const verses = rows.map((v) => {
       const verseKey = String(v?.verse_key ?? '');
       const [surahRaw, verseRaw] = verseKey.split(':');
+      const translation = stripHtml(String(v?.translations?.[0]?.text ?? ''));
+      if (verseKey && translation) translations[verseKey] = translation;
       const arabicText = String(v?.text_indopak ?? v?.text_uthmani ?? '').trim();
       const transliteration = (v?.words ?? [])
         .map((w: any) => w?.transliteration?.text ?? '')
@@ -350,94 +401,48 @@ export async function fetchPageVerses(layout: QuranPageLayout, pageNumber: numbe
       } as QuranPageVerse;
     }).filter((v) => v.verseKey && Number.isFinite(v.surahNumber) && Number.isFinite(v.verseNumber));
 
-    pageVersesMemoryCache[cacheKey] = mapped;
-    return mapped;
-  } catch {
-    return [];
-  }
+    return { value: { verses, translations }, complete: verses.length > 0 && verses.every((verse) => !!translations[verse.verseKey]) };
+  });
 }
 
-export async function fetchPageTranslationById(
-  layout: QuranPageLayout,
-  pageNumber: number,
-  translationId: number,
-  language = 'en',
-): Promise<Record<string, string>> {
-  const cacheKey = `${layout}:${pageNumber}:${translationId}:${language}`;
-  const memoryHit = pageTranslationMemoryCache[cacheKey];
-  if (memoryHit) return memoryHit;
+/** quran.com gives tafsir one verse at a time, so a few are asked for together. */
+const TAFSIR_AT_ONCE = 4;
 
-  const out: Record<string, string> = {};
-  try {
-    const PER_PAGE = 50;
-    for (let page = 1; page <= 10; page += 1) {
-      const url =
-        `${PAGES_URL}/verses/by_page/${pageNumber}` +
-        `?mushaf=${MUSHAF_ID[layout]}` +
-        `&per_page=${PER_PAGE}` +
-        `&page=${page}` +
-        `&translations=${translationId}` +
-        `&fields=verse_key` +
-        `&language=${encodeURIComponent(language)}`;
-
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`quran.com API error: ${res.status}`);
-      const json = await res.json();
-      const verses: any[] = json?.verses ?? [];
-
-      for (const v of verses) {
-        const verseKey = String(v?.verse_key ?? '');
-        if (!verseKey) continue;
-        const text = stripHtml(String(v?.translations?.[0]?.text ?? ''));
-        if (text) out[verseKey] = text;
-      }
-
-      if (verses.length < PER_PAGE) break;
-    }
-
-    pageTranslationMemoryCache[cacheKey] = out;
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-export async function fetchPageTafsirById(
+/** Throws only if none of it could be loaded. */
+export function fetchPageTafsir(
   layout: QuranPageLayout,
   pageNumber: number,
   tafsirId: number,
-  language = 'en',
-): Promise<{ label: string; byVerseKey: Record<string, string> }> {
-  const cacheKey = `${layout}:${pageNumber}:${tafsirId}:${language}`;
-  const memoryHit = pageTafsirMemoryCache[cacheKey];
-  if (memoryHit) return memoryHit;
+  language: string,
+  verses: QuranPageVerse[],
+): Promise<QuranPageTafsir> {
+  return pageTafsirs.get(pageTafsirKey(layout, pageNumber, tafsirId, language), async () => {
+    const results: (any | null)[] = verses.map(() => null);
+    let next = 0;
+    const work = async () => {
+      while (next < verses.length) {
+        const index = next;
+        next += 1;
+        try {
+          results[index] = await getJson(`${BASE_URL}/tafsirs/${tafsirId}/by_ayah/${verses[index].verseKey}?language=${encodeURIComponent(language)}`);
+        } catch {
+          // The other verses are still worth showing.
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: TAFSIR_AT_ONCE }, work));
+    if (verses.length > 0 && results.every((result) => !result)) throw new Error('Tafsir could not be loaded');
 
-  const verses = await fetchPageVerses(layout, pageNumber);
-  if (verses.length === 0) {
-    return { label: 'Tafsir', byVerseKey: {} };
-  }
-
-  const byVerseKey: Record<string, string> = {};
-  let label = 'Tafsir';
-
-  for (const verse of verses) {
-    try {
-      const url = `${BASE_URL}/tafsirs/${tafsirId}/by_ayah/${verse.verseKey}?language=${encodeURIComponent(language)}`;
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      const json = await res.json();
+    const byVerseKey: Record<string, string> = {};
+    let label = 'Tafsir';
+    results.forEach((json, index) => {
       const text = stripHtml(String(json?.tafsir?.text ?? ''));
-      if (text) byVerseKey[verse.verseKey] = text;
+      if (text) byVerseKey[verses[index].verseKey] = text;
       const fetchedLabel = stripHtml(String(json?.tafsir?.translated_name?.name ?? json?.tafsir?.resource_name ?? ''));
       if (fetchedLabel) label = fetchedLabel;
-    } catch {
-      // continue with remaining ayahs
-    }
-  }
-
-  const out = { label, byVerseKey };
-  pageTafsirMemoryCache[cacheKey] = out;
-  return out;
+    });
+    return { value: { label, byVerseKey }, complete: verses.length > 0 && results.every(Boolean) };
+  });
 }
 
 /**
