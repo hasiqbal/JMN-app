@@ -7,7 +7,7 @@ import type { HomeOccasion } from '@/hooks/useHomePrayer';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const { colours, spacing } = HOMEPAGE;
-const design = HOMEPAGE.topDesign;
+const design = HOMEPAGE.topDesign === 'mixed' ? 'picture' : HOMEPAGE.topDesign;
 const HEIGHT = { picture: 76, centred: 74, compact: 40 }[design];
 const TIME_WIDTH = design === 'centred' ? 74 : 48;
 const MAX_SCALE = 1.15;

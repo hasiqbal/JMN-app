@@ -218,7 +218,7 @@ export default function HomeScreen() {
             <HeroStatus error={error} fontScale={fontScale} layout={layout} moment={view?.moment ?? null} running={isFocused && appActive} />
           </View>
           {/* On the foot of the picture, so it takes no room of its own. */}
-          {topDesign === 'picture' ? <View style={[styles.onPicture, { height: layout.pictureHeight }]}>{strip}</View> : null}
+          {topDesign === 'picture' || topDesign === 'mixed' ? <View style={[styles.onPicture, { height: layout.pictureHeight }]}>{strip}</View> : null}
           {topDesign === 'centred' ? strip : null}
           {show.donationButtons ? (
             <GivingRow height={layout.givingHeight} onChoose={chooseDonation} />

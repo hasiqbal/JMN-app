@@ -10,7 +10,7 @@ import { PressScale } from '@/components/home/PressScale';
 export type GivingChoice = { kind: 'amount'; amount: number } | { kind: 'other' } | { kind: 'monthly' };
 
 const { donation, colours, spacing } = HOMEPAGE;
-const design = HOMEPAGE.topDesign;
+const design = HOMEPAGE.topDesign === 'mixed' ? 'compact' : HOMEPAGE.topDesign;
 const ONE_OFF: { label: string; hint: string; choice: GivingChoice }[] = [
   ...donation.quickAmounts.map((amount) => ({
     label: `£${amount}`, hint: `Give £${amount} once to ${donation.title}`, choice: { kind: 'amount' as const, amount },
@@ -25,7 +25,7 @@ type Props = { height: number; onChoose: (choice: GivingChoice) => void };
  * Project Rebuild. Amounts given once sit together; the monthly gift stands apart in gold.
  * 'picture': rounded buttons, with the masjid's metalwork faintly behind.
  * 'centred': everything on the middle line, four equal buttons.
- * 'compact': one joined bar.
+ * 'compact' and 'mixed': one joined bar.
  */
 export const GivingRow = React.memo(function GivingRow({ height, onChoose }: Props) {
   const { width, fontScale } = useWindowDimensions();
