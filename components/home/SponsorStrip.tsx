@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { HOMEPAGE } from '@/constants/homepageConfig';
 import { FIXED_AREA_MAX_SCALE, font } from '@/components/home/homeText';
 
-/** Always ivory, in dark mode too, so the sponsor's own colours stay true. */
+/** Always a soft, light stone, in dark mode too, so the sponsor's own colours stay true. */
 export const SponsorStrip = React.memo(function SponsorStrip() {
   const { sponsor } = HOMEPAGE;
   const logoWidth = useWindowDimensions().width < 350 ? sponsor.logoWidth * 0.9 : sponsor.logoWidth;
@@ -37,8 +37,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderTopWidth: 1,
     borderTopColor: '#a57c284d',
-    backgroundColor: HOMEPAGE.board.ivory,
+    backgroundColor: '#e3ddca',
   },
-  pressed: { backgroundColor: '#ece6d4' },
-  label: { ...font.regular, color: '#4d5a52', fontSize: 13, minWidth: 146, textAlign: 'right' },
+  pressed: { backgroundColor: '#d8d1bb' },
+  label: { ...font.regular, color: '#435048', fontSize: 13, minWidth: 146, textAlign: 'right' },
 });

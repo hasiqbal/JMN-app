@@ -5,7 +5,7 @@ import { font, tabular } from '@/components/home/homeText';
 import type { HomeOccasion } from '@/hooks/useHomePrayer';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
-const { board, spacing } = HOMEPAGE;
+const { colours, spacing } = HOMEPAGE;
 const panels = HOMEPAGE.topDesign === 'panels';
 const HEIGHT = panels ? 38 : 42;
 const MAX_SCALE = 1.15;
@@ -17,7 +17,7 @@ function Strip({ occasion, maxScale, scale, wrap }: { occasion: HomeOccasion; ma
     <View
       accessible
       accessibilityLabel={`${name} ${when}, ${day}. ${times.map((entry) => `${times.length > 1 ? `${entry.label} jamaat` : 'Jamaat'} ${entry.time}${entry.state === 'past' ? ', has started' : ''}`).join('. ')}`}
-      style={[styles.strip, panels ? styles.ivory : styles.green, wrap && styles.wrapped]}
+      style={[styles.strip, panels ? styles.band : styles.green, wrap && styles.wrapped]}
     >
       <Text {...limit} adjustsFontSizeToFit style={[styles.name, !wrap && styles.nameInLine]}>{`${name} ${when}`}</Text>
       <View style={styles.times}>
@@ -72,13 +72,13 @@ const styles = StyleSheet.create({
   strip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   // Three jamaats or more: the times go on a line of their own.
   wrapped: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' },
-  // Option A: part of the green surface. Option B: a plain ivory band.
+  // Option A: part of the green surface. Option B: a plain band, one shade lighter.
   green: { marginHorizontal: spacing.side, borderBottomWidth: 1, borderBottomColor: '#e6c67f33' },
-  ivory: { backgroundColor: board.ivory, paddingHorizontal: spacing.side },
-  name: { ...font.medium, color: panels ? board.ink : '#ffffff', fontSize: 16, lineHeight: 22, includeFontPadding: false },
+  band: { backgroundColor: colours.emerald, paddingHorizontal: spacing.side },
+  name: { ...font.medium, color: '#ffffff', fontSize: 16, lineHeight: 22, includeFontPadding: false },
   nameInLine: { flex: 1 },
   times: { flexDirection: 'row', alignItems: 'baseline' },
-  time: { ...font.strong, color: panels ? board.ink : '#ffffff', fontSize: 17, lineHeight: 22, includeFontPadding: false, textAlign: 'right' },
-  and: { ...font.medium, color: panels ? board.softInk : '#c9d8d0', fontSize: 15, lineHeight: 22, includeFontPadding: false, textAlign: 'center' },
-  past: { ...font.medium, color: panels ? '#6b7a71' : '#a9bdb4' },
+  time: { ...font.strong, color: '#ffffff', fontSize: 17, lineHeight: 22, includeFontPadding: false, textAlign: 'right' },
+  and: { ...font.medium, color: '#c9d8d0', fontSize: 15, lineHeight: 22, includeFontPadding: false, textAlign: 'center' },
+  past: { ...font.medium, color: '#a9bdb4' },
 });

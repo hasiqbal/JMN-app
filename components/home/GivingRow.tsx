@@ -10,7 +10,7 @@ import { PressScale } from '@/components/home/PressScale';
 
 export type GivingChoice = { kind: 'amount'; amount: number } | { kind: 'other' } | { kind: 'monthly' };
 
-const { board, donation, colours, spacing } = HOMEPAGE;
+const { donation, colours, spacing } = HOMEPAGE;
 const panels = HOMEPAGE.topDesign === 'panels';
 const ONE_OFF: { label: string; hint: string; choice: GivingChoice }[] = [
   ...donation.quickAmounts.map((amount) => ({
@@ -30,7 +30,7 @@ type Props = {
 /**
  * Project Rebuild. Amounts given once sit together; the monthly gift stands apart in gold.
  * 'architectural' is one green surface with the masjid's metalwork behind it.
- * 'panels' is its own panel under a strip of that metalwork, with solid ivory buttons.
+ * 'panels' is its own panel under a strip of that metalwork, with quiet green buttons.
  */
 export const GivingRow = React.memo(function GivingRow({ height, onChoose, children }: Props) {
   const { width, fontScale } = useWindowDimensions();
@@ -65,9 +65,9 @@ export const GivingRow = React.memo(function GivingRow({ height, onChoose, child
                 accessibilityLabel={hint}
                 onPress={() => onChoose(choice)}
                 outerStyle={styles.grow}
-                style={[styles.button, panels ? styles.ivory : [styles.outline, index > 0 && styles.joined, index === 0 && styles.first, index === ONE_OFF.length - 1 && styles.last]]}
+                style={[styles.button, panels ? styles.quiet : [styles.outline, index > 0 && styles.joined, index === 0 && styles.first, index === ONE_OFF.length - 1 && styles.last]]}
               >
-                <Text {...limit} adjustsFontSizeToFit style={[styles.label, { color: panels ? colours.emerald : colours.goldLight }]}>{label}</Text>
+                <Text {...limit} adjustsFontSizeToFit style={[styles.label, { color: panels ? '#ffffff' : colours.goldLight }]}>{label}</Text>
               </PressScale>
             ))}
           </View>
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   button: { height: 48, justifyContent: 'center', borderRadius: RADIUS },
   label: { ...font.bold, fontSize: 16, textAlign: 'center', includeFontPadding: false },
-  ivory: { backgroundColor: board.ivory },
+  quiet: { backgroundColor: '#ffffff17', borderWidth: 1, borderColor: '#f8f4e73d' },
   // One control with three parts, like the window panes.
   outline: { borderRadius: 0, borderWidth: 1, borderColor: '#e6c67f8c', backgroundColor: '#17413ab3' },
   joined: { borderLeftWidth: 0 },

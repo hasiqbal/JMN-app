@@ -9,7 +9,7 @@ Change a value, save, and check the app before releasing.
 | --- | --- |
 | Emerald, gold and other colours | `colours` |
 | Light and dark page colours | `page.light`, `page.dark` |
-| The design of the Jummah and donation area | `topDesign`: `'architectural'` (one green surface) or `'panels'` (ivory Jummah strip, separate donation panel) |
+| The design of the Jummah and donation area | `topDesign`: `'architectural'` (one green surface) or `'panels'` (separate Jummah line and donation panel) |
 | A sky, or how bright or warm it is | `skies.<name>` (`skyBrightness`, `masjidBrightness`, `lightStrength`, and `shade` for how dark it is behind the words) |
 | How slowly the sky changes | `skyChangeMs` |
 | Text and row sizes at the top | `hero`, as [small phones, most phones]. The masjid picture takes the height that is left |
